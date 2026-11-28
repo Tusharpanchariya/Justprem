@@ -1089,7 +1089,7 @@ export function HarmoniumPlayer() {
       {/* ====================================================================
           Section E: Tanpura & Drone Companion
           ==================================================================== */}
-      <TanpuraMetronome />
+      <TanpuraMetronome harmoniumRoot={NOTES[root]} />
 
       {/* Footer Credits */}
       <div className={styles["jp-scales__footer"]}>

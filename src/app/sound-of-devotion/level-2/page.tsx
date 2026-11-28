@@ -1,6 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Level2Curriculum } from "@/components/course/Level2Curriculum";
+import { CourseInterestRegistration } from "@/components/course/CourseInterestRegistration";
+import { isCourseComingSoon } from "@/lib/courseAvailability";
 
 const inclusions = [
   "Eight comprehensive recorded learning modules",
@@ -23,6 +25,9 @@ const outcomes = [
 ];
 
 export default function SoundOfDevotionLevel2Page() {
+  if (isCourseComingSoon("2-months-bhakti-foundation")) {
+    return <CourseInterestRegistration courseId="2-months-bhakti-foundation" courseTitle="Just Prem – Sound of Devotion · Level 2 (€850 Course)" />;
+  }
   return (
     <main className="bg-ivory pt-20 text-charcoal selection:bg-[#d9b29c] selection:text-forest">
       <section className="relative overflow-hidden border-b border-charcoal/15 bg-[#f4efe5] px-6 py-20 md:px-12 md:py-32">

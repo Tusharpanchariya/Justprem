@@ -3,6 +3,7 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { CalendarDays, Check, Mail, Sparkles, X } from "lucide-react";
+import { isCourseComingSoon } from "@/lib/courseAvailability";
 
 type Course = {
   id: string;
@@ -137,6 +138,10 @@ export function BhaktiYogaOffers() {
 
       <div className="mt-14 grid lg:grid-cols-3">
         {courses.map((course) => (
+          (() => {
+          const comingSoon = isCourseComingSoon(course.id);
+          const registrationHref = course.href || course.detailsHref || "#";
+          return (
           <article key={course.id} className={`flex min-h-[500px] flex-col p-8 md:p-12 ${course.theme === "dark" ? "bg-[#567262] text-ivory" : "bg-[#f4efe5] text-charcoal"}`}>
             <div className="flex gap-4 text-[10px] uppercase tracking-widest text-[#ad684d] md:text-xs">
               <span className={course.theme === "dark" ? "text-[#efd09a]" : "text-[#ad684d]"}>{course.duration}</span>
@@ -148,24 +153,24 @@ export function BhaktiYogaOffers() {
             </h3>
 
             <p className={`mt-6 text-sm leading-6 ${course.theme === "dark" ? "text-ivory/70" : "text-charcoal/70"}`}>
-              {course.description}
+              {comingSoon ? "We are preparing this course to offer you the best possible learning experience. Register your interest and we will notify you when enrollment opens." : course.description}
             </p>
 
-            <p className={`mt-10 font-serif text-5xl md:text-6xl ${course.theme === "dark" ? "text-[#efd09a]" : "text-[#ad684d]"}`}>
-              {course.price}
-            </p>
+            {comingSoon ? <p className={`mt-10 inline-flex w-fit items-center gap-2 border px-4 py-3 text-[11px] font-bold uppercase tracking-[.16em] ${course.theme === "dark" ? "border-[#efd09a]/40 bg-white/10 text-[#efd09a]" : "border-[#ad684d]/40 bg-white/50 text-[#ad684d]"}`}>Registration of interest open</p> : <p className={`mt-10 font-serif text-5xl md:text-6xl ${course.theme === "dark" ? "text-[#efd09a]" : "text-[#ad684d]"}`}>{course.price}</p>}
 
-            {course.availability && <p className="mt-5 inline-flex w-fit items-center gap-2 border border-[#ad684d] bg-[#ad684d] px-4 py-3 text-[11px] font-bold uppercase tracking-[.16em] text-ivory shadow-sm">
+            {!comingSoon && course.availability && <p className="mt-5 inline-flex w-fit items-center gap-2 border border-[#ad684d] bg-[#ad684d] px-4 py-3 text-[11px] font-bold uppercase tracking-[.16em] text-ivory shadow-sm">
               <span aria-hidden="true" className="h-2 w-2 rounded-full bg-[#efd09a]" />{course.availability}
             </p>}
 
-            <ul className={`mt-8 space-y-3 border-t pt-8 text-sm leading-6 ${course.theme === "dark" ? "border-white/20 text-ivory/80" : "border-charcoal/15 text-charcoal/70"}`}>
+            {!comingSoon && <ul className={`mt-8 space-y-3 border-t pt-8 text-sm leading-6 ${course.theme === "dark" ? "border-white/20 text-ivory/80" : "border-charcoal/15 text-charcoal/70"}`}>
               {course.details.map((detail, idx) => (
                 <li key={idx}>{detail}</li>
               ))}
-            </ul>
+            </ul>}
 
-            {course.href ? (
+            {comingSoon ? (
+              <Link href={registrationHref} className={`mt-auto inline-flex min-h-12 items-center justify-center self-start px-6 pt-0 text-xs uppercase tracking-widest transition-colors ${course.theme === "dark" ? "bg-[#efd09a] text-forest hover:bg-ivory" : "bg-[#567262] text-ivory hover:bg-forest"}`}>Notify Me When Live ↗</Link>
+            ) : course.href ? (
               <Link
                 href={course.href}
                 className="mt-auto pt-16 inline-flex items-center text-xs uppercase tracking-widest text-[#ad684d] hover:text-charcoal font-medium transition-colors"
@@ -194,6 +199,7 @@ export function BhaktiYogaOffers() {
               </div>
             )}
           </article>
+          ); })()
         ))}
       </div>
     </div>

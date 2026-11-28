@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import Image from "next/image";
-import Link from "next/link";
 import { COURSE_META, COURSE_PILLARS, INSTRUCTORS, Lesson, CourseModule, COURSE_MODULES } from "@/data/courseData";
 import { CourseHero } from "@/components/course/CourseHero";
 import { StickyCourseEnrollCard } from "@/components/course/StickyCourseEnrollCard";
@@ -12,8 +11,10 @@ import { VideoPreviewModal } from "@/components/course/VideoPreviewModal";
 import { CourseFAQ } from "@/components/course/CourseFAQ";
 import { EnrollmentModal } from "@/components/course/EnrollmentModal";
 import { Check } from "lucide-react";
+import { CourseInterestRegistration } from "@/components/course/CourseInterestRegistration";
+import { isCourseComingSoon } from "@/lib/courseAvailability";
 
-export default function RecordedFoundationPage() {
+function RecordedFoundationPage() {
   const [selectedPreviewLesson, setSelectedPreviewLesson] = useState<{
     lesson: Lesson;
     module: CourseModule;
@@ -295,4 +296,11 @@ export default function RecordedFoundationPage() {
       />
     </div>
   );
+}
+
+export default function RecordedFoundationRoute() {
+  if (isCourseComingSoon("recorded-bhakti-foundation")) {
+    return <CourseInterestRegistration courseId="recorded-bhakti-foundation" courseTitle="Just Prem – Sound of Devotion · Level 1 (108 Suro Course)" />;
+  }
+  return <RecordedFoundationPage />;
 }

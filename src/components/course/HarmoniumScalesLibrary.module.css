@@ -2108,3 +2108,364 @@
     grid-template-columns: repeat(2, 1fr);
   }
 }
+
+/* ==========================================================================
+   Live Taal Visualizer & Accompaniment Engine Styles
+   ========================================================================== */
+
+.jp-taal-vis {
+  margin-top: 18px;
+  padding: 16px 18px;
+  background: #faf8f3;
+  border: 1px solid #e7dfd2;
+  border-radius: 14px;
+}
+
+.jp-taal-vis__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+
+.jp-taal-vis__title-block {
+  flex: 1;
+  min-width: 200px;
+}
+
+.jp-taal-vis__taal-name {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 17px;
+  font-weight: 600;
+  color: #1b3023;
+}
+
+.jp-taal-vis__vibhag-badge {
+  display: inline-flex;
+  align-items: center;
+  font-size: 11px;
+  font-weight: 700;
+  color: #365843;
+  background: #eef3ed;
+  border: 1px solid #d2ded0;
+  padding: 2px 8px;
+  border-radius: 999px;
+  letter-spacing: 0.04em;
+}
+
+.jp-taal-vis__desc {
+  margin: 4px 0 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #6a7165;
+}
+
+.jp-taal-vis__hero-bol {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+}
+
+.jp-taal-vis__sam-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: #ffffff;
+  background: #ad684d;
+  padding: 3px 9px;
+  border-radius: 999px;
+  box-shadow: 0 2px 6px rgba(173, 104, 77, 0.35);
+}
+
+.jp-taal-vis__bol-word {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 26px;
+  line-height: 1;
+  color: #ad684d;
+}
+
+.jp-taal-vis__matra-count {
+  font-size: 11px;
+  font-weight: 700;
+  color: #6a7165;
+}
+
+.jp-taal-vis__progress-track {
+  height: 4px;
+  background: #e9e2d5;
+  border-radius: 999px;
+  overflow: hidden;
+  margin-bottom: 14px;
+}
+
+.jp-taal-vis__progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #365843 0%, #ad684d 100%);
+  transition: width 0.1s linear;
+}
+
+.jp-taal-vis__ribbon {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+  scrollbar-width: thin;
+}
+
+.jp-taal-vis__vibhag-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.jp-taal-vis__vibhag-cells {
+  display: flex;
+  gap: 5px;
+}
+
+.jp-taal-vis__cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  width: 52px;
+  min-height: 64px;
+  padding: 6px 4px;
+  background: #ffffff;
+  border: 1px solid #e1d8c9;
+  border-radius: 8px;
+  transition: all 0.12s ease;
+  position: relative;
+}
+
+.jp-taal-vis__cell-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0 2px;
+}
+
+.jp-taal-vis__cell-num {
+  font-size: 10px;
+  font-weight: 700;
+  color: #7b8376;
+}
+
+.jp-taal-vis__cell-marker {
+  font-size: 10px;
+  font-weight: 800;
+  color: #ad684d;
+}
+
+.jp-taal-vis__cell-bol {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 15px;
+  font-weight: 600;
+  color: #26372d;
+  margin: 3px 0 1px;
+}
+
+.jp-taal-vis__cell-deva {
+  font-size: 9.5px;
+  color: #8c9387;
+}
+
+.jp-taal-vis__cell--sam {
+  border-color: #d8b79f;
+  background: #fdfaf6;
+}
+
+.jp-taal-vis__cell--khali {
+  border-color: #dcd8cf;
+  background: #f6f5f1;
+}
+
+.jp-taal-vis__cell--taali {
+  border-color: #ccd8ca;
+  background: #f7faf7;
+}
+
+.jp-taal-vis__cell--active {
+  background: #ad684d !important;
+  border-color: #ad684d !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 12px rgba(173, 104, 77, 0.45);
+  transform: translateY(-2px);
+  z-index: 2;
+}
+
+.jp-taal-vis__cell--active * {
+  color: #ffffff !important;
+}
+
+.jp-taal-vis__divider {
+  font-weight: 300;
+  font-size: 24px;
+  color: #c4baa7;
+  padding: 0 2px;
+  user-select: none;
+}
+
+.jp-taal-vis__legend {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid #ece5d7;
+  font-size: 11px;
+  color: #697163;
+}
+
+.jp-taal-vis__legend-item {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.jp-taal-vis__legend-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  display: inline-block;
+}
+
+.jp-taal-vis__legend-dot--sam {
+  background: #ad684d;
+}
+
+.jp-taal-vis__legend-dot--taali {
+  background: #365843;
+}
+
+.jp-taal-vis__legend-dot--khali {
+  background: #9fa699;
+}
+
+/* Sound Layer Toggles Row */
+.jp-rhythm-layers-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.jp-layer-chip {
+  flex: 1 1 30%;
+  min-width: 100px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border: 1px solid #d8dfd5;
+  background: #faf8f4;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #555d51;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.jp-layer-chip--active {
+  background: #ffffff;
+  border-color: #ad684d;
+  color: #ad684d;
+  box-shadow: 0 2px 8px rgba(173, 104, 77, 0.15);
+}
+
+.jp-layer-chip--active-green {
+  background: #ffffff;
+  border-color: #365843;
+  color: #365843;
+  box-shadow: 0 2px 8px rgba(54, 88, 67, 0.15);
+}
+
+/* Taal Selector Pills Row */
+.jp-taal-pills-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 10px 0 14px;
+}
+
+.jp-taal-pill {
+  padding: 6px 12px;
+  font-size: 11.5px;
+  font-weight: 700;
+  border: 1px solid #d7dfd3;
+  background: #ffffff;
+  border-radius: 8px;
+  color: #4a5448;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.jp-taal-pill:hover {
+  background: #f4efe5;
+  border-color: #c5cdbf;
+}
+
+.jp-taal-pill--active {
+  background: #365843 !important;
+  color: #ffffff !important;
+  border-color: #1b3023 !important;
+  box-shadow: 0 2px 6px rgba(54, 88, 67, 0.25);
+}
+
+/* Expandable Accompaniment Drawer */
+.jp-accordion-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 10px 14px;
+  background: #faf8f4;
+  border: 1px dashed #dcd5c7;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #575e53;
+  cursor: pointer;
+  margin-top: 14px;
+  transition: background 0.15s ease;
+}
+
+.jp-accordion-toggle:hover {
+  background: #f2eee5;
+}
+
+.jp-accordion-drawer {
+  margin-top: 10px;
+  padding: 14px;
+  background: #ffffff;
+  border: 1px solid #e7ded0;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.jp-setting-subgrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+@media (max-width: 640px) {
+  .jp-setting-subgrid {
+    grid-template-columns: 1fr;
+  }
+}
+

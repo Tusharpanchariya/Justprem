@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { sendClassApplicationEmail } from "@/lib/classApplicationEmail";
+import { isCourseComingSoon } from "@/lib/courseAvailability";
 
 const allowedCourses = new Set(["recorded-bhakti-foundation", "2-months-bhakti-foundation", "6-months-deep-immersion"]);
 function database() { const url = process.env.NEXT_PUBLIC_SUPABASE_URL; const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY; return url && key ? createClient(url, key) : null; }
@@ -23,6 +24,7 @@ export async function POST(request: Request) {
   try {
     const { courseId, courseName, name, email, phone, referralCode, bookingDate } = await request.json() as Record<string, unknown>;
     if (typeof courseId !== "string" || !allowedCourses.has(courseId) || typeof courseName !== "string" || typeof name !== "string" || typeof email !== "string" || typeof phone !== "string" || typeof bookingDate !== "string") return Response.json({ error: "Please complete the application form." }, { status: 400 });
+    if (isCourseComingSoon(courseId)) return Response.json({ error: "This course is currently accepting registrations of interest only." }, { status: 410 });
     const cleanName = name.trim(); const cleanEmail = email.trim().toLowerCase(); const cleanPhone = phone.trim(); const cleanDate = bookingDate.trim();
     const cleanReferralCode = typeof referralCode === "string" ? referralCode.trim().toUpperCase() : "";
     if (!cleanName || cleanName.length > 100 || !cleanPhone || !/^\S+@\S+\.\S+$/.test(cleanEmail) || !/^\d{4}-\d{2}-\d{2}$/.test(cleanDate) || cleanDate < new Date().toISOString().slice(0, 10)) return Response.json({ error: "Please provide valid details and a future date." }, { status: 400 });
