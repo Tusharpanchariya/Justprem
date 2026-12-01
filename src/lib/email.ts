@@ -44,9 +44,23 @@ export async function sendOrderEmail(details: OrderDetails) {
   const customerEmail = createCustomerEmail(details);
   const attachments = [{ filename: invoice.filename, content: invoice.content, contentType: "application/pdf" }, { filename: "justprem-harmonium.png", content: banner, contentType: "image/png", contentId: "justprem-harmonium" }];
   const subject = details.paymentMethod === "wise" ? "Your JustPrem Harmonium Order Is Reserved" : "Your JustPrem Harmonium Order Is Confirmed";
-  const customerResponse = await resend.emails.send({ from: `JustPrem Harmoniums <${senderEmail}>`, to: details.email, replyTo: adminEmail, subject, html: customerEmail, text: `Thank you for your order. Reference: ${details.paymentId}. Your invoice is attached.`, attachments });
-  if (customerResponse.error) throw new Error(customerResponse.error.message || "The order email could not be sent.");
-  const adminResponse = await resend.emails.send({ from: `JustPrem Orders <${senderEmail}>`, to: adminEmail, replyTo: details.email, subject: `New order ${invoiceNumber(details.paymentId)} — ${money(details.cartTotal)}`, html: customerEmail, text: `New order from ${details.name} (${details.email}). Reference: ${details.paymentId}.`, attachments: [invoice] });
-  if (adminResponse.error) console.error("Admin order copy could not be sent:", adminResponse.error);
-  return { customerEmailId: customerResponse.data?.id, adminEmailId: adminResponse.data?.id };
+  const [customerResult, adminResult] = await Promise.allSettled([
+    resend.emails.send({ from: `JustPrem Harmoniums <${senderEmail}>`, to: details.email, replyTo: adminEmail, subject, html: customerEmail, text: `Thank you for your order. Reference: ${details.paymentId}. Your invoice is attached.`, attachments }),
+    resend.emails.send({ from: `JustPrem Orders <${senderEmail}>`, to: adminEmail, replyTo: details.email, subject: `New order ${invoiceNumber(details.paymentId)} — ${money(details.cartTotal)}`, html: customerEmail, text: `New order from ${details.name} (${details.email}). Reference: ${details.paymentId}.`, attachments: [invoice] }),
+  ]);
+
+  const customerError = customerResult.status === "rejected"
+    ? customerResult.reason instanceof Error ? customerResult.reason.message : "Resend rejected the customer email request."
+    : customerResult.value.error?.message;
+  const adminError = adminResult.status === "rejected"
+    ? adminResult.reason instanceof Error ? adminResult.reason.message : "Resend rejected the admin email request."
+    : adminResult.value.error?.message;
+
+  if (adminError) console.error("Admin order copy could not be sent:", adminError);
+  if (customerError) throw new Error(`Customer order email failed: ${customerError}`);
+
+  return {
+    customerEmailId: customerResult.status === "fulfilled" ? customerResult.value.data?.id : undefined,
+    adminEmailId: adminResult.status === "fulfilled" && !adminError ? adminResult.value.data?.id : undefined,
+  };
 }
