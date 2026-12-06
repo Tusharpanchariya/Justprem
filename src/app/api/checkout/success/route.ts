@@ -6,7 +6,7 @@ export const runtime = "nodejs";
 
 type StoredOrder = {
   order_id: string; order_total: number; policy_version: string;
-  checkout_orders: { customer_email: string; country_code: string; payment_status: string; payment_provider: string; payment_reference: string; order_snapshot: { items: Array<{ id: string; name: string; quantity: number; priceEUR: number }>; deliveryFee: number; discount: number; couponCode?: string }; customer_snapshot: { name: string; phone: string; address: string; city: string; region: string; country: string; postalCode: string } };
+  checkout_orders: { customer_email: string; country_code: string; payment_status: string; payment_provider: string; payment_reference: string; order_snapshot: { items: Array<{ id: string; name: string; quantity: number; priceEUR: number }>; deliveryFee: number; discount: number; couponCode?: string; referralCode?: string | null }; customer_snapshot: { name: string; phone: string; address: string; city: string; region: string; country: string; postalCode: string } };
 };
 
 export async function POST(req: NextRequest) {
@@ -23,7 +23,7 @@ export async function POST(req: NextRequest) {
       city: customer.city, region: customer.region, country: customer.country, postalCode: customer.postalCode,
       items: snapshot.items, cartTotal: Number(consent.order_total), couponCode: snapshot.couponCode,
       discount: snapshot.discount, deliveryFee: snapshot.deliveryFee, paymentId, paymentMethod,
-      policyVersion: consent.policy_version,
+      policyVersion: consent.policy_version, referralCode: snapshot.referralCode ?? undefined,
     });
     return NextResponse.json({ success: true, delivery });
   } catch (error) {

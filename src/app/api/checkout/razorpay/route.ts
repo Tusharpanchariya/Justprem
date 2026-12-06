@@ -72,7 +72,13 @@ export async function POST(request: Request) {
     });
     await updateCheckoutPayment(consent.id, { provider: "razorpay", status: "awaiting_payment", reference: order.id });
 
-    return NextResponse.json({ id: order.id, amount: order.amount, currency: order.currency, coupon });
+    return NextResponse.json({
+      id: order.id,
+      amount: order.amount,
+      currency: order.currency,
+      keyId: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
+      coupon,
+    });
   } catch (error) {
     console.error("Razorpay order creation error:", error);
     return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });

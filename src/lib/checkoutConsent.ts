@@ -17,12 +17,14 @@ export type CheckoutConsentInput = {
   postalCode?: string;
   items?: Array<{ id: string; quantity: number }>;
   couponCode?: string;
+  referralCode?: string;
 };
 
 function database() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !key) throw new Error("Checkout terms storage is not configured. Set the server-only Supabase secret key and apply the checkout terms migration.");
+  if (!url) throw new Error("Checkout storage is missing NEXT_PUBLIC_SUPABASE_URL. Add your Supabase project URL to the server environment and restart the app.");
+  if (!key) throw new Error("Checkout storage is missing SUPABASE_SECRET_KEY. Add a server-only Supabase secret key (or SUPABASE_SERVICE_ROLE_KEY) to .env.local and restart the app. Never use the publishable key for checkout storage.");
   return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
 }
 
@@ -40,21 +42,29 @@ export async function recordCheckoutConsent(input: CheckoutConsentInput) {
   });
   const pricing = calculateOrderPricing(lines, input.couponCode);
   if (input.couponCode && !pricing.coupon) throw new Error("That coupon code is not valid.");
+  const referralCode = typeof input.referralCode === "string" ? input.referralCode.trim().slice(0, 100) || null : null;
   const { data, error } = await database().rpc("create_checkout_consent", {
     p_email: input.email.trim().toLowerCase(), p_country_code: countryCode,
     p_currency: "EUR", p_order_total: pricing.total,
-    p_order_snapshot: { items: lines, subtotal: pricing.subtotal, deliveryFee: pricing.deliveryFee, discount: pricing.coupon?.discount ?? 0, couponCode: pricing.coupon?.code ?? null },
+    p_order_snapshot: { items: lines, subtotal: pricing.subtotal, deliveryFee: pricing.deliveryFee, discount: pricing.coupon?.discount ?? 0, couponCode: pricing.coupon?.code ?? null, referralCode },
     p_customer_snapshot: { name: input.name, phone: input.phone ?? "", address: input.address ?? "", city: input.city ?? "", region: input.region ?? "", country: input.country ?? "", postalCode: input.postalCode ?? "" },
     p_policy_version: HARMONIUM_POLICY_VERSION, p_policy_snapshot: buildPurchasePolicySnapshot(countryCode),
   });
-  if (error) throw new Error("We could not securely save your terms acceptance. Please try again later.");
+  if (error) {
+    console.error("Supabase create_checkout_consent RPC error:", error);
+    const code = (error as { code?: string }).code;
+    if (code === "42883" || code === "PGRST202" || code === "42P01" || code === "PGRST205") {
+      throw new Error("Checkout database tables are not set up yet. Please run supabase_checkout_terms.sql in Supabase SQL Editor.");
+    }
+    throw new Error("We could not securely save your terms acceptance. Please check your Supabase configuration and try again.");
+  }
   return { consentId: data as string, ...pricing };
 }
 
 export async function requireCheckoutConsent(consentId: unknown, requireCurrentPolicy = true) {
   if (typeof consentId !== "string" || !/^[0-9a-f-]{36}$/i.test(consentId)) throw new Error("Please accept the purchase terms before starting payment.");
   const { data, error } = await database().from("checkout_policy_acceptances")
-    .select("id,order_id,accepted,policy_version,country_code,order_total,currency,checkout_orders!inner(id,order_snapshot,customer_snapshot,payment_status)")
+    .select("id,order_id,accepted,policy_version,country_code,order_total,currency,checkout_orders!inner(id,customer_email,order_snapshot,customer_snapshot,payment_status,payment_provider,payment_reference)")
     .eq("id", consentId).eq("accepted", true).maybeSingle();
   if (error || !data || (requireCurrentPolicy && data.policy_version !== HARMONIUM_POLICY_VERSION)) throw new Error("A valid current terms acceptance is required before payment.");
   return data;

@@ -60,6 +60,7 @@ export function PayPalButton({
   const clientId = process.env.NEXT_PUBLIC_PAYPAL_CLIENT_ID;
   const latestRef = useRef({ consentInput, termsAccepted, items, couponCode, validateCheckout, onSuccess, onProcessingChange });
   const consentIdRef = useRef("");
+  const lastActionErrorRef = useRef("");
   useEffect(() => {
     latestRef.current = { consentInput, termsAccepted, items, couponCode, validateCheckout, onSuccess, onProcessingChange };
   }, [consentInput, termsAccepted, items, couponCode, validateCheckout, onSuccess, onProcessingChange]);

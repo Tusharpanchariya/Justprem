@@ -47,6 +47,7 @@ export default function CheckoutPage() {
   const [country, setCountry] = useState("");
   const [countryCode, setCountryCode] = useState("");
   const [postalCode, setPostalCode] = useState("");
+  const [referralCode, setReferralCode] = useState("");
   const [couponInput, setCouponInput] = useState("");
   const [appliedCoupon, setAppliedCoupon] = useState<{ code: string; description: string; discount: number } | null>(null);
   const [couponError, setCouponError] = useState("");
@@ -56,9 +57,9 @@ export default function CheckoutPage() {
   const checkoutFormRef = useRef<HTMLFormElement>(null);
   const fullPhone = `${getDialCode(phoneCountryCode)}${phone.replace(/[^0-9]/g, "")}`;
   const previousFingerprint = useRef("");
-  const checkoutFingerprint = JSON.stringify([items.map(({ id, quantity }) => [id, quantity]), cartTotal, appliedCoupon?.code, email, name, fullPhone, address, city, region, country, countryCode, postalCode]);
+  const checkoutFingerprint = JSON.stringify([items.map(({ id, quantity }) => [id, quantity]), cartTotal, appliedCoupon?.code, referralCode.trim(), email, name, fullPhone, address, city, region, country, countryCode, postalCode]);
   const termsAreCurrent = termsAccepted && acceptedFingerprint === checkoutFingerprint;
-  const consentInput = { accepted: termsAreCurrent, policyVersion: HARMONIUM_POLICY_VERSION, countryCode, country, email, name, phone: fullPhone, address, city, region, postalCode };
+  const consentInput = { accepted: termsAreCurrent, policyVersion: HARMONIUM_POLICY_VERSION, countryCode, country, email, name, phone: fullPhone, address, city, region, postalCode, referralCode: referralCode.trim() };
   useEffect(() => {
     if (previousFingerprint.current && previousFingerprint.current !== checkoutFingerprint) {
       setTermsAccepted(false);
@@ -245,6 +246,23 @@ export default function CheckoutPage() {
                 <div className="space-y-4 w-full">
                   <input required type="email" placeholder="Email Address" value={email} onChange={(e) => setEmail(e.target.value)} className="w-full bg-transparent border-b border-charcoal/20 py-3 text-base md:text-sm focus:outline-none focus:border-saffron transition-colors" />
                   <PhoneCountryField phone={phone} setPhone={setPhone} countryCode={phoneCountryCode} setCountryCode={setPhoneCountryCode} />
+                  <div className="pt-2">
+                    <label htmlFor="referral-code" className="block text-xs uppercase tracking-widest text-charcoal/50 mb-1">
+                      Referral Code (Optional)
+                    </label>
+                    <input
+                      id="referral-code"
+                      type="text"
+                      maxLength={100}
+                      placeholder="Referral Code (Optional)"
+                      value={referralCode}
+                      onChange={(e) => setReferralCode(e.target.value)}
+                      className="w-full bg-transparent border-b border-charcoal/20 py-3 text-base md:text-sm focus:outline-none focus:border-saffron transition-colors"
+                    />
+                    <p className="mt-1.5 text-xs text-charcoal/50">
+                      Leave empty if you do not have one. For order reference only — no discount or price change applies.
+                    </p>
+                  </div>
                 </div>
               </section>
 

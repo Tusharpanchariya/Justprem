@@ -1,10 +1,11 @@
 import { Resend } from "resend";
+import nodemailer from "nodemailer";
 import path from "path";
 import { readFile } from "fs/promises";
 import { createInvoicePdf } from "@/lib/invoice";
 
 export interface OrderItem { id: string; name: string; quantity: number; priceEUR: number; image?: string }
-export interface OrderDetails { email: string; phone: string; name: string; address: string; city: string; region: string; country: string; postalCode: string; items: OrderItem[]; cartTotal: number; paymentId: string; paymentMethod: string; couponCode?: string; discount?: number; deliveryFee?: number; policyVersion?: string }
+export interface OrderDetails { email: string; phone: string; name: string; address: string; city: string; region: string; country: string; postalCode: string; items: OrderItem[]; cartTotal: number; paymentId: string; paymentMethod: string; couponCode?: string; discount?: number; deliveryFee?: number; policyVersion?: string; referralCode?: string }
 
 function getResendClient() {
   const apiKey = process.env.RESEND_API_KEY?.trim();
@@ -13,6 +14,28 @@ function getResendClient() {
   }
 
   return new Resend(apiKey);
+}
+
+function getSmtpTransport() {
+  const host = process.env.SMTP_HOST?.trim();
+  const user = process.env.SMTP_USER?.trim();
+  const pass = process.env.SMTP_PASSWORD?.trim();
+  const port = Number(process.env.SMTP_PORT || 587);
+
+  if (!host && !user && !pass) return null;
+  if (!host || !user || !pass || !Number.isInteger(port) || port < 1 || port > 65535) {
+    throw new Error("SMTP is partially configured. Set SMTP_HOST, SMTP_PORT, SMTP_USER and SMTP_PASSWORD together.");
+  }
+
+  return nodemailer.createTransport({
+    host,
+    port,
+    secure: port === 465,
+    auth: { user, pass },
+    connectionTimeout: 10_000,
+    greetingTimeout: 10_000,
+    socketTimeout: 20_000,
+  });
 }
 
 function escapeHtml(value: string) {
@@ -35,32 +58,62 @@ function createCustomerEmail(details: OrderDetails) {
 
 /** Sends the branded invoice email to the customer and a complete copy to the shop. */
 export async function sendOrderEmail(details: OrderDetails) {
-  const resend = getResendClient();
+  const smtp = getSmtpTransport();
+  const resend = smtp ? null : getResendClient();
   const invoice = createInvoicePdf(details);
   const bannerPath = path.join(process.cwd(), "invoice_details", "images", "cfc52b1889e0ebfd5174a6aeb75381c0.png");
   const banner = await readFile(bannerPath);
-  const senderEmail = (process.env.RESEND_FROM_EMAIL || process.env.SMTP_FROM_EMAIL || "orders@justprem.shop").trim();
-  const adminEmail = (process.env.RESEND_ADMIN_EMAIL || process.env.SMTP_ADMIN_EMAIL || "connect@justprem.shop").trim();
+  const senderEmail = (process.env.SMTP_FROM_EMAIL || process.env.RESEND_FROM_EMAIL || "orders@justprem.shop").trim();
+  const adminEmail = (process.env.SMTP_ADMIN_EMAIL || process.env.RESEND_ADMIN_EMAIL || "connect@justprem.shop").trim();
   const customerEmail = createCustomerEmail(details);
-  const attachments = [{ filename: invoice.filename, content: invoice.content, contentType: "application/pdf" }, { filename: "justprem-harmonium.png", content: banner, contentType: "image/png", contentId: "justprem-harmonium" }];
   const subject = details.paymentMethod === "wise" ? "Your JustPrem Harmonium Order Is Reserved" : "Your JustPrem Harmonium Order Is Confirmed";
-  const [customerResult, adminResult] = await Promise.allSettled([
-    resend.emails.send({ from: `JustPrem Harmoniums <${senderEmail}>`, to: details.email, replyTo: adminEmail, subject, html: customerEmail, text: `Thank you for your order. Reference: ${details.paymentId}. Your invoice is attached.`, attachments }),
-    resend.emails.send({ from: `JustPrem Orders <${senderEmail}>`, to: adminEmail, replyTo: details.email, subject: `New order ${invoiceNumber(details.paymentId)} — ${money(details.cartTotal)}`, html: customerEmail, text: `New order from ${details.name} (${details.email}). Reference: ${details.paymentId}.`, attachments: [invoice] }),
-  ]);
+  const messages = [
+    {
+      from: `JustPrem Harmoniums <${senderEmail}>`, to: details.email, replyTo: adminEmail,
+      subject, html: customerEmail,
+      text: `Thank you for your order. Reference: ${details.paymentId}. Your invoice is attached.`,
+      attachments: [
+        { filename: invoice.filename, content: invoice.content, contentType: "application/pdf" },
+        { filename: "justprem-harmonium.png", content: banner, contentType: "image/png", cid: "justprem-harmonium" },
+      ],
+    },
+    {
+      from: `JustPrem Orders <${senderEmail}>`, to: adminEmail, replyTo: details.email,
+      subject: `New order ${invoiceNumber(details.paymentId)} — ${money(details.cartTotal)}${details.referralCode ? ` (Ref: ${details.referralCode})` : ""}`,
+      html: customerEmail,
+      text: `New order from ${details.name} (${details.email}). Reference: ${details.paymentId}.${details.referralCode ? ` Referral Code: ${details.referralCode}.` : ""}`,
+      attachments: [{ filename: invoice.filename, content: invoice.content, contentType: "application/pdf" }],
+    },
+  ];
+  const deliver = async (message: typeof messages[number]) => {
+    if (smtp) {
+      const result = await smtp.sendMail(message);
+      return { id: result.messageId };
+    }
+    const result = await resend!.emails.send({
+      ...message,
+      attachments: message.attachments.map((attachment) => ({ ...attachment, contentId: "cid" in attachment ? attachment.cid : undefined })),
+    });
+    if (result.error) throw new Error(result.error.message);
+    return { id: result.data?.id };
+  };
+  const results = await Promise.allSettled(messages.map(deliver));
+  smtp?.close();
 
-  const customerError = customerResult.status === "rejected"
-    ? customerResult.reason instanceof Error ? customerResult.reason.message : "Resend rejected the customer email request."
-    : customerResult.value.error?.message;
-  const adminError = adminResult.status === "rejected"
-    ? adminResult.reason instanceof Error ? adminResult.reason.message : "Resend rejected the admin email request."
-    : adminResult.value.error?.message;
+  const emailError = (index: number) => {
+    const result = results[index];
+    if (result.status === "rejected") return result.reason instanceof Error ? result.reason.message : "The mail provider rejected the request.";
+    return undefined;
+  };
+  const customerError = emailError(0);
+  const adminError = emailError(1);
 
   if (adminError) console.error("Admin order copy could not be sent:", adminError);
-  if (customerError) throw new Error(`Customer order email failed: ${customerError}`);
+  if (customerError) throw new Error(`${smtp ? "SMTP" : "Resend"} customer order email failed: ${customerError}`);
 
   return {
-    customerEmailId: customerResult.status === "fulfilled" ? customerResult.value.data?.id : undefined,
-    adminEmailId: adminResult.status === "fulfilled" && !adminError ? adminResult.value.data?.id : undefined,
+    provider: smtp ? "smtp" : "resend",
+    customerEmailId: results[0].status === "fulfilled" ? results[0].value.id : undefined,
+    adminEmailId: results[1].status === "fulfilled" && !adminError ? results[1].value.id : undefined,
   };
 }
