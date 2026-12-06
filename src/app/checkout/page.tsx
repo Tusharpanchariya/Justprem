@@ -54,6 +54,7 @@ export default function CheckoutPage() {
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [acceptedFingerprint, setAcceptedFingerprint] = useState("");
   const [termsError, setTermsError] = useState(false);
+  const [checkoutError, setCheckoutError] = useState("");
   const checkoutFormRef = useRef<HTMLFormElement>(null);
   const fullPhone = `${getDialCode(phoneCountryCode)}${phone.replace(/[^0-9]/g, "")}`;
   const previousFingerprint = useRef("");
@@ -98,17 +99,19 @@ export default function CheckoutPage() {
       return;
     }
 
+    setCheckoutError("");
     setIsProcessing(true);
 
     if (paymentMethod === "wise") {
       try {
         const response = await fetch("/api/checkout/accept-terms", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...consentInput, items, couponCode: appliedCoupon?.code }) });
         const result = (await response.json()) as { consentId?: string; error?: string };
-        if (!response.ok || !result.consentId) throw new Error(result.error || "We could not record your terms acceptance.");
+        if (!response.ok || !result.consentId) { setCheckoutError(result.error || "We could not record your terms acceptance."); return; }
         const reservation = await fetch("/api/checkout/wise", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ consentId: result.consentId }) });
-        if (!reservation.ok) { const failure = await reservation.json() as { error?: string }; throw new Error(failure.error || "Unable to reserve your order."); }
+        if (!reservation.ok) { const failure = await reservation.json() as { error?: string }; setCheckoutError(failure.error || "Unable to reserve your order."); return; }
+        clearCart();
         router.push(`/checkout/success?payment_id=${encodeURIComponent(result.consentId)}&method=wise`);
-      } catch (error) { alert(error instanceof Error ? error.message : "Unable to continue."); }
+      } catch (error) { setCheckoutError(error instanceof Error ? error.message : "Unable to continue."); }
       finally { setIsProcessing(false); }
       return;
     }
@@ -121,7 +124,7 @@ export default function CheckoutPage() {
     try {
       const acceptanceResponse = await fetch("/api/checkout/accept-terms", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...consentInput, items, couponCode: appliedCoupon?.code }) });
       const acceptance = (await acceptanceResponse.json()) as { consentId?: string; error?: string };
-      if (!acceptanceResponse.ok || !acceptance.consentId) throw new Error(acceptance.error || "We could not record your terms acceptance.");
+      if (!acceptanceResponse.ok || !acceptance.consentId) { setCheckoutError(acceptance.error || "We could not record your terms acceptance."); return; }
       // 1. Create order on backend
       const response = await fetch("/api/checkout/razorpay", {
         method: "POST",
@@ -134,12 +137,13 @@ export default function CheckoutPage() {
       const orderData = await response.json();
       
       if (!response.ok) {
-        throw new Error(orderData.error || "Network response was not ok");
+        setCheckoutError(orderData.error || "Unable to initialize Razorpay payment.");
+        return;
       }
 
       // 2. Initialize Razorpay options
       const options = {
-        key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || "rzp_test_placeholder",
+        key: orderData.keyId || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || "",
         amount: orderData.amount,
         currency: orderData.currency,
         name: "JustPrem",
@@ -163,7 +167,11 @@ export default function CheckoutPage() {
               throw new Error(verification.error || "Razorpay could not verify your payment.");
             }
 
-            await sendOrderConfirmation(response.razorpay_payment_id, "razorpay", acceptance.consentId!);
+            try {
+              await sendOrderConfirmation(response.razorpay_payment_id, "razorpay", acceptance.consentId!);
+            } catch (emailError) {
+              console.error("Razorpay confirmation email could not be sent:", emailError);
+            }
           } catch (error) {
             console.error("Razorpay payment confirmation failed:", error);
             alert("Your payment could not be verified yet. Please contact us with your Razorpay payment ID.");
@@ -180,6 +188,9 @@ export default function CheckoutPage() {
         theme: {
           color: "#2c1810", // Forest/Wood brand color
         },
+        modal: {
+          ondismiss: () => setIsProcessing(false),
+        },
       };
 
       // 3. Open Razorpay checkout modal
@@ -187,13 +198,13 @@ export default function CheckoutPage() {
       
       rzp1.on("payment.failed", function (response: RazorpayFailureResponse) {
         console.error("Payment Failed", response.error);
-        alert("Payment failed. Please try again.");
+        setCheckoutError("Payment failed. Please try again.");
       });
       
       rzp1.open();
     } catch (error) {
       console.error("Checkout Error:", error);
-      alert("There was an issue initializing payment. Please try again later.");
+      setCheckoutError(error instanceof Error ? error.message : "There was an issue initializing payment. Please try again later.");
     } finally {
       setIsProcessing(false);
     }
@@ -206,7 +217,8 @@ export default function CheckoutPage() {
       router.push(`/checkout/success?payment_id=${paymentId}&method=paypal`);
     } catch (error) {
       console.error("Failed to send the PayPal order email:", error);
-      alert("Your payment was received, but we could not confirm the order details. Please contact us with your PayPal payment ID.");
+      clearCart();
+      router.push(`/checkout/success?payment_id=${paymentId}&method=paypal`);
     } finally {
       setIsProcessing(false);
     }
@@ -304,7 +316,7 @@ export default function CheckoutPage() {
                       name="payment_method" 
                       value="razorpay" 
                       checked={paymentMethod === 'razorpay'} 
-                      onChange={() => setPaymentMethod('razorpay')}
+                      onChange={() => { setPaymentMethod('razorpay'); setCheckoutError(""); }}
                       className="accent-forest"
                     />
                     <div>
@@ -319,7 +331,7 @@ export default function CheckoutPage() {
                       name="payment_method" 
                       value="wise" 
                       checked={paymentMethod === 'wise'} 
-                      onChange={() => setPaymentMethod('wise')}
+                      onChange={() => { setPaymentMethod('wise'); setCheckoutError(""); }}
                       className="accent-forest"
                     />
                     <div>
@@ -334,7 +346,7 @@ export default function CheckoutPage() {
                       name="payment_method" 
                       value="paypal" 
                       checked={paymentMethod === 'paypal'} 
-                      onChange={() => setPaymentMethod('paypal')}
+                      onChange={() => { setPaymentMethod('paypal'); setCheckoutError(""); }}
                       className="accent-forest"
                     />
                     <div>
@@ -380,7 +392,8 @@ export default function CheckoutPage() {
                 )}
               </div>
               
-              <PurchaseTermsAgreement countryCode={countryCode} accepted={termsAreCurrent} onAcceptedChange={(value) => { setTermsAccepted(value); setAcceptedFingerprint(value ? checkoutFingerprint : ""); if (value) setTermsError(false); }} showError={!termsAreCurrent || termsError} />
+              <PurchaseTermsAgreement countryCode={countryCode} accepted={termsAreCurrent} onAcceptedChange={(value) => { setTermsAccepted(value); setAcceptedFingerprint(value ? checkoutFingerprint : ""); if (value) setTermsError(false); }} showError={termsError && !termsAreCurrent} />
+              {checkoutError && <p role="alert" className="border border-red-200 bg-red-50 p-4 text-sm text-red-800">{checkoutError}</p>}
               
               {paymentMethod === "paypal" ? (
                 termsAreCurrent ? <PayPalButton

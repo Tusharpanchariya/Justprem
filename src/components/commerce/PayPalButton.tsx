@@ -84,6 +84,7 @@ export function PayPalButton({
         },
         createOrder: async () => {
           setError("");
+          lastActionErrorRef.current = "";
           latestRef.current.onProcessingChange(true);
           const response = await fetch("/api/checkout/accept-terms", {
             method: "POST",
@@ -93,14 +94,23 @@ export function PayPalButton({
           const order = (await response.json()) as { id?: string; error?: string; consentId?: string };
 
           if (!response.ok || !order.consentId) {
+            const msg = order.error || "Unable to record your terms acceptance.";
+            lastActionErrorRef.current = msg;
+            setError(msg);
             latestRef.current.onProcessingChange(false);
-            throw new Error(order.error || "Unable to record your terms acceptance.");
+            throw new Error(msg);
           }
           consentIdRef.current = order.consentId;
 
           const paymentResponse = await fetch("/api/checkout/paypal/order", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ items: latestRef.current.items, couponCode: latestRef.current.couponCode, consentId: order.consentId }) });
           const paymentOrder = (await paymentResponse.json()) as { id?: string; error?: string };
-          if (!paymentResponse.ok || !paymentOrder.id) { latestRef.current.onProcessingChange(false); throw new Error(paymentOrder.error || "Unable to start the PayPal checkout."); }
+          if (!paymentResponse.ok || !paymentOrder.id) {
+            const msg = paymentOrder.error || "Unable to start the PayPal checkout.";
+            lastActionErrorRef.current = msg;
+            setError(msg);
+            latestRef.current.onProcessingChange(false);
+            throw new Error(msg);
+          }
 
           return paymentOrder.id;
         },
@@ -113,8 +123,11 @@ export function PayPalButton({
           const result = (await response.json()) as { paymentId?: string; consentId?: string; error?: string };
 
           if (!response.ok || !result.paymentId) {
+            const msg = result.error || "PayPal could not confirm your payment.";
+            lastActionErrorRef.current = msg;
+            setError(msg);
             latestRef.current.onProcessingChange(false);
-            throw new Error(result.error || "PayPal could not confirm your payment.");
+            throw new Error(msg);
           }
 
           await latestRef.current.onSuccess(result.paymentId, result.consentId || consentIdRef.current);
@@ -122,7 +135,7 @@ export function PayPalButton({
         onCancel: () => latestRef.current.onProcessingChange(false),
         onError: (paypalError) => {
           console.error("PayPal checkout error:", paypalError);
-          setError("PayPal could not start the checkout. Please try again.");
+          setError(lastActionErrorRef.current || "PayPal could not start the checkout. Please try again.");
           latestRef.current.onProcessingChange(false);
         },
       })
