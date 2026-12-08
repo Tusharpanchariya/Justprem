@@ -3,7 +3,11 @@ import { sendClassApplicationEmail } from "@/lib/classApplicationEmail";
 import { isCourseComingSoon } from "@/lib/courseAvailability";
 
 const allowedCourses = new Set(["recorded-bhakti-foundation", "2-months-bhakti-foundation", "6-months-deep-immersion"]);
-function database() { const url = process.env.NEXT_PUBLIC_SUPABASE_URL; const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY; return url && key ? createClient(url, key) : null; }
+function database() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  return url && key ? createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } }) : null;
+}
 function databaseErrorMessage(error: { code?: string; message?: string }) {
   if (error.code === "42P01" || error.code === "PGRST205") return "The class calendar is not set up yet. Please contact JustPrem.";
   if (error.code === "42501") return "The class calendar needs its database permissions configured. Please contact JustPrem.";
@@ -34,7 +38,18 @@ export async function POST(request: Request) {
       console.error("Class booking database error:", error);
       return Response.json({ error: databaseErrorMessage(error) }, { status: 500 });
     }
-    await sendClassApplicationEmail({ name: cleanName, email: cleanEmail, phone: cleanPhone, courseName: courseName.slice(0, 120), referralCode: cleanReferralCode, bookingDate: cleanDate });
-    return Response.json({ success: true });
+    const emailResult = await sendClassApplicationEmail({
+      name: cleanName,
+      email: cleanEmail,
+      phone: cleanPhone,
+      courseName: courseName.slice(0, 120),
+      referralCode: cleanReferralCode,
+      bookingDate: cleanDate,
+    });
+    return Response.json({
+      success: true,
+      customerEmailSent: emailResult.customerDelivered,
+      adminEmailSent: emailResult.adminDelivered,
+    });
   } catch (error) { console.error("Class booking error:", error); return Response.json({ error: "We could not save your application. Please check your connection and try again." }, { status: 500 }); }
 }

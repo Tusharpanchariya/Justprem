@@ -78,14 +78,15 @@ export default function CheckoutPage() {
     if (!response.ok || !result.coupon) { setAppliedCoupon(null); setCouponError(result.error || "That coupon code is not valid."); return; }
     setAppliedCoupon(result.coupon); setCouponInput(result.coupon.code);
   };
-  const sendOrderConfirmation = async (paymentId: string, method: string, consentId: string) => {
+  const sendOrderConfirmation = async (paymentId: string, method: string, consentId: string): Promise<{ emailSent: boolean }> => {
     const response = await fetch("/api/checkout/success", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ consentId, paymentId, paymentMethod: method }),
     });
-    const result = (await response.json()) as { error?: string };
+    const result = (await response.json()) as { emailSent?: boolean; error?: string };
     if (!response.ok) throw new Error(result.error || "We could not send your order confirmation.");
+    return { emailSent: Boolean(result.emailSent) };
   };
 
   const handlePayment = async (e: React.FormEvent) => {
@@ -108,9 +109,11 @@ export default function CheckoutPage() {
         const result = (await response.json()) as { consentId?: string; error?: string };
         if (!response.ok || !result.consentId) { setCheckoutError(result.error || "We could not record your terms acceptance."); return; }
         const reservation = await fetch("/api/checkout/wise", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ consentId: result.consentId }) });
-        if (!reservation.ok) { const failure = await reservation.json() as { error?: string }; setCheckoutError(failure.error || "Unable to reserve your order."); return; }
+        const reservationData = (await reservation.json()) as { emailSent?: boolean; error?: string };
+        if (!reservation.ok) { setCheckoutError(reservationData.error || "Unable to reserve your order."); return; }
+        const emailFlag = reservationData.emailSent ? "1" : "0";
         clearCart();
-        router.push(`/checkout/success?payment_id=${encodeURIComponent(result.consentId)}&method=wise`);
+        router.push(`/checkout/success?payment_id=${encodeURIComponent(result.consentId)}&consent_id=${encodeURIComponent(result.consentId)}&method=wise&email_sent=${emailFlag}`);
       } catch (error) { setCheckoutError(error instanceof Error ? error.message : "Unable to continue."); }
       finally { setIsProcessing(false); }
       return;
@@ -167,18 +170,21 @@ export default function CheckoutPage() {
               throw new Error(verification.error || "Razorpay could not verify your payment.");
             }
 
+            let razorpayEmailSent = false;
             try {
-              await sendOrderConfirmation(response.razorpay_payment_id, "razorpay", acceptance.consentId!);
+              const mailRes = await sendOrderConfirmation(response.razorpay_payment_id, "razorpay", acceptance.consentId!);
+              razorpayEmailSent = mailRes.emailSent;
             } catch (emailError) {
               console.error("Razorpay confirmation email could not be sent:", emailError);
             }
+            clearCart();
+            router.push(`/checkout/success?payment_id=${encodeURIComponent(response.razorpay_payment_id)}&consent_id=${encodeURIComponent(acceptance.consentId!)}&method=razorpay&email_sent=${razorpayEmailSent ? "1" : "0"}`);
+            return;
           } catch (error) {
             console.error("Razorpay payment confirmation failed:", error);
             alert("Your payment could not be verified yet. Please contact us with your Razorpay payment ID.");
             return;
           }
-          clearCart();
-          router.push(`/checkout/success?payment_id=${response.razorpay_payment_id}`);
         },
         prefill: {
           name: name,
@@ -211,15 +217,15 @@ export default function CheckoutPage() {
   };
 
   const handlePayPalSuccess = async (paymentId: string, consentId: string) => {
+    let emailFlag = "0";
     try {
-      await sendOrderConfirmation(paymentId, "paypal", consentId);
-      clearCart();
-      router.push(`/checkout/success?payment_id=${paymentId}&method=paypal`);
+      const mailRes = await sendOrderConfirmation(paymentId, "paypal", consentId);
+      emailFlag = mailRes.emailSent ? "1" : "0";
     } catch (error) {
       console.error("Failed to send the PayPal order email:", error);
-      clearCart();
-      router.push(`/checkout/success?payment_id=${paymentId}&method=paypal`);
     } finally {
+      clearCart();
+      router.push(`/checkout/success?payment_id=${encodeURIComponent(paymentId)}&consent_id=${encodeURIComponent(consentId)}&method=paypal&email_sent=${emailFlag}`);
       setIsProcessing(false);
     }
   };

@@ -12,20 +12,79 @@ function CheckoutSuccessContent() {
   const [status, setStatus] = useState<"loading" | "success" | "error">("loading");
   const [paymentId, setPaymentId] = useState<string | null>(null);
   const [paymentMethod, setPaymentMethod] = useState<string | null>(null);
+  const [consentId, setConsentId] = useState<string | null>(null);
+  const [emailSent, setEmailSent] = useState<boolean | null>(null);
+  const [resendState, setResendState] = useState<{
+    loading: boolean;
+    message?: string;
+    error?: string;
+  }>({ loading: false });
 
   useEffect(() => {
     const id = searchParams.get("payment_id");
     const method = searchParams.get("method");
-    
+    const consent = searchParams.get("consent_id") || (method === "wise" ? id : null);
+    const emailParam = searchParams.get("email_sent");
+
     if (id) {
       setPaymentId(id);
       if (method) setPaymentMethod(method);
+      if (consent) setConsentId(consent);
+      if (emailParam === "1") setEmailSent(true);
+      else if (emailParam === "0") setEmailSent(false);
       clearCart();
       setStatus("success");
     } else {
       setStatus("error");
     }
   }, [searchParams, clearCart]);
+
+  const invoiceDownloadUrl =
+    consentId && paymentId
+      ? `/api/checkout/invoice?consent_id=${encodeURIComponent(consentId)}&payment_id=${encodeURIComponent(paymentId)}${paymentMethod ? `&method=${encodeURIComponent(paymentMethod)}` : ""}`
+      : null;
+
+  const handleResendInvoice = async () => {
+    if (!consentId || !paymentId) return;
+    setResendState({ loading: true });
+    try {
+      const response = await fetch("/api/checkout/success", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          consentId,
+          paymentId,
+          paymentMethod: paymentMethod || "razorpay",
+          forceResend: true,
+        }),
+      });
+      const result = (await response.json()) as {
+        emailSent?: boolean;
+        emailError?: string;
+        error?: string;
+      };
+      if (!response.ok || !result.emailSent) {
+        setResendState({
+          loading: false,
+          error:
+            result.emailError ||
+            result.error ||
+            "Email delivery could not be completed. Please download your PDF invoice directly below.",
+        });
+        return;
+      }
+      setEmailSent(true);
+      setResendState({
+        loading: false,
+        message: "Order confirmation and PDF invoice email sent successfully.",
+      });
+    } catch {
+      setResendState({
+        loading: false,
+        error: "Unable to contact the mail server right now. Please download your PDF invoice directly.",
+      });
+    }
+  };
 
   return (
     <div className="min-h-screen bg-ivory pt-40 pb-24 px-6 flex flex-col items-center text-center">
@@ -63,14 +122,54 @@ function CheckoutSuccessContent() {
               </p>
             </div>
           ) : (
-            <p className="text-charcoal/80 mb-8 max-w-lg mx-auto">
-              Thank you for your purchase. Your payment has been securely processed. You will receive an email confirmation shortly with your order details.
+            <p className="text-charcoal/80 mb-6 max-w-lg mx-auto">
+              Thank you for your purchase. Your payment has been securely processed.
+              {emailSent === false
+                ? " You can download your PDF invoice directly below while we finalize email delivery."
+                : " You will receive an email confirmation shortly with your PDF invoice attached."}
             </p>
           )}
 
-          <a href="/" className="px-8 py-4 border border-forest text-forest uppercase tracking-widest text-xs hover:bg-forest/5 transition-colors">
-            Return Home
-          </a>
+          {emailSent === false && (
+            <div className="max-w-lg mx-auto mb-6 p-4 rounded-md border border-amber-300 bg-amber-50 text-amber-900 text-sm text-left">
+              Confirmation email could not be delivered immediately. Your order is safely recorded — please download your PDF invoice directly below or try resending.
+            </div>
+          )}
+
+          {resendState.message && (
+            <div className="max-w-lg mx-auto mb-6 p-3 rounded-md border border-forest/30 bg-forest/5 text-forest text-sm">
+              {resendState.message}
+            </div>
+          )}
+          {resendState.error && (
+            <div className="max-w-lg mx-auto mb-6 p-3 rounded-md border border-red-200 bg-red-50 text-red-700 text-sm">
+              {resendState.error}
+            </div>
+          )}
+
+          <div className="flex flex-wrap items-center justify-center gap-4">
+            {invoiceDownloadUrl && (
+              <a
+                href={invoiceDownloadUrl}
+                className="px-8 py-4 bg-forest text-ivory uppercase tracking-widest text-xs hover:bg-forest/90 transition-colors"
+              >
+                Download PDF Invoice
+              </a>
+            )}
+            {consentId && paymentId && (
+              <button
+                type="button"
+                onClick={handleResendInvoice}
+                disabled={resendState.loading}
+                className="px-8 py-4 border border-charcoal/30 text-charcoal uppercase tracking-widest text-xs hover:bg-charcoal/5 transition-colors disabled:opacity-50"
+              >
+                {resendState.loading ? "Sending Email..." : "Resend Invoice Email"}
+              </button>
+            )}
+            <a href="/" className="px-8 py-4 border border-forest text-forest uppercase tracking-widest text-xs hover:bg-forest/5 transition-colors">
+              Return Home
+            </a>
+          </div>
         </>
       )}
 

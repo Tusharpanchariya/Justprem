@@ -2,6 +2,9 @@ import { createHmac, timingSafeEqual } from "crypto";
 import { NextResponse } from "next/server";
 import Razorpay from "razorpay";
 import { updateCheckoutPayment } from "@/lib/checkoutConsent";
+import { sendOrderConfirmationOnce } from "@/lib/orderConfirmation";
+
+export const runtime = "nodejs";
 
 type RazorpayPayment = { status?: string };
 
@@ -62,7 +65,22 @@ export async function POST(request: Request) {
     }
 
     await updateCheckoutPayment(consentId, { provider: "razorpay", status: "paid", reference: paymentId });
-    return NextResponse.json({ paymentId });
+
+    let emailSent = false;
+    let emailError: string | null = null;
+    try {
+      await sendOrderConfirmationOnce({
+        consentId,
+        paymentId,
+        paymentMethod: "razorpay",
+      });
+      emailSent = true;
+    } catch (err) {
+      emailError = err instanceof Error ? err.message : "Razorpay invoice email failed";
+      console.error("Razorpay server email error:", err);
+    }
+
+    return NextResponse.json({ paymentId, emailSent, emailError });
   } catch (error) {
     console.error("Razorpay payment verification error:", error);
     return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });

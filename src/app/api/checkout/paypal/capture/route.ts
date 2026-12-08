@@ -1,5 +1,8 @@
 import { NextResponse } from "next/server";
 import { updateCheckoutPayment } from "@/lib/checkoutConsent";
+import { sendOrderConfirmationOnce } from "@/lib/orderConfirmation";
+
+export const runtime = "nodejs";
 
 type PayPalCapture = {
   id?: string;
@@ -83,7 +86,24 @@ export async function POST(request: Request) {
     }
 
     await updateCheckoutPayment(consentId, { provider: "paypal", status: "paid", reference: capture.id });
-    return NextResponse.json({ paymentId: capture.id, consentId });
+
+    let emailSent = false;
+    let emailError: string | null = null;
+    if (consentId) {
+      try {
+        await sendOrderConfirmationOnce({
+          consentId,
+          paymentId: capture.id,
+          paymentMethod: "paypal",
+        });
+        emailSent = true;
+      } catch (err) {
+        emailError = err instanceof Error ? err.message : "PayPal invoice email failed";
+        console.error("PayPal capture server email error:", err);
+      }
+    }
+
+    return NextResponse.json({ paymentId: capture.id, consentId, emailSent, emailError });
   } catch (error) {
     console.error("PayPal capture error:", error);
     return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
