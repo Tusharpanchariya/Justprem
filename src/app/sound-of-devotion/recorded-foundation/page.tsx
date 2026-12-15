@@ -1,12 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import Image from "next/image";
-import { COURSE_META, COURSE_PILLARS, INSTRUCTORS, Lesson, CourseModule, COURSE_MODULES } from "@/data/courseData";
+import { COURSE_META, COURSE_PILLARS, INSTRUCTORS, Lesson, CourseModule } from "@/data/courseData";
 import { CourseHero } from "@/components/course/CourseHero";
-import { StickyCourseEnrollCard } from "@/components/course/StickyCourseEnrollCard";
 import { CourseCurriculumAccordion } from "@/components/course/CourseCurriculumAccordion";
-import { HarmoniumScalesLibrary } from "@/components/course/HarmoniumScalesLibrary";
 import { VideoPreviewModal } from "@/components/course/VideoPreviewModal";
 import { CourseFAQ } from "@/components/course/CourseFAQ";
 import { EnrollmentModal } from "@/components/course/EnrollmentModal";
@@ -15,22 +14,79 @@ import { CourseInterestRegistration } from "@/components/course/CourseInterestRe
 import { isCourseComingSoon } from "@/lib/courseAvailability";
 
 function RecordedFoundationPage() {
+  const router = useRouter();
   const [selectedPreviewLesson, setSelectedPreviewLesson] = useState<{
     lesson: Lesson;
     module: CourseModule;
   } | null>(null);
 
   const [isEnrollModalOpen, setIsEnrollModalOpen] = useState(false);
+  const [checkingEnrollmentAuth, setCheckingEnrollmentAuth] = useState(false);
+  const [enrollmentGateNotice, setEnrollmentGateNotice] = useState("");
+  const [studentInfo, setStudentInfo] = useState<{
+    id: string;
+    email: string;
+    fullName: string;
+    phone: string;
+  } | null>(null);
 
-  // Open preview with default lesson 1.1 if opened from hero
-  const handleOpenDefaultPreview = () => {
-    const firstModule = COURSE_MODULES[0];
-    const firstLesson = firstModule.lessons[0];
-    setSelectedPreviewLesson({
-      lesson: firstLesson,
-      module: firstModule,
-    });
-  };
+  const startEnrollmentFlow = useCallback(async () => {
+    if (checkingEnrollmentAuth) return;
+    setCheckingEnrollmentAuth(true);
+    setEnrollmentGateNotice("");
+
+    try {
+      const response = await fetch(`/api/courses/${COURSE_META.id}/enroll-intent`, {
+        method: "POST",
+        cache: "no-store",
+      });
+
+      const data = (await response.json()) as {
+        authorized?: boolean;
+        alreadyEnrolled?: boolean;
+        loginUrl?: string;
+        error?: string;
+        student?: { id: string; email: string; fullName: string; phone: string };
+      };
+
+      if (response.status === 401 && data.loginUrl) {
+        router.push(data.loginUrl);
+        return;
+      }
+
+      if (response.status === 409 && data.alreadyEnrolled) {
+        router.push("/student");
+        return;
+      }
+
+      if (!response.ok || !data.authorized || !data.student) {
+        setEnrollmentGateNotice(data.error || "Unable to verify enrollment eligibility.");
+        return;
+      }
+
+      setStudentInfo(data.student);
+      setIsEnrollModalOpen(true);
+    } catch {
+      setEnrollmentGateNotice("Could not verify your student session. Please try again.");
+    } finally {
+      setCheckingEnrollmentAuth(false);
+    }
+  }, [checkingEnrollmentAuth, router]);
+
+  // If the visitor just returned from login/signup with ?enroll=1, resume enrollment automatically.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("enroll") === "1") {
+      params.delete("enroll");
+      const cleanQuery = params.toString();
+      const nextUrl = `${window.location.pathname}${cleanQuery ? `?${cleanQuery}` : ""}`;
+      window.history.replaceState({}, "", nextUrl);
+      queueMicrotask(() => {
+        void startEnrollmentFlow();
+      });
+    }
+  }, [startEnrollmentFlow]);
 
   const handleSelectLessonForPreview = (lesson: Lesson, module: CourseModule) => {
     setSelectedPreviewLesson({ lesson, module });
@@ -38,42 +94,24 @@ function RecordedFoundationPage() {
 
   return (
     <div className="bg-ivory text-charcoal min-h-screen selection:bg-[#d9b29c] selection:text-forest">
-      {/* Sticky Secondary Navigation Bar */}
-      <nav className="sticky top-16 z-30 bg-ivory/95 backdrop-blur-md border-b border-charcoal/15 hidden md:block">
-        <div className="max-w-7xl mx-auto px-6 md:px-12 flex items-center justify-between py-3 text-xs uppercase tracking-wider">
-          <div className="flex items-center gap-6 text-charcoal/70">
-            <a href="#overview" className="hover:text-[#ad684d] transition-colors">Overview</a>
-            <a href="#curriculum" className="hover:text-[#ad684d] transition-colors">Curriculum</a>
-            <a href="#instructors" className="hover:text-[#ad684d] transition-colors">Your Guides</a>
-            <a href="#faq" className="hover:text-[#ad684d] transition-colors">FAQ</a>
-          </div>
-
-          <div className="flex items-center gap-4">
-            <span className="font-serif text-lg text-[#ad684d] font-medium">
-              {COURSE_META.priceDisplay}
-            </span>
-            <button
-              type="button"
-              onClick={() => setIsEnrollModalOpen(true)}
-              className="bg-[#567262] hover:bg-forest text-ivory px-4 py-1.5 text-[11px] uppercase tracking-widest transition-colors font-medium"
-            >
-              Enroll Now ↗
-            </button>
+      {enrollmentGateNotice && (
+        <div className="max-w-7xl mx-auto px-6 md:px-12 pt-4">
+          <div role="status" className="border border-[#ad684d]/40 bg-[#fbf5ee] px-4 py-3 text-xs text-charcoal flex items-center justify-between gap-4">
+            <span>{enrollmentGateNotice}</span>
+            <button type="button" onClick={() => setEnrollmentGateNotice("")} className="underline text-[#ad684d]">Dismiss</button>
           </div>
         </div>
-      </nav>
+      )}
 
       {/* Hero Section */}
       <CourseHero
-        onOpenVideoPreview={handleOpenDefaultPreview}
-        onEnrollClick={() => setIsEnrollModalOpen(true)}
+        onEnrollClick={() => void startEnrollmentFlow()}
+        isStarting={checkingEnrollmentAuth}
       />
 
       {/* Main Layout Container */}
-      <div className="max-w-7xl mx-auto px-6 md:px-12 py-12 md:py-20">
-        <div className="grid lg:grid-cols-[1fr_380px] xl:grid-cols-[1fr_420px] gap-12 lg:gap-16 items-start">
-          {/* Main Column Content */}
-          <div className="space-y-16">
+      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12 lg:px-10 lg:py-16">
+        <div className="space-y-16">
             {/* The 3 Pillars Section */}
             <section id="overview" className="border-b border-charcoal/15 pb-16">
               <p className="text-[10px] uppercase tracking-[0.22em] text-wood md:text-xs mb-3">
@@ -148,8 +186,6 @@ function RecordedFoundationPage() {
               </div>
             </section>
 
-            <HarmoniumScalesLibrary />
-
             {/* Curriculum Accordion */}
             <CourseCurriculumAccordion
               onSelectLessonForPreview={handleSelectLessonForPreview}
@@ -170,7 +206,7 @@ function RecordedFoundationPage() {
                 </p>
               </div>
 
-              <div className="grid md:grid-cols-3 gap-6">
+              <div className="grid md:grid-cols-2 gap-6">
                 {INSTRUCTORS.map((teacher, idx) => (
                   <div key={idx} className="border border-charcoal/15 bg-white/60 p-6 flex flex-col justify-between">
                     <div>
@@ -208,75 +244,8 @@ function RecordedFoundationPage() {
 
             {/* Course FAQ */}
             <CourseFAQ />
-          </div>
-
-          {/* Right Column Sticky Sidebar on Desktop */}
-          <div className="hidden lg:block">
-            <StickyCourseEnrollCard
-              onOpenVideoPreview={handleOpenDefaultPreview}
-              onEnrollClick={() => setIsEnrollModalOpen(true)}
-            />
-          </div>
         </div>
       </div>
-
-      {/* Bottom Enrollment Banner CTA */}
-      <section className="relative overflow-hidden bg-forest text-ivory py-20 px-6 md:px-12 mt-12">
-        <Image
-          src="/harmonium-images/mainpage.JPG"
-          alt="The Sound of Devotion harmonium background"
-          fill
-          className="object-cover opacity-25"
-        />
-        <div className="absolute inset-0 bg-gradient-to-r from-forest via-forest/80 to-transparent" />
-
-        <div className="relative max-w-7xl mx-auto grid md:grid-cols-[1.1fr_.9fr] gap-10 items-center">
-          <div>
-            <p className="text-[10px] uppercase tracking-[0.25em] text-[#efd09a] mb-4">
-              ✦&nbsp;&nbsp; YOUR MUSICAL JOURNEY BEGINS HERE
-            </p>
-            <h2 className="font-bodoni text-[clamp(2.5rem,5vw,4.5rem)] leading-[0.88] tracking-tight">
-              THE SOUND<br />
-              <em className="font-bodoni italic text-[#efd09a]">of devotion</em>
-            </h2>
-            <p className="mt-6 font-serif text-xl md:text-2xl italic leading-relaxed text-ivory/90 max-w-xl">
-              From breath to voice.<br />
-              From voice to vibration.<br />
-              From vibration to devotion.
-            </p>
-            <p className="mt-4 text-xs md:text-sm text-ivory/70 max-w-lg leading-relaxed">
-              A beginner-friendly first step into the world of devotional music, with five modules and 15 core lessons.
-            </p>
-          </div>
-
-          <div className="border border-white/20 bg-ivory/10 backdrop-blur-md p-8 md:p-10 shadow-2xl">
-            <span className="text-[10px] uppercase tracking-widest text-[#efd09a] block mb-2">
-              LEVEL 1 · BEGIN YOUR JOURNEY
-            </span>
-            <h3 className="font-serif text-3xl text-ivory mb-2">
-              Sound of Devotion
-            </h3>
-            <p className="font-serif text-5xl md:text-6xl text-[#efd09a] mb-6">
-              {COURSE_META.priceDisplay}
-            </p>
-            <ul className="space-y-2.5 text-xs text-ivory/80 mb-8 border-t border-white/15 pt-5">
-              <li>✓ 5 Beginner-Friendly Modules & 15 Core Lessons</li>
-              <li>✓ Seven First Kirtans to Learn and Practise</li>
-              <li>✓ Foundations of notes, scales, chords and voice</li>
-              <li>✓ No previous musical experience needed</li>
-              <li>✓ Lifetime Access on Mobile, Tablet & Desktop</li>
-            </ul>
-
-            <button
-              type="button"
-              onClick={() => setIsEnrollModalOpen(true)}
-              className="w-full min-h-13 bg-[#ad684d] hover:bg-[#8e5239] text-ivory text-xs uppercase tracking-[0.2em] font-medium py-3.5 px-6 transition-all flex items-center justify-center gap-2"
-            >
-              Get Instant Access Now &nbsp; ↗
-            </button>
-          </div>
-        </div>
-      </section>
 
       {/* Video Preview Modal */}
       <VideoPreviewModal
@@ -285,7 +254,7 @@ function RecordedFoundationPage() {
         onClose={() => setSelectedPreviewLesson(null)}
         onEnrollClick={() => {
           setSelectedPreviewLesson(null);
-          setIsEnrollModalOpen(true);
+          void startEnrollmentFlow();
         }}
       />
 
@@ -293,6 +262,7 @@ function RecordedFoundationPage() {
       <EnrollmentModal
         isOpen={isEnrollModalOpen}
         onClose={() => setIsEnrollModalOpen(false)}
+        student={studentInfo}
       />
     </div>
   );

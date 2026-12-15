@@ -51,3 +51,283 @@ button, a, input, select, textarea {
     font-size: 16px;
   }
 }
+
+.jp-student-portal {
+  --jp-bg: #F7F7F3;
+  --jp-bg-secondary: #F0F1EC;
+  --jp-surface: #FFFFFF;
+  --jp-surface-soft: #F0F1EC;
+  --jp-sidebar: #243A33;
+  --jp-sidebar-active: #31594D;
+  --jp-sidebar-text: #F7F7F3;
+  --jp-border: #E5E8E2;
+  --jp-ink: #252B28;
+  --jp-muted: #6B746E;
+  --jp-accent: #31594D;
+  --jp-deep: #243A33;
+  --jp-copper: #B98559;
+  --jp-copper-ink: #8C5E37;
+  --jp-terracotta: #A9634C;
+  --jp-sage: #EAEFEA;
+  --jp-danger-bg: #FDF3F2;
+  --jp-danger-border: #E8C5C1;
+  --jp-danger-text: #8F3229;
+  --jp-font-ui: var(--font-student-ui), "Source Sans 3", system-ui, sans-serif;
+  --jp-font-editorial: var(--font-student-editorial), "DM Serif Display", Georgia, serif;
+  --jp-font-notation: var(--font-student-notation), ui-monospace, SFMono-Regular, Menlo, monospace;
+  --jp-radius-control: 8px;
+  --jp-radius-card: 12px;
+  --jp-shadow-soft: 0 1px 2px rgba(36, 58, 51, 0.04), 0 8px 24px rgba(36, 58, 51, 0.03);
+  --jp-space-1: 0.25rem;
+  --jp-space-2: 0.5rem;
+  --jp-space-3: 0.75rem;
+  --jp-space-4: 1rem;
+  --jp-space-6: 1.5rem;
+  --jp-space-8: 2rem;
+  font-family: var(--jp-font-ui);
+  background-color: var(--jp-bg);
+  color: var(--jp-ink);
+}
+
+.jp-student-portal[data-jp-theme="dark"] {
+  --jp-bg: #141C19;
+  --jp-bg-secondary: #1B2521;
+  --jp-surface: #1F2B26;
+  --jp-surface-soft: #26342E;
+  --jp-sidebar: #111916;
+  --jp-sidebar-active: #31594D;
+  --jp-sidebar-text: #F7F7F3;
+  --jp-border: #2F3E38;
+  --jp-ink: #F2F3EE;
+  --jp-muted: #A9B3AD;
+  --jp-accent: #82A898;
+  --jp-deep: #243A33;
+  --jp-copper: #C9966B;
+  --jp-copper-ink: #DEC09F;
+  --jp-terracotta: #D18E77;
+  --jp-sage: #25362F;
+  --jp-danger-bg: #36201E;
+  --jp-danger-border: #6E3A34;
+  --jp-danger-text: #F2B8B2;
+  --jp-shadow-soft: 0 2px 10px rgba(0, 0, 0, 0.28);
+  background-color: var(--jp-bg);
+  color: var(--jp-ink);
+}
+
+.jp-student-portal[data-jp-theme="dark"] .bg-\[var\(--jp-accent\)\] {
+  color: #111916;
+}
+
+.jp-student-portal .font-serif {
+  font-family: var(--jp-font-editorial);
+  font-weight: 400;
+}
+
+.jp-student-portal .font-sans {
+  font-family: var(--jp-font-ui);
+}
+
+.jp-student-portal .font-mono,
+.jp-student-portal .jp-notation {
+  font-family: var(--jp-font-notation);
+  font-variant-numeric: tabular-nums;
+}
+
+.jp-student-portal :is(h1, h2, h3, h4) {
+  text-wrap: balance;
+}
+
+.jp-student-portal :is(p, li) {
+  text-wrap: pretty;
+}
+
+.jp-student-portal :is(button, a, input, select, textarea) {
+  font-family: inherit;
+}
+
+.jp-student-portal :is(button, a, input, select, textarea):focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--jp-accent) 70%, transparent);
+  outline-offset: 2px;
+}
+
+.jp-student-portal :is(input, select, textarea) {
+  color: var(--jp-ink);
+  border-radius: var(--jp-radius-control);
+}
+
+.jp-student-portal :is(input, textarea)::placeholder { color: var(--jp-muted); opacity: 1; }
+
+.jp-student-portal .text-xs { font-size: 0.8125rem; line-height: 1.5; }
+.jp-student-portal .text-\[11px\] { font-size: 0.75rem; line-height: 1.45; }
+.jp-student-portal .text-\[10px\] { font-size: 0.6875rem; line-height: 1.4; }
+.jp-student-portal :is(button, a) { transition-duration: 180ms; }
+
+.jp-student-portal .rounded-xl { border-radius: var(--jp-radius-card); }
+.jp-student-portal .rounded-lg { border-radius: 10px; }
+.jp-student-portal .rounded-md { border-radius: var(--jp-radius-control); }
+
+.jp-student-portal :is(input, select, textarea) {
+  min-height: 2.625rem;
+  border-color: var(--jp-border);
+  background-color: var(--jp-surface);
+}
+
+.jp-student-portal input[type="checkbox"],
+.jp-student-portal input[type="radio"] {
+  min-height: 1rem;
+  accent-color: var(--jp-accent);
+}
+
+.jp-card,
+.jp-surface {
+  min-width: 0;
+  border: 1px solid var(--jp-border);
+  border-radius: var(--jp-radius-card);
+  background: var(--jp-surface);
+  color: var(--jp-ink);
+  box-shadow: var(--jp-shadow-soft);
+}
+
+.jp-surface--soft {
+  background: var(--jp-surface-soft);
+  box-shadow: none;
+}
+
+.jp-surface--subtle {
+  background: color-mix(in srgb, var(--jp-surface) 72%, var(--jp-bg));
+  box-shadow: none;
+}
+
+.jp-button {
+  display: inline-flex;
+  min-height: 42px;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border: 1px solid transparent;
+  border-radius: var(--jp-radius-control);
+  padding: 0.625rem 1.125rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 180ms ease, background-color 180ms ease, border-color 180ms ease, opacity 180ms ease;
+}
+
+.jp-button--sm {
+  min-height: 36px;
+  padding: 0.45rem 0.875rem;
+  font-size: 0.8125rem;
+}
+
+.jp-button:disabled { cursor: not-allowed; opacity: 0.5; }
+.jp-button--primary { background: var(--jp-accent); color: #fff; }
+.jp-button--primary:hover:not(:disabled) { background: var(--jp-deep); }
+.jp-button--secondary { border-color: var(--jp-border); background: var(--jp-surface); color: var(--jp-ink); }
+.jp-button--secondary:hover:not(:disabled) { border-color: var(--jp-accent); background: var(--jp-surface-soft); }
+.jp-button--copper { border-color: color-mix(in srgb, var(--jp-copper) 45%, transparent); background: color-mix(in srgb, var(--jp-copper) 10%, var(--jp-surface)); color: var(--jp-copper-ink); }
+.jp-button--copper:hover:not(:disabled) { border-color: var(--jp-copper); background: color-mix(in srgb, var(--jp-copper) 18%, var(--jp-surface)); }
+.jp-button--quiet { background: transparent; color: var(--jp-ink); }
+.jp-button--quiet:hover:not(:disabled) { background: var(--jp-surface-soft); }
+.jp-button--danger { border-color: var(--jp-danger-border); background: var(--jp-danger-bg); color: var(--jp-danger-text); }
+.jp-button--danger:hover:not(:disabled) { filter: brightness(0.96); }
+.jp-student-portal[data-jp-theme="dark"] .jp-button--primary { color: #111916; }
+.jp-student-portal[data-jp-theme="dark"] .jp-button--primary:hover:not(:disabled) { filter: brightness(1.08); background: var(--jp-accent); }
+
+.jp-page-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem 1.5rem;
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid var(--jp-border);
+}
+.jp-page-heading h1 {
+  margin-top: 0.375rem;
+  color: var(--jp-ink);
+  font-family: var(--jp-font-editorial);
+  font-size: clamp(1.85rem, 3.2vw, 2.5rem);
+  line-height: 1.12;
+  letter-spacing: -0.015em;
+}
+.jp-page-eyebrow {
+  color: var(--jp-copper-ink);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.jp-page-description {
+  margin-top: 0.5rem;
+  max-width: 44rem;
+  color: var(--jp-muted);
+  font-size: 0.9375rem;
+  line-height: 1.65;
+}
+
+.jp-section-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+}
+.jp-section-heading h2 {
+  margin-top: 0.25rem;
+  color: var(--jp-ink);
+  font-family: var(--jp-font-editorial);
+  font-size: clamp(1.375rem, 2.2vw, 1.75rem);
+  line-height: 1.2;
+}
+
+.jp-progress { height: 0.375rem; overflow: hidden; border-radius: 999px; background: var(--jp-surface-soft); }
+.jp-progress > span { display: block; height: 100%; border-radius: inherit; background: var(--jp-accent); transition: width 350ms ease; }
+
+.jp-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border-radius: 999px;
+  padding: 0.2rem 0.65rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.jp-badge--forest { background: var(--jp-accent); color: #fff; }
+.jp-student-portal[data-jp-theme="dark"] .jp-badge--forest { color: #111916; }
+.jp-badge--sage { background: var(--jp-sage); color: var(--jp-ink); }
+.jp-badge--copper { background: color-mix(in srgb, var(--jp-copper) 14%, transparent); color: var(--jp-copper-ink); }
+.jp-badge--neutral { border: 1px solid var(--jp-border); background: var(--jp-surface); color: var(--jp-muted); }
+
+.jp-banner {
+  border-radius: var(--jp-radius-control);
+  padding: 0.75rem 1rem;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+.jp-banner--info { border: 1px solid var(--jp-border); background: var(--jp-surface-soft); color: var(--jp-ink); }
+.jp-banner--success { border: 1px solid color-mix(in srgb, var(--jp-accent) 32%, transparent); background: var(--jp-sage); color: var(--jp-ink); }
+.jp-banner--warning { border: 1px solid color-mix(in srgb, var(--jp-copper) 35%, transparent); background: color-mix(in srgb, var(--jp-copper) 10%, var(--jp-surface)); color: var(--jp-ink); }
+.jp-banner--danger { border: 1px solid var(--jp-danger-border); background: var(--jp-danger-bg); color: var(--jp-danger-text); }
+
+.jp-student-portal ::selection {
+  background: color-mix(in srgb, var(--jp-accent) 24%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jp-student-portal *,
+  .jp-student-portal *::before,
+  .jp-student-portal *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media print {
+  .jp-protected-lesson {
+    display: none !important;
+  }
+}

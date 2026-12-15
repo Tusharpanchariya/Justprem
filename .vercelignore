@@ -1,0 +1,3 @@
+# Prevent multi-GB local master MP4 backups and raw local PDFs from being uploaded into Vercel build/deployment bundles
+course/
+Course meterials/

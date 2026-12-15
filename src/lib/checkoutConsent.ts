@@ -1,7 +1,17 @@
 import { createClient } from "@supabase/supabase-js";
 import { mockHarmoniums } from "@/lib/data/mockProducts";
+import { COURSE_META } from "@/data/courseData";
+import { isCourseComingSoon } from "@/lib/courseAvailability";
 import { calculateOrderPricing } from "@/lib/pricing";
 import { buildPurchasePolicySnapshot, HARMONIUM_POLICY_VERSION } from "@/lib/harmoniumPurchasePolicies";
+
+const COURSE_PRODUCTS: Record<string, { id: string; name: string; priceEUR: number }> = {
+  [COURSE_META.id]: {
+    id: COURSE_META.id,
+    name: `${COURSE_META.title} · 108 Harmonium Course`,
+    priceEUR: COURSE_META.priceEUR,
+  },
+};
 
 export type CheckoutConsentInput = {
   accepted?: boolean;
@@ -36,6 +46,13 @@ export async function recordCheckoutConsent(input: CheckoutConsentInput) {
   if (!input.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.email) || !input.name || !Array.isArray(input.items) || !input.items.length) throw new Error("Complete your contact, shipping and cart details before continuing.");
 
   const lines = input.items.map(({ id, quantity }) => {
+    const course = COURSE_PRODUCTS[id];
+    if (course) {
+      if (isCourseComingSoon(id) || quantity !== 1) {
+        throw new Error("This course is not available for that quantity right now.");
+      }
+      return { id: course.id, name: course.name, quantity: 1, priceEUR: course.priceEUR };
+    }
     const product = mockHarmoniums.find((entry) => entry.id === id);
     if (!product || !Number.isInteger(quantity) || quantity < 1 || quantity > 10 || product.availability === "SOLD_OUT") throw new Error("Your cart contains an invalid or unavailable product.");
     return { id: product.id, name: product.name, quantity, priceEUR: product.priceEUR };
@@ -71,8 +88,45 @@ export async function requireCheckoutConsent(consentId: unknown, requireCurrentP
 }
 
 export async function updateCheckoutPayment(consentId: unknown, values: { provider: string; status: string; reference?: string }) {
-  const consent = await requireCheckoutConsent(consentId, false);
-  const orderId = (consent as { order_id: string }).order_id;
-  const { error } = await database().from("checkout_orders").update({ payment_provider: values.provider, payment_status: values.status, payment_reference: values.reference ?? null }).eq("id", orderId);
+  const consent = await requireCheckoutConsent(consentId, false) as {
+    order_id: string;
+    checkout_orders?: {
+      customer_email?: string;
+      order_snapshot?: { items?: Array<{ id?: string }> };
+    };
+  };
+  const orderId = consent.order_id;
+  const db = database();
+  const { error } = await db
+    .from("checkout_orders")
+    .update({ payment_provider: values.provider, payment_status: values.status, payment_reference: values.reference ?? null })
+    .eq("id", orderId);
   if (error) throw new Error("Could not update the payment record.");
+
+  // Automatically grant active course enrollment when a paid order includes a course SKU
+  if (values.status === "paid" && consent.checkout_orders?.customer_email) {
+    const courseIds = (consent.checkout_orders.order_snapshot?.items ?? [])
+      .map((item) => item.id)
+      .filter((id): id is string => Boolean(id && COURSE_PRODUCTS[id]));
+
+    if (courseIds.length > 0) {
+      const { data: userLookup } = await db.rpc("get_auth_user_status_by_email", {
+        p_email: consent.checkout_orders.customer_email.trim().toLowerCase(),
+      });
+      const userId = Array.isArray(userLookup) ? (userLookup[0] as { user_id?: string } | undefined)?.user_id : undefined;
+      if (userId) {
+        for (const courseId of courseIds) {
+          await db.from("course_enrollments").upsert(
+            {
+              user_id: userId,
+              course_id: courseId,
+              status: "active",
+              payment_reference: values.reference ?? orderId,
+            },
+            { onConflict: "user_id,course_id" },
+          );
+        }
+      }
+    }
+  }
 }

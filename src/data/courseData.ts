@@ -75,8 +75,8 @@ export const COURSE_META = {
   priceDisplay: "€108",
   durationWeeks: "Self-Paced · Lifetime Access",
   totalModules: 5,
-  totalVideos: "15 Core Lessons",
-  totalLessons: 15,
+  totalVideos: "21 Core Lessons",
+  totalLessons: 29,
   totalKirtans: 7,
   handbookSections: 0,
   level: "Beginner Friendly · No Prior Music Theory Needed",
@@ -115,15 +115,19 @@ export const COURSE_PILLARS = [
 
 export const COURSE_MODULES: CourseModule[] = [
   { id: "module-1", moduleNumber: "01", title: "THE AWAKENING OF SOUND", subtitle: "Discover music as a path of devotion", purpose: "A gentle introduction to the people, ideas and devotional practices at the heart of Just Prem – Sound of Devotion.", duration: "4 lessons", lessonCount: 4, talkingPoints: ["Meet the course teachers and team", "Discover the inspiration behind the course", "Understand the foundations of Bhakti Yoga", "Explore Nada Yoga, sound, chanting and mantra"], lessons: [
-    { id: "1.1", lessonNumber: "1.1", title: "Welcome to Just Prem", description: "Meet your teachers and team, and learn how to find your way through the course.", duration: "Lesson", type: "video", isPreview: true, previewVideoUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4" },
+    { id: "1.1", lessonNumber: "1.1", title: "Welcome to Just Prem", description: "Meet your teachers and team, and learn how to find your way through the course.", duration: "Lesson", type: "video", isPreview: true, previewVideoUrl: "/api/student/media/course-video?lessonId=1.1" },
     { id: "1.2", lessonNumber: "1.2", title: "My Journey with Music & Bhakti", description: "The personal inspiration behind this course and the path of devotional music.", duration: "Lesson", type: "video" },
     { id: "1.3", lessonNumber: "1.3", title: "Introduction to Bhakti Yoga", description: "An introduction to devotion and music as a way to connect with the heart.", duration: "Lesson", type: "theory" },
     { id: "1.4", lessonNumber: "1.4", title: "Introduction to Nada Yoga", description: "Discover the role of sound, chanting and mantras in devotional practice.", duration: "Lesson", type: "theory" },
   ] },
-  { id: "module-2", moduleNumber: "02", title: "MEET YOUR HARMONIUM", subtitle: "Become comfortable with your instrument", purpose: "Get to know the harmonium step by step, find a comfortable way to play and begin recognising notes.", duration: "3 lessons", lessonCount: 3, talkingPoints: ["Learn the parts of your harmonium", "Practise a comfortable sitting posture and hand position", "Use the bellows and place your fingers", "Find Sa Re Ga Ma Pa Dha Ni Sa on the keys"], lessons: [
+  { id: "module-2", moduleNumber: "02", title: "MEET YOUR HARMONIUM", subtitle: "Become comfortable with your instrument", purpose: "Get to know the harmonium step by step, find a comfortable way to play and begin recognising notes.", duration: "7 lessons", lessonCount: 7, talkingPoints: ["Learn the parts of your harmonium", "Practise a comfortable sitting posture and hand position", "Use the bellows and place your fingers", "Find Sa Re Ga Ma Pa Dha Ni Sa on the keys"], lessons: [
     { id: "2.1", lessonNumber: "2.1", title: "Getting to Know Your Harmonium", description: "A friendly introduction to the harmonium's parts, keys, bellows and reeds.", duration: "Lesson", type: "video" },
     { id: "2.2", lessonNumber: "2.2", title: "How to Play", description: "Explore sitting posture, hand and finger placement, and a steady bellows technique.", duration: "Lesson", type: "practice" },
     { id: "2.3", lessonNumber: "2.3", title: "Discovering the Musical Notes", description: "Find Sa Re Ga Ma Pa Dha Ni Sa on your harmonium and begin to recognise notes by listening and playing.", duration: "Lesson", type: "practice" },
+    { id: "2.4", lessonNumber: "2.4", title: "Chapter 4", description: "Module 02 chapter video.", duration: "Lesson", type: "video" },
+    { id: "2.5", lessonNumber: "2.5", title: "Chapter 5", description: "Module 02 chapter video.", duration: "Lesson", type: "video" },
+    { id: "2.6", lessonNumber: "2.6", title: "Chapter 6", description: "Module 02 chapter video.", duration: "Lesson", type: "video" },
+    { id: "2.7", lessonNumber: "2.7", title: "Chapter 7", description: "Module 02 chapter video.", duration: "Lesson", type: "video" },
   ] },
   { id: "module-3", moduleNumber: "03", title: "FIND YOUR VOICE", subtitle: "Explore singing with patience and confidence", purpose: "Begin with simple listening and vocal exercises, then connect your voice with the notes on your harmonium.", duration: "3 lessons", lessonCount: 3, talkingPoints: ["Learn the basic Sargam sequence", "Try gentle pitch and listening exercises", "Build confidence through practice", "Sing along with your harmonium"], lessons: [
     { id: "3.1", lessonNumber: "3.1", title: "Introduction to Sargam", description: "Learn Sa Re Ga Ma Pa Dha Ni Sa as a simple way to explore musical notes with your voice.", duration: "Lesson", type: "theory" },
@@ -136,10 +140,18 @@ export const COURSE_MODULES: CourseModule[] = [
     { id: "4.3", lessonNumber: "4.3", title: "Your First Four Chords", description: "Learn A, B, C and D major and minor chords as foundations for accompanying songs.", duration: "Lesson", type: "practice" },
     { id: "4.4", lessonNumber: "4.4", title: "Understanding Chord Families", description: "Learn simple formulas that help you discover which chords belong together.", duration: "Lesson", type: "theory" },
   ] },
-  { id: "module-5", moduleNumber: "05", title: "YOUR FIRST KIRTAN", subtitle: "Bring the foundations together through devotional music", purpose: "Explore how chords support a song, learn beginner-friendly kirtans and bring voice and harmonium together in practice.", duration: "3 lessons", lessonCount: 3, talkingPoints: ["Understand simple chord progressions", "Learn your first devotional songs", "Practise singing and playing together", "Continue with guided musical meditation and free singing"], lessons: [
-    { id: "5.1", lessonNumber: "5.1", title: "Understanding Chord Progressions", description: "See how chords can work together to support the flow of a song.", duration: "Lesson", type: "theory" },
-    { id: "5.2", lessonNumber: "5.2", title: "Learning Your First Kirtans", description: "Learn Sita Ram, Hare Krishna, Gurudev, Shiva Shambho, Kali Durge, Hanuman and Ganesha using the scales and chords introduced in the course.", duration: "Lesson", type: "song" },
-    { id: "5.3", lessonNumber: "5.3", title: "Singing & Playing Together", description: "Put your first notes, chords and vocal practice together in a gentle musical practice.", duration: "Lesson", type: "practice" },
+  { id: "module-5", moduleNumber: "05", title: "YOUR FIRST KIRTAN", subtitle: "Bring the foundations together through devotional music", purpose: "Explore how chords support a song, learn beginner-friendly kirtans and bring voice and harmonium together in practice.", duration: "11 lessons", lessonCount: 11, talkingPoints: ["Understand simple chord progressions", "Learn your first devotional songs", "Practise singing and playing together", "Continue with guided musical meditation and free singing"], lessons: [
+    { id: "5.1", lessonNumber: "5.1", title: "Sri Vitthala", description: "Kirtan chapter 1 in Module 05: learn to play and sing Sri Vitthala.", duration: "Lesson", type: "song" },
+    { id: "5.2", lessonNumber: "5.2", title: "Shiva Shambo", description: "Kirtan chapter 2 in Module 05: learn to play and sing Shiva Shambo.", duration: "Lesson", type: "song" },
+    { id: "5.3", lessonNumber: "5.3", title: "Radhe Govinda", description: "Kirtan chapter 3 in Module 05: learn to play and sing Radhe Govinda.", duration: "Lesson", type: "song" },
+    { id: "5.4", lessonNumber: "5.4", title: "Siddhi Buddhi", description: "Kirtan chapter 4 in Module 05: learn to play and sing Siddhi Buddhi.", duration: "Lesson", type: "song" },
+    { id: "5.5", lessonNumber: "5.5", title: "Narayani", description: "Kirtan chapter 5 in Module 05: learn to play and sing Narayani.", duration: "Lesson", type: "song" },
+    { id: "5.6", lessonNumber: "5.6", title: "Om Namo", description: "Kirtan chapter 6 in Module 05: learn to play and sing Om Namo.", duration: "Lesson", type: "song" },
+    { id: "5.7", lessonNumber: "5.7", title: "Om Mata Kali", description: "Kirtan chapter 7 in Module 05: learn to play and sing Om Mata Kali.", duration: "Lesson", type: "song" },
+    { id: "5.8", lessonNumber: "5.8", title: "Ganpati Bappa", description: "Kirtan chapter 8 in Module 05: learn to play and sing Ganpati Bappa.", duration: "Lesson", type: "song" },
+    { id: "5.9", lessonNumber: "5.9", title: "Jay Ram", description: "Kirtan chapter 9 in Module 05: learn to play and sing Jay Ram.", duration: "Lesson", type: "song" },
+    { id: "5.10", lessonNumber: "5.10", title: "Jagadambe Ma", description: "Kirtan chapter 10 in Module 05: learn to play and sing Jagadambe Ma.", duration: "Lesson", type: "song" },
+    { id: "5.11", lessonNumber: "5.11", title: "Hare Krishna", description: "Kirtan chapter 11 in Module 05: learn to play and sing Hare Krishna.", duration: "Lesson", type: "song" },
   ] },
 ];
 
@@ -395,7 +407,7 @@ export const WEEKLY_ROADMAP: WeekPlan[] = [
     week: 2,
     title: "Keyboard, Swaras & Bellows Freedom",
     focus: "Module 2: Instrument anatomy, smooth airflow, comfortable posture, and Middle C.",
-    modulesCovered: "Module 2 (Lessons 2.1 - 2.6)",
+    modulesCovered: "Module 2 (Lessons 2.1 - 2.7)",
     practiceHours: "20 mins daily",
     outcome: "Effortless, silent bellows pumping without sound breaks; comfortable sitting without back or wrist fatigue.",
     sadhanaTip: "Practice pumping with your eyes closed, feeling the air pressure through your fingertips.",
@@ -495,17 +507,6 @@ export const INSTRUCTORS: Instructor[] = [
       "20+ years classical Indian vocal and instrumental expertise",
       "Specialist in Nāda Yoga, Sanskrit phonetics, and vocal resonance",
       "Concert kirtan accompanist and meditation sound guide",
-    ],
-  },
-  {
-    name: "Aika",
-    role: "Yoga, Meditation & Community Host",
-    image: "/course_images/aika.jpeg",
-    bio: "Devoted kirtan leader, singer, and community catalyst who has spent years exploring sacred music across Asia. Helps students anchor somatic relaxation, mindful breath, and compassionate presence into daily life.",
-    credentials: [
-      "Community Manager of Just Prem Global Family",
-      "Over 10 years of sacred chant, meditation, and seva leadership",
-      "Guide for breathwork, somatic relaxation, and group circle harmony",
     ],
   },
 ];

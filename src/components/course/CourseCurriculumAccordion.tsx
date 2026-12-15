@@ -98,7 +98,7 @@ export function CourseCurriculumAccordion({ onSelectLessonForPreview }: CourseCu
   };
 
   return (
-    <section id="curriculum" className="py-16 md:py-24 border-b border-charcoal/15 bg-ivory">
+    <section id="curriculum" className="scroll-mt-24 py-16 md:py-24 border-b border-charcoal/15 bg-ivory">
       <div className="max-w-7xl mx-auto px-6 md:px-12">
         {/* Section Header */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-charcoal/15 pb-8 mb-10">

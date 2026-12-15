@@ -4,6 +4,9 @@ const nextConfig: any = {
   typescript: {
     ignoreBuildErrors: true,
   },
+  outputFileTracingExcludes: {
+    "*": ["./course/**/*"],
+  },
   async rewrites() {
     return [
       {

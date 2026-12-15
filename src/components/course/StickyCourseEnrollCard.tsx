@@ -3,8 +3,6 @@
 import Image from "next/image";
 import { PlayCircle, ShieldCheck, Check, Sparkles, ShoppingBag, Download, Video, Music, BookOpen, Clock } from "lucide-react";
 import { COURSE_META } from "@/data/courseData";
-import { useCart } from "@/lib/context/CartContext";
-import { useState } from "react";
 
 interface StickyCourseEnrollCardProps {
   onOpenVideoPreview: () => void;
@@ -12,21 +10,6 @@ interface StickyCourseEnrollCardProps {
 }
 
 export function StickyCourseEnrollCard({ onOpenVideoPreview, onEnrollClick }: StickyCourseEnrollCardProps) {
-  const { addItem, setIsCartOpen } = useCart();
-  const [added, setAdded] = useState(false);
-
-  const handleAddToCart = () => {
-    addItem({
-      id: COURSE_META.id,
-      name: `${COURSE_META.title} · ${COURSE_META.subtitle}`,
-      slug: "sound-of-devotion-foundation",
-      priceEUR: COURSE_META.priceEUR,
-      image: "/harmonium-images/mainpage.JPG",
-    });
-    setAdded(true);
-    setIsCartOpen(true);
-    setTimeout(() => setAdded(false), 2500);
-  };
 
   const inclusions = [
     { icon: Video, text: "15 core lessons across five beginner-friendly modules" },
@@ -97,11 +80,11 @@ export function StickyCourseEnrollCard({ onOpenVideoPreview, onEnrollClick }: St
 
           <button
             type="button"
-            onClick={handleAddToCart}
+            onClick={onEnrollClick}
             className="w-full min-h-12 border border-charcoal/20 hover:border-charcoal bg-transparent text-charcoal text-xs uppercase tracking-widest py-3 px-6 transition-all flex items-center justify-center gap-2"
           >
             <ShoppingBag className="w-4 h-4 text-[#ad684d]" />
-            {added ? "Added to Cart ✓" : "Add to Cart"}
+            Continue to Enrollment
           </button>
         </div>
 

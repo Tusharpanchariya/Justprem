@@ -1,32 +1,78 @@
 "use client";
 
-import { useState } from "react";
-import { X, Sparkles, Check, ShieldCheck, Mail, ArrowRight } from "lucide-react";
+import { useEffect, useState } from "react";
+import { X, Sparkles, Check, ShieldCheck, ArrowRight } from "lucide-react";
 import { COURSE_META } from "@/data/courseData";
 import { useCart } from "@/lib/context/CartContext";
 import { useRouter } from "next/navigation";
 
+interface StudentSummary {
+  id: string;
+  email: string;
+  fullName: string;
+  phone: string;
+}
+
 interface EnrollmentModalProps {
   isOpen: boolean;
   onClose: () => void;
+  student?: StudentSummary | null;
 }
 
-export function EnrollmentModal({ isOpen, onClose }: EnrollmentModalProps) {
+export function EnrollmentModal({ isOpen, onClose, student }: EnrollmentModalProps) {
   const router = useRouter();
-  const { addItem, setIsCartOpen } = useCart();
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [phone, setPhone] = useState("");
+  const { addItem } = useCart();
+  const [name, setName] = useState(student?.fullName || "");
+  const [email, setEmail] = useState(student?.email || "");
+  const [phone, setPhone] = useState(student?.phone || "");
   const [referralCode, setReferralCode] = useState("");
+  const [error, setError] = useState("");
   const [status, setStatus] = useState<"idle" | "loading" | "success">("idle");
+
+  useEffect(() => {
+    if (student) {
+      setName((prev) => prev || student.fullName || "");
+      setEmail(student.email || "");
+      setPhone((prev) => prev || student.phone || "");
+    }
+  }, [student]);
 
   if (!isOpen) return null;
 
-  const handleEnrollment = (e: React.FormEvent) => {
+  const handleEnrollment = async (e: React.FormEvent) => {
     e.preventDefault();
+    setError("");
     setStatus("loading");
 
-    // Add item to cart
+    // Re-verify student session and non-duplicate enrollment server-side before proceeding
+    try {
+      const checkRes = await fetch(`/api/courses/${COURSE_META.id}/enroll-intent`, {
+        method: "POST",
+        cache: "no-store",
+      });
+      const checkData = (await checkRes.json()) as {
+        authorized?: boolean;
+        loginUrl?: string;
+        error?: string;
+      };
+
+      if (checkRes.status === 401 && checkData.loginUrl) {
+        onClose();
+        router.push(checkData.loginUrl);
+        return;
+      }
+
+      if (!checkRes.ok || !checkData.authorized) {
+        setError(checkData.error || "Unable to verify your student enrollment eligibility.");
+        setStatus("idle");
+        return;
+      }
+    } catch {
+      setError("Could not verify your session. Please try again.");
+      setStatus("idle");
+      return;
+    }
+
     addItem({
       id: COURSE_META.id,
       name: `${COURSE_META.title} · ${COURSE_META.subtitle}`,
@@ -35,13 +81,11 @@ export function EnrollmentModal({ isOpen, onClose }: EnrollmentModalProps) {
       image: "/harmonium-images/mainpage.JPG",
     });
 
+    setStatus("success");
     setTimeout(() => {
-      setStatus("success");
-      setTimeout(() => {
-        onClose();
-        router.push("/checkout");
-      }, 1200);
-    }, 600);
+      onClose();
+      router.push("/checkout");
+    }, 900);
   };
 
   return (
@@ -96,6 +140,12 @@ export function EnrollmentModal({ isOpen, onClose }: EnrollmentModalProps) {
               </span>
             </div>
 
+            {error && (
+              <p role="alert" className="border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-800">
+                {error}
+              </p>
+            )}
+
             <div>
               <label className="block text-xs uppercase tracking-wider font-medium text-charcoal mb-1">
                 Full Name
@@ -112,15 +162,16 @@ export function EnrollmentModal({ isOpen, onClose }: EnrollmentModalProps) {
 
             <div>
               <label className="block text-xs uppercase tracking-wider font-medium text-charcoal mb-1">
-                Email Address
+                Student Email Address
               </label>
               <input
                 required
+                readOnly={Boolean(student?.email)}
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@example.com (Where course logins & PDFs are sent)"
-                className="w-full px-3.5 py-2.5 border border-charcoal/20 bg-white/70 text-sm focus:border-[#567262] focus:outline-none placeholder:text-charcoal/35"
+                className="w-full px-3.5 py-2.5 border border-charcoal/20 bg-white/70 text-sm focus:border-[#567262] focus:outline-none placeholder:text-charcoal/35 read-only:opacity-80"
               />
             </div>
 

@@ -37,6 +37,10 @@ yarn-error.log*
 # vercel
 .vercel
 
+# large local media masters stored in Bunny Stream / Supabase Storage
+/Course meterials/
+/course/
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts

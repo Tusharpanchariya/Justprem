@@ -1,0 +1,195 @@
+"use client";
+
+import { useState } from "react";
+import { Laptop, Smartphone, Tablet, ShieldAlert, LogOut, CheckCircle2 } from "lucide-react";
+import { studentApiFetch } from "@/lib/student/clientDataCache";
+
+export type DeviceSessionItem = {
+  id: string;
+  deviceName: string;
+  deviceType: "desktop" | "mobile" | "tablet" | "unknown";
+  browser: string;
+  operatingSystem: string;
+  locationHint: string;
+  lastActiveAt: string;
+  createdAt: string;
+  revokedAt: string | null;
+  status: "active" | "revoked" | "expired";
+  isCurrentDevice: boolean;
+};
+
+export function DeviceLimitView({
+  initialDevices,
+  nextPath = "/student",
+  onUnlocked,
+}: {
+  initialDevices: DeviceSessionItem[];
+  nextPath?: string;
+  onUnlocked?: () => void;
+}) {
+  const [devices, setDevices] = useState<DeviceSessionItem[]>(initialDevices);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [error, setError] = useState("");
+  const [statusMessage, setStatusMessage] = useState("");
+
+  const activeDevices = devices.filter((d) => d.status === "active");
+
+  const revokeOne = async (deviceSessionId: string) => {
+    setError("");
+    setStatusMessage("");
+    setBusyId(deviceSessionId);
+    try {
+      const res = await studentApiFetch("/api/student/devices", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "revoke_one", deviceSessionId }),
+      });
+      const data = (await res.json()) as { error?: string; devices?: DeviceSessionItem[] };
+      if (!res.ok) {
+        setError(data.error || "Could not sign out that device.");
+        return;
+      }
+      if (data.devices) setDevices(data.devices);
+      setStatusMessage("Device signed out. Click Continue on This Device below.");
+    } catch {
+      setError("Network error while signing out device.");
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const revokeOthersAndActivate = async () => {
+    setError("");
+    setBusyId("others");
+    try {
+      const res = await studentApiFetch("/api/student/devices", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "revoke_others" }),
+      });
+      const data = (await res.json()) as { error?: string; currentDeviceAllowed?: boolean };
+      if (!res.ok || !data.currentDeviceAllowed) {
+        setError(data.error || "Unable to activate this device.");
+        return;
+      }
+      if (onUnlocked) onUnlocked();
+      else window.location.href = nextPath;
+    } catch {
+      setError("Unable to reach server.");
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const activateCurrent = async () => {
+    setError("");
+    setBusyId("activate");
+    try {
+      const res = await studentApiFetch("/api/student/devices", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "activate_current" }),
+      });
+      const data = (await res.json()) as { error?: string; currentDeviceAllowed?: boolean };
+      if (!res.ok || !data.currentDeviceAllowed) {
+        setError(data.error || "Sign out one active device first.");
+        return;
+      }
+      if (onUnlocked) onUnlocked();
+      else window.location.href = nextPath;
+    } catch {
+      setError("Unable to verify device slot.");
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const iconForType = (t: DeviceSessionItem["deviceType"]) => {
+    if (t === "mobile") return Smartphone;
+    if (t === "tablet") return Tablet;
+    return Laptop;
+  };
+
+  return (
+    <div className="jp-surface mx-auto max-w-2xl p-6 md:p-8">
+      <div className="flex items-start gap-3.5 border-b border-[var(--jp-border)] pb-5">
+        <div className="rounded-full bg-[var(--jp-copper)]/15 p-2.5 text-[var(--jp-copper-ink)]">
+          <ShieldAlert className="h-5 w-5" />
+        </div>
+        <div>
+          <p className="jp-page-eyebrow">
+            Account Security · Two-Device Limit
+          </p>
+          <h2 className="mt-1 font-serif text-2xl text-[var(--jp-ink)]">Maximum Active Devices Reached</h2>
+          <p className="mt-2 text-sm leading-relaxed text-[var(--jp-muted)]">
+            You have reached your maximum of two active devices. Please sign out from another device before continuing.
+          </p>
+        </div>
+      </div>
+
+      {error && (
+        <p role="alert" className="jp-banner jp-banner--danger mt-4 text-xs">{error}</p>
+      )}
+      {statusMessage && (
+        <p role="status" className="jp-banner jp-banner--success mt-4 flex items-center gap-2 text-xs">
+          <CheckCircle2 className="h-4 w-4 text-[var(--jp-accent)]" />
+          {statusMessage}
+        </p>
+      )}
+
+      <div className="mt-6 divide-y divide-[var(--jp-border)] rounded-lg border border-[var(--jp-border)] bg-[var(--jp-surface-soft)]/45">
+        {activeDevices.map((device) => {
+          const Icon = iconForType(device.deviceType);
+          return (
+            <div
+              key={device.id}
+              className="flex flex-col justify-between gap-3 p-4 sm:flex-row sm:items-center"
+            >
+              <div className="flex items-start gap-3">
+                <Icon className="mt-0.5 h-5 w-5 text-[var(--jp-accent)]" />
+                <div>
+                  <p className="text-sm font-semibold text-[var(--jp-ink)]">{device.deviceName}</p>
+                  <p className="text-xs text-[var(--jp-muted)]">
+                    {device.browser} · {device.operatingSystem} · {device.locationHint}
+                  </p>
+                  <p className="mt-1 text-xs text-[var(--jp-muted)]">
+                    Last active: {new Date(device.lastActiveAt).toLocaleString()}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                disabled={busyId !== null}
+                onClick={() => void revokeOne(device.id)}
+                className="jp-button jp-button--copper jp-button--sm"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                {busyId === device.id ? "Signing out..." : "Sign Out Device"}
+              </button>
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="mt-6 flex flex-col gap-3 border-t border-[var(--jp-border)] pt-5 sm:flex-row sm:items-center sm:justify-between">
+        <button
+          type="button"
+          disabled={busyId !== null}
+          onClick={() => void revokeOthersAndActivate()}
+          className="jp-button jp-button--secondary"
+        >
+          {busyId === "others" ? "Signing out others..." : "Sign Out All Other Devices"}
+        </button>
+
+        <button
+          type="button"
+          disabled={busyId !== null || activeDevices.length >= 2}
+          onClick={() => void activateCurrent()}
+          className="jp-button jp-button--primary"
+        >
+          {busyId === "activate" ? "Activating..." : "Continue on This Device"}
+        </button>
+      </div>
+    </div>
+  );
+}

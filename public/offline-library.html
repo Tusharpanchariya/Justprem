@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#31594d">
+  <title>Offline Downloads · JustPrem</title>
+  <style>
+    :root{color-scheme:light;--bg:#f6f7f5;--surface:#fff;--green:#31594d;--deep:#243a33;--ink:#252b28;--muted:#68736d;--border:#e7ebe7;--copper:#b98559}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+    header{background:var(--deep);color:#fff;padding:24px max(20px,calc((100% - 960px)/2))}header strong{font-family:Georgia,serif;font-size:22px;font-weight:400}header p{margin:3px 0 0;color:#d5ded9;font-size:13px}
+    main{max-width:960px;margin:0 auto;padding:28px 20px 64px}h1{font:34px/1.12 Georgia,serif;margin:0 0 8px}p{margin-top:0}.intro{color:var(--muted);max-width:700px}.banner{margin:20px 0;padding:13px 15px;background:#fff5e9;border:1px solid #ead4bb;border-radius:8px;color:#60432f;font-size:13px}
+    .list{margin-top:24px;border:1px solid var(--border);border-radius:10px;background:var(--surface);overflow:hidden}.item{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:17px 18px;border-bottom:1px solid var(--border)}.item:last-child{border-bottom:0}.title{font:19px Georgia,serif}.meta{color:var(--muted);font-size:12px;margin-top:4px}.actions{display:flex;gap:8px;flex-shrink:0}
+    button{min-height:40px;border:1px solid var(--border);border-radius:6px;background:#fff;color:var(--ink);padding:8px 13px;font:600 13px system-ui;cursor:pointer}button.primary{background:var(--green);border-color:var(--green);color:#fff}button:focus-visible{outline:3px solid var(--copper);outline-offset:2px}button:disabled{opacity:.55;cursor:wait}.empty{padding:48px 20px;text-align:center;color:var(--muted)}video{display:block;width:100%;max-height:70vh;background:#000}.player{margin-top:24px;border:1px solid var(--border);border-radius:10px;background:#fff;overflow:hidden}.playerHead{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px}.playerHead h2{margin:0;font:18px Georgia,serif}.notice{min-height:20px;margin-top:12px;color:var(--muted);font-size:13px}.small{font-size:12px;color:var(--muted);margin-top:22px}
+    @media(max-width:640px){main{padding:24px 14px 48px}h1{font-size:29px}.item{align-items:flex-start;flex-direction:column;gap:12px;padding:15px}.actions{width:100%}.actions button{flex:1}}
+  </style>
+</head>
+<body>
+  <header><strong>JustPrem</strong><p>Sound of Devotion · Offline library</p></header>
+  <main>
+    <h1>Offline downloads</h1>
+    <p class="intro">Your course classes saved on this device. You can watch them without an internet connection.</p>
+    <div class="banner">Offline copies are encrypted in this browser’s storage. Keep this browser’s site data to retain them. Playback temporarily prepares a local video file, which is removed when you close the player.</div>
+    <div id="status" class="notice" role="status" aria-live="polite"></div>
+    <section id="player" class="player" hidden aria-label="Offline video player">
+      <div class="playerHead"><h2 id="playing-title"></h2><button id="close-player" type="button">Close</button></div>
+      <video id="video" controls playsinline preload="metadata"></video>
+    </section>
+    <section id="list" class="list" aria-label="Saved classes"></section>
+    <p class="small">Sign in while online to add more classes. Offline copies belong to this browser profile and are not uploaded to Supabase.</p>
+  </main>
+  <script src="/offline-library.js" defer></script>
+</body>
+</html>

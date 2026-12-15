@@ -114,7 +114,7 @@ export default function SoundOfDevotionPage() {
           <div><p className="max-w-md text-sm leading-6 text-charcoal/70">Every student is met with presence, patience and practical guidance throughout the journey.</p></div>
         </div>
 
-        <div className="grid lg:grid-cols-3 bg-[#f4efe5]">
+        <div className="grid lg:grid-cols-2 bg-[#f4efe5]">
           <div className="grid items-start gap-8 p-8 md:grid-cols-[auto_1fr] lg:grid-cols-1 lg:p-10 border-b lg:border-b-0 lg:border-r border-charcoal/15">
             <div className="relative aspect-[4/5] w-32 md:w-40 lg:w-full shrink-0 shadow-md">
               <Image src="/course_images/shoorsena.jpeg" alt="Shoorsena Das" fill className="object-cover" />
@@ -133,7 +133,7 @@ export default function SoundOfDevotionPage() {
             </div>
           </div>
 
-          <div className="grid items-start gap-8 p-8 md:grid-cols-[auto_1fr] lg:grid-cols-1 lg:p-10 border-b lg:border-b-0 lg:border-r border-charcoal/15">
+          <div className="grid items-start gap-8 p-8 md:grid-cols-[auto_1fr] lg:grid-cols-1 lg:p-10">
             <div className="relative aspect-[4/5] w-32 md:w-40 lg:w-full shrink-0 shadow-md bg-[#f1ede3]">
               <Image src="/course_images/anupSingh.jpeg" alt="Anup Singh" fill className="object-cover" />
             </div>
@@ -145,24 +145,6 @@ export default function SoundOfDevotionPage() {
                 fullText={<div className="space-y-4">
                   <p>Anup Singh is a classically trained Indian musician and multi-instrumentalist with over 20 years of experience.</p>
                   <p>Through the depth of Indian classical ragas, he creates a space for people to explore their voice, reconnect with themselves, and experience music as a path of inner harmony by blending classical knowledge with intuitive, heart-centered presence, and supporting voice opening and authentic self-expression.</p>
-                </div>}
-              />
-            </div>
-          </div>
-
-          <div className="grid items-start gap-8 p-8 md:grid-cols-[auto_1fr] lg:grid-cols-1 lg:p-10">
-            <div className="relative aspect-[4/5] w-32 md:w-40 lg:w-full shrink-0 shadow-md bg-sandstone">
-              <Image src="/course_images/aika.jpeg" alt="Aika" fill className="object-cover" />
-            </div>
-            <div>
-              <p className="text-[10px] uppercase tracking-widest text-charcoal/50">YOGA · MEDITATION · INTEGRATION</p>
-              <h3 className="mt-4 font-serif text-3xl lg:text-4xl text-charcoal">Aika</h3>
-              <ReadMoreText
-                previewText={<p>Aika is an inspiring traveler who has explored much of Asia and the East. A devoted kirtan leader, gifted singer and ukulele player, her musical journey began over a decade ago and has become her main life path.</p>}
-                fullText={<div className="space-y-4">
-                  <p>Aika is an inspiring traveler who has explored much of Asia and the East. A devoted kirtan leader, gifted singer and ukulele player, her musical journey began over a decade ago and has become her main life path.</p>
-                  <p>Over time, her spiritual journey has naturally evolved into creating meaningful spaces where music and the human voice became instruments of healing, allowing people to reconnect with their true nature.</p>
-                  <p>As the Community Manager of Just Prem, Aika is the core smile of the team. Alongside her music, she brings over 8 years of experience organizing environmental and social initiatives. Her vibrant presence, compassion and dedication inspire those around her to grow and become the best version of themselves.</p>
                 </div>}
               />
             </div>

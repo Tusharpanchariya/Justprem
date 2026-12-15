@@ -5,7 +5,7 @@ export type CourseAvailability = "coming_soon" | "published";
  * Keep this source of truth shared by routes, course cards and registration endpoints.
  */
 export const COURSE_AVAILABILITY: Record<string, CourseAvailability> = {
-  "recorded-bhakti-foundation": "coming_soon",
+  "recorded-bhakti-foundation": "published",
   "2-months-bhakti-foundation": "coming_soon",
 };
 

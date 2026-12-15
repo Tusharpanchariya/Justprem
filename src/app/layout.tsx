@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Inter, Tenor_Sans, Bodoni_Moda } from "next/font/google";
+import { DM_Serif_Display, Inter, JetBrains_Mono, Source_Sans_3, Tenor_Sans, Bodoni_Moda } from "next/font/google";
 import "./globals.css";
 
 const inter = Inter({
@@ -19,16 +19,38 @@ const bodoniModa = Bodoni_Moda({
   style: ['normal', 'italic'],
 });
 
+const sourceSans = Source_Sans_3({
+  variable: "--font-student-ui",
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
+  preload: false,
+});
+
+const dmSerif = DM_Serif_Display({
+  variable: "--font-student-editorial",
+  subsets: ["latin"],
+  weight: "400",
+  style: ["normal", "italic"],
+  display: "swap",
+  preload: false,
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  variable: "--font-student-notation",
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  display: "swap",
+  preload: false,
+});
+
 export const metadata: Metadata = {
   title: "JustPrem | A Journey Into Devotion",
   description: "Premium Harmoniums and Sacred Sound.",
 };
 
-import { Header } from "@/components/layout/Header";
-import { Footer } from "@/components/layout/Footer";
-
 import { CartProvider } from "@/lib/context/CartContext";
-import { CartDrawer } from "@/components/commerce/CartDrawer";
+import { SiteChrome } from "@/components/layout/SiteChrome";
 
 export default function RootLayout({
   children,
@@ -38,14 +60,11 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${inter.variable} ${tenorSans.variable} ${bodoniModa.variable} h-full antialiased`}
+      className={`${inter.variable} ${tenorSans.variable} ${bodoniModa.variable} ${sourceSans.variable} ${dmSerif.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col font-sans bg-ivory text-charcoal">
         <CartProvider>
-          <Header />
-          <main className="flex-grow">{children}</main>
-          <Footer />
-          <CartDrawer />
+          <SiteChrome>{children}</SiteChrome>
         </CartProvider>
       </body>
     </html>

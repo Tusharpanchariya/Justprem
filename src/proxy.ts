@@ -1,0 +1,68 @@
+import { createServerClient } from "@supabase/ssr";
+import { NextResponse, type NextRequest } from "next/server";
+import { isLocalhostHostname, LOCAL_TEST_COOKIE_NAME } from "@/lib/student/localTestMode";
+
+export async function proxy(request: NextRequest) {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+
+  if (!url || !key) {
+    return NextResponse.next({ request });
+  }
+
+  let response = NextResponse.next({ request });
+
+  const supabase = createServerClient(url, key, {
+    cookies: {
+      getAll() {
+        return request.cookies.getAll();
+      },
+      setAll(cookiesToSet) {
+        cookiesToSet.forEach(({ name, value }) => {
+          request.cookies.set(name, value);
+        });
+        response = NextResponse.next({ request });
+        cookiesToSet.forEach(({ name, value, options }) => {
+          response.cookies.set(name, value, {
+            ...options,
+            sameSite: options?.sameSite ?? "lax",
+            secure: process.env.NODE_ENV === "production" ? (options?.secure ?? true) : options?.secure,
+          });
+        });
+      },
+    },
+  });
+
+  // Validate and refresh the SSR session on auth/student/course routes only.
+  // Harmonium guest shopping cart and checkout remain untouched.
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  const hostHeader = request.headers.get("x-forwarded-host") || request.headers.get("host");
+  const allowLocalBypass =
+    (process.env.NODE_ENV !== "production" || process.env.LOCAL_DEV_COURSE_BYPASS === "true") &&
+    isLocalhostHostname(hostHeader) &&
+    request.cookies.get(LOCAL_TEST_COOKIE_NAME)?.value !== "strict";
+
+  if (request.nextUrl.pathname.startsWith("/student") && !user && !allowLocalBypass) {
+    const loginUrl = new URL("/auth/login", request.url);
+    const nextPath = `${request.nextUrl.pathname}${request.nextUrl.search}`;
+    loginUrl.searchParams.set("next", nextPath);
+    return NextResponse.redirect(loginUrl);
+  }
+
+  return response;
+}
+
+export const config = {
+  matcher: [
+    "/student/:path*",
+    "/auth/:path*",
+    "/sound-of-devotion/:path*",
+    "/api/student/:path*",
+    "/api/auth/:path*",
+    "/api/courses/:path*",
+  ],
+};
+
