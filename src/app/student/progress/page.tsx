@@ -110,7 +110,7 @@ export default function StudentProgressPage() {
     <StudentShell
       studentName={data?.profile?.fullName || "Student"}
       avatarUrl={data?.profile?.avatarUrl}
-      mode={data?.mode || "local_preview"}
+      mode={data?.mode || "authenticated"}
       pageContext="Learning Progress"
     >
       {loading ? (

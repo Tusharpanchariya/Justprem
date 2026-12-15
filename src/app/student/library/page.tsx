@@ -400,7 +400,7 @@ export default function StudentLibraryPage() {
     <StudentShell
       studentName={data?.profile?.fullName || "Student"}
       avatarUrl={data?.profile?.avatarUrl}
-      mode={data?.mode || "local_preview"}
+      mode={data?.mode || "authenticated"}
       pageContext="Personal Library"
     >
       <div className="space-y-8">
@@ -428,11 +428,6 @@ export default function StudentLibraryPage() {
           }
         />
 
-        {data?.mode === "local_preview" && (
-          <PortalBanner tone="warning">
-            Preview library changes are saved in this browser. Sign in to sync your private Library across devices.
-          </PortalBanner>
-        )}
         {notice && (
           <PortalBanner tone="success" icon={<Check className="h-4 w-4 text-[var(--jp-accent)]" />}>
             {notice}

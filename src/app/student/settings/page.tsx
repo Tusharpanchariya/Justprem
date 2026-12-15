@@ -341,7 +341,7 @@ function SettingsContent() {
     <StudentShell
       studentName={data?.profile.fullName || "Student"}
       avatarUrl={data?.profile.avatarUrl}
-      mode={data?.mode || "local_preview"}
+      mode={data?.mode || "authenticated"}
       initialTheme={data?.settings.theme || "light"}
       pageContext="Settings"
     >

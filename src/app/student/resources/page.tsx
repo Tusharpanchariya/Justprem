@@ -163,7 +163,7 @@ export default function StudentResourcesPage() {
     <StudentShell
       studentName={data?.profile?.fullName || "Student"}
       avatarUrl={data?.profile?.avatarUrl}
-      mode={data?.mode || "local_preview"}
+      mode={data?.mode || "authenticated"}
       pageContext="Course Resources"
     >
       <div className="space-y-8">

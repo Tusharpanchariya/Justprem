@@ -18,8 +18,6 @@ import {
   Bell,
   Menu,
   X,
-  Eye,
-  ShieldCheck,
   HardDriveDownload,
   PanelLeftClose,
   PanelLeftOpen,
@@ -67,7 +65,7 @@ const StudentShellContext = createContext<StudentShellContextValue>({
   themePreference: "light",
   resolvedTheme: "light",
   setThemePreference: async () => {},
-  studentMode: "local_preview",
+  studentMode: "authenticated",
   toggleLocalMode: async () => {},
   persistent: false,
   configureRoute: () => {},
@@ -134,7 +132,7 @@ function StudentShellFrame({
   children,
   studentName = "Student",
   avatarUrl = null,
-  mode = "local_preview",
+  mode = "authenticated",
   notifications = EMPTY_NOTIFICATIONS,
   initialTheme = "light",
   headerSubtitle = "Continue your musical journey with devotion.",
@@ -155,7 +153,7 @@ function StudentShellFrame({
   }));
   const currentStudentName = routeConfig.studentName ?? "Student";
   const currentAvatarUrl = routeConfig.avatarUrl ?? null;
-  const currentMode = routeConfig.mode ?? "local_preview";
+  const currentMode = routeConfig.mode ?? "authenticated";
   const currentNotifications = routeConfig.notifications ?? EMPTY_NOTIFICATIONS;
   const currentHeaderSubtitle = routeConfig.headerSubtitle ?? "Continue your musical journey with devotion.";
   const currentPageContext = routeConfig.pageContext;
@@ -418,32 +416,6 @@ function StudentShellFrame({
         >
           Skip to main content
         </a>
-
-        {currentMode === "local_preview" && (
-          <div className="border-b border-[var(--jp-copper)]/25 bg-[var(--jp-surface-soft)] px-4 py-1.5 text-xs text-[var(--jp-ink)]">
-            <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <Eye className="h-3.5 w-3.5 text-[var(--jp-copper-ink)]" />
-                <span>
-                  <strong>Local Preview</strong> — Course &amp; Kirtan Guide unlocked without sign-in.
-                </span>
-              </div>
-              <div className="flex items-center gap-3">
-                <Link href="/auth/login" className="font-semibold text-[var(--jp-copper-ink)] hover:underline">
-                  Test Login
-                </Link>
-                <button
-                  type="button"
-                  onClick={() => void toggleLocalMode()}
-                  className="inline-flex items-center gap-1 rounded-md border border-[var(--jp-border)] bg-[var(--jp-surface)] px-2.5 py-0.5 text-[11px] font-medium hover:border-[var(--jp-accent)]"
-                >
-                  <ShieldCheck className="h-3 w-3" />
-                  Strict Auth Test
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
 
         <div className="flex min-h-screen w-full">
           {/* Desktop Unified Collapsible Sidebar */}

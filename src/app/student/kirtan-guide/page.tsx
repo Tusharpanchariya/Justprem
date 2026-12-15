@@ -241,7 +241,7 @@ function KirtanGuideContent() {
     <StudentShell
       studentName={data?.profile.fullName || "Student"}
       avatarUrl={data?.profile.avatarUrl || undefined}
-      mode={data?.mode || "local_preview"}
+      mode={data?.mode || "authenticated"}
       pageContext="Kirtan Guide"
       headerSubtitle="Module 05 Companion · Devotional Lyrics, Chords & Transposition"
     >

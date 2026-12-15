@@ -41,7 +41,8 @@ export async function proxy(request: NextRequest) {
 
   const hostHeader = request.headers.get("x-forwarded-host") || request.headers.get("host");
   const allowLocalBypass =
-    (process.env.NODE_ENV !== "production" || process.env.LOCAL_DEV_COURSE_BYPASS === "true") &&
+    process.env.NODE_ENV === "development" &&
+    process.env.LOCAL_DEV_COURSE_BYPASS === "true" &&
     isLocalhostHostname(hostHeader) &&
     request.cookies.get(LOCAL_TEST_COOKIE_NAME)?.value !== "strict";
 

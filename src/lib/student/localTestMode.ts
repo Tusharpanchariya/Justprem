@@ -21,7 +21,7 @@ export function isLocalhostHostname(rawHost: string | null | undefined): boolean
  */
 export async function isLocalhostBypassActive(request?: Request | null): Promise<boolean> {
   const bypassFlagAllowed =
-    process.env.NODE_ENV !== "production" || process.env.LOCAL_DEV_COURSE_BYPASS === "true";
+    process.env.NODE_ENV === "development" && process.env.LOCAL_DEV_COURSE_BYPASS === "true";
 
   if (!bypassFlagAllowed) {
     return false;
