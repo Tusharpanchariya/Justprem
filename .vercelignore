@@ -1,3 +1,4 @@
-# Prevent multi-GB local master MP4 backups and raw local PDFs from being uploaded into Vercel build/deployment bundles
-course/
-Course meterials/
+# Prevent multi-GB local master MP4 backups and raw local PDFs from being uploaded into Vercel build/deployment bundles.
+# Leading slash anchors strictly to repo root so src/components/course/ is NEVER excluded.
+/course/
+/Course meterials/
