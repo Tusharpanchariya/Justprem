@@ -5,7 +5,7 @@ const nextConfig: any = {
     ignoreBuildErrors: true,
   },
   outputFileTracingExcludes: {
-    "*": ["./course/**/*"],
+    "*": ["./course/**/*", "./Course meterials/**/*"],
   },
   async rewrites() {
     return [

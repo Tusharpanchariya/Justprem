@@ -43,16 +43,11 @@ export async function GET(
     .limit(1);
 
   const primary = readyVideos?.[0] ?? null;
-  const fallbackLocal =
-    !primary && !lesson.bunny_video_id && lesson.id === "1.1" && process.env.NODE_ENV !== "production"
-      ? "/api/student/media/course-video?lessonId=1.1"
-      : lesson.preview_video_url;
-
   const playback = getPlaybackDetails({
     bunnyLibraryId: primary?.bunny_library_id ?? lesson.bunny_library_id,
     bunnyVideoId: primary?.bunny_video_id ?? lesson.bunny_video_id,
     thumbnailUrl: primary?.thumbnail_url ?? null,
-    previewVideoUrl: fallbackLocal,
+    previewVideoUrl: lesson.preview_video_url,
   });
 
   return NextResponse.json({ lessonId, playback });

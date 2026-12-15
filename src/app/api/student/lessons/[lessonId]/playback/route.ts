@@ -129,16 +129,11 @@ export async function POST(
     );
   }
 
-  const devFallbackUrl =
-    !readyVideo && !lesson.bunny_video_id && lesson.id === "1.1" && process.env.NODE_ENV !== "production"
-      ? "/api/student/media/course-video?lessonId=1.1"
-      : lesson.preview_video_url;
-
   const playback = getPlaybackDetails({
     bunnyLibraryId: readyVideo?.bunny_library_id ?? lesson.bunny_library_id,
     bunnyVideoId: readyVideo?.bunny_video_id ?? lesson.bunny_video_id,
     thumbnailUrl: readyVideo?.thumbnail_url ?? null,
-    previewVideoUrl: devFallbackUrl,
+    previewVideoUrl: lesson.preview_video_url,
     startAtSeconds: savedPositionSeconds,
   });
 

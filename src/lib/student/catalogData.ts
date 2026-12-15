@@ -246,7 +246,7 @@ export const FALLBACK_LESSONS: LessonRecord[] = [
     duration_seconds: 480,
     bunny_library_id: null,
     bunny_video_id: null,
-    preview_video_url: "/api/student/media/course-video?lessonId=1.1",
+    preview_video_url: null,
     is_preview: true,
     screenshot_policy: "disabled",
     sort_order: 1,

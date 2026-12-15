@@ -115,7 +115,7 @@ export const COURSE_PILLARS = [
 
 export const COURSE_MODULES: CourseModule[] = [
   { id: "module-1", moduleNumber: "01", title: "THE AWAKENING OF SOUND", subtitle: "Discover music as a path of devotion", purpose: "A gentle introduction to the people, ideas and devotional practices at the heart of Just Prem – Sound of Devotion.", duration: "4 lessons", lessonCount: 4, talkingPoints: ["Meet the course teachers and team", "Discover the inspiration behind the course", "Understand the foundations of Bhakti Yoga", "Explore Nada Yoga, sound, chanting and mantra"], lessons: [
-    { id: "1.1", lessonNumber: "1.1", title: "Welcome to Just Prem", description: "Meet your teachers and team, and learn how to find your way through the course.", duration: "Lesson", type: "video", isPreview: true, previewVideoUrl: "/api/student/media/course-video?lessonId=1.1" },
+    { id: "1.1", lessonNumber: "1.1", title: "Welcome to Just Prem", description: "Meet your teachers and team, and learn how to find your way through the course.", duration: "Lesson", type: "video", isPreview: true },
     { id: "1.2", lessonNumber: "1.2", title: "My Journey with Music & Bhakti", description: "The personal inspiration behind this course and the path of devotional music.", duration: "Lesson", type: "video" },
     { id: "1.3", lessonNumber: "1.3", title: "Introduction to Bhakti Yoga", description: "An introduction to devotion and music as a way to connect with the heart.", duration: "Lesson", type: "theory" },
     { id: "1.4", lessonNumber: "1.4", title: "Introduction to Nada Yoga", description: "Discover the role of sound, chanting and mantras in devotional practice.", duration: "Lesson", type: "theory" },

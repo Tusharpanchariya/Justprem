@@ -1,94 +1,52 @@
-import { createReadStream } from "node:fs";
-import { stat } from "node:fs/promises";
-import path from "node:path";
-import { Readable } from "node:stream";
 import { NextResponse } from "next/server";
-import { resolveStudentAccess } from "@/lib/student/studentContext";
+import { createSupabaseAdminClient } from "@/lib/supabase/server";
+import { getPlaybackDetails } from "@/lib/student/bunnyStream";
 
 export const runtime = "nodejs";
 
-const LESSON_VIDEO_FILES: Record<string, string> = {
-  "1.1": path.resolve(process.cwd(), "course", "chapter1", "Chapter 1 - Module 1.mp4"),
-};
-
+/**
+ * Legacy course-video route retired from local filesystem streaming.
+ * All course videos are hosted on and delivered via Bunny Stream.
+ */
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const lessonId = (url.searchParams.get("lessonId") || "1.1").trim();
-  const filePath = LESSON_VIDEO_FILES[lessonId];
 
-  if (!filePath) {
-    return NextResponse.json({ error: "Video not found." }, { status: 404 });
+  if (lessonId !== "1.1") {
+    return NextResponse.json(
+      { error: "Use /api/student/lessons/[lessonId]/playback for enrolled lesson streaming." },
+      { status: 410 },
+    );
   }
 
-  // Lesson 1.1 is designated as the public preview + enrolled student introduction video.
-  const isPreviewLesson = lessonId === "1.1";
-  if (!isPreviewLesson) {
-    const access = await resolveStudentAccess({ request });
-    if (!access.authorized) {
-      return NextResponse.json({ error: "Authentication required." }, { status: 401 });
-    }
-    if (!access.isEnrolledInCourse("recorded-bhakti-foundation")) {
-      return NextResponse.json({ error: "Course enrollment required." }, { status: 403 });
-    }
+  const admin = createSupabaseAdminClient();
+  if (!admin) {
+    return NextResponse.json({ error: "Video service unavailable." }, { status: 503 });
   }
 
-  let fileSize: number;
-  try {
-    const info = await stat(filePath);
-    fileSize = info.size;
-  } catch {
-    return NextResponse.json({ error: "Video file missing on server." }, { status: 404 });
-  }
+  const { data: video } = await admin
+    .from("course_videos")
+    .select("bunny_library_id, bunny_video_id, thumbnail_url")
+    .eq("course_id", "recorded-bhakti-foundation")
+    .eq("lesson_id", "1.1")
+    .eq("is_published", true)
+    .eq("processing_status", "ready")
+    .order("display_order", { ascending: true })
+    .limit(1)
+    .maybeSingle();
 
-  const rangeHeader = request.headers.get("range");
-  const baseHeaders: Record<string, string> = {
-    "Content-Type": "video/mp4",
-    "Accept-Ranges": "bytes",
-    "Cache-Control": "private, max-age=0, must-revalidate",
-  };
-
-  if (rangeHeader) {
-    const match = rangeHeader.match(/bytes=(\d+)-(\d*)/);
-    if (!match) {
-      return new NextResponse(null, {
-        status: 416,
-        headers: { "Content-Range": `bytes */${fileSize}` },
-      });
-    }
-
-    const start = Number(match[1]);
-    const requestedEnd = match[2] ? Number(match[2]) : Math.min(start + 2 * 1024 * 1024 - 1, fileSize - 1);
-    const end = Math.min(requestedEnd, fileSize - 1);
-
-    if (start >= fileSize || start > end || Number.isNaN(start) || Number.isNaN(end)) {
-      return new NextResponse(null, {
-        status: 416,
-        headers: { "Content-Range": `bytes */${fileSize}` },
-      });
-    }
-
-    const chunkSize = end - start + 1;
-    const nodeStream = createReadStream(filePath, { start, end });
-    const webStream = Readable.toWeb(nodeStream) as ReadableStream;
-
-    return new NextResponse(webStream, {
-      status: 206,
-      headers: {
-        ...baseHeaders,
-        "Content-Range": `bytes ${start}-${end}/${fileSize}`,
-        "Content-Length": String(chunkSize),
-      },
-    });
-  }
-
-  const nodeStream = createReadStream(filePath);
-  const webStream = Readable.toWeb(nodeStream) as ReadableStream;
-
-  return new NextResponse(webStream, {
-    status: 200,
-    headers: {
-      ...baseHeaders,
-      "Content-Length": String(fileSize),
-    },
+  const playback = getPlaybackDetails({
+    bunnyLibraryId: video?.bunny_library_id ?? null,
+    bunnyVideoId: video?.bunny_video_id ?? null,
+    thumbnailUrl: video?.thumbnail_url ?? null,
   });
+
+  if (!playback.embedUrl) {
+    return NextResponse.json(
+      { error: "Preview video moved to Bunny Stream." },
+      { status: 410 },
+    );
+  }
+
+  return NextResponse.redirect(playback.embedUrl, { status: 307 });
 }

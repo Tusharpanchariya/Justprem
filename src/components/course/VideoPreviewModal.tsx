@@ -271,7 +271,7 @@ export function VideoPreviewModal({ lesson, module, onClose, onEnrollClick }: Vi
                 Enjoying this lesson?
               </p>
               <p className="text-xs text-charcoal/70">
-                Explore all five modules, 15 core lessons and your first seven kirtans.
+                Explore all five modules, 29 chapters, and devotional kirtans.
               </p>
             </div>
 

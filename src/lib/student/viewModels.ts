@@ -150,19 +150,11 @@ function assembleLessonViewPayload(params: {
   const lessonVideos = catalog.lessonVideos.filter((v) => v.lesson_id === lesson.id);
   const primaryVideo = lessonVideos[0] ?? null;
 
-  const devFallbackUrl =
-    !primaryVideo &&
-    !lesson.bunny_video_id &&
-    lesson.id === "1.1" &&
-    process.env.NODE_ENV !== "production"
-      ? "/api/student/media/course-video?lessonId=1.1"
-      : lesson.preview_video_url;
-
   const playback = buildProtectedLessonPlayback({
     bunnyLibraryId: primaryVideo?.bunny_library_id ?? lesson.bunny_library_id,
     bunnyVideoId: primaryVideo?.bunny_video_id ?? lesson.bunny_video_id,
     thumbnailUrl: primaryVideo?.thumbnail_url ?? null,
-    previewVideoUrl: devFallbackUrl,
+    previewVideoUrl: lesson.preview_video_url,
     startAtSeconds: progress?.last_position_seconds ?? 0,
   });
 
