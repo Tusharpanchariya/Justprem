@@ -156,10 +156,55 @@ export async function getRequestDeviceIdentifier(request?: Request | null): Prom
   }
 }
 
+type DeviceMetadata = ReturnType<typeof parseDeviceMetadataFromHeaders>;
+
+async function runRegisterDeviceRpc(
+  admin: NonNullable<ReturnType<typeof createSupabaseAdminClient>>,
+  userId: string,
+  hashedSessionId: string,
+  meta: DeviceMetadata,
+  maxDevices: number,
+) {
+  let { data, error } = await admin.rpc("register_or_validate_device_session", {
+    p_user_id: userId,
+    p_session_identifier: hashedSessionId,
+    p_device_name: meta.deviceName,
+    p_device_type: meta.deviceType,
+    p_browser: meta.browser,
+    p_operating_system: meta.operatingSystem,
+    p_ip_prefix: meta.ipPrefix,
+    p_country_hint: meta.countryHint,
+    p_user_agent_hash: meta.userAgentHash,
+    p_idle_expiry_days: 30,
+    p_max_devices: maxDevices,
+  });
+
+  // Backward compatibility if supabase_video_protection.sql (11th arg p_max_devices) has not been applied yet
+  if (error && (error as { code?: string }).code === "PGRST202") {
+    const legacyRes = await admin.rpc("register_or_validate_device_session", {
+      p_user_id: userId,
+      p_session_identifier: hashedSessionId,
+      p_device_name: meta.deviceName,
+      p_device_type: meta.deviceType,
+      p_browser: meta.browser,
+      p_operating_system: meta.operatingSystem,
+      p_ip_prefix: meta.ipPrefix,
+      p_country_hint: meta.countryHint,
+      p_user_agent_hash: meta.userAgentHash,
+      p_idle_expiry_days: 30,
+    });
+    data = legacyRes.data;
+    error = legacyRes.error;
+  }
+
+  return { data, error };
+}
+
 export async function registerOrValidateDeviceForUser(params: {
   userId: string;
   request?: Request | null;
   createIfMissing?: boolean;
+  rotateIfRevoked?: boolean;
 }): Promise<{
   allowed: boolean;
   reason: "existing_active" | "registered" | "device_limit_reached" | "session_revoked" | "missing_cookie" | "schema_unavailable";
@@ -200,40 +245,36 @@ export async function registerOrValidateDeviceForUser(params: {
 
   const hdrs = params.request ? params.request.headers : await headers();
   const meta = parseDeviceMetadataFromHeaders(hdrs);
-  const hashedSessionId = hashIdentifierForDb(identifier);
+  let hashedSessionId = hashIdentifierForDb(identifier);
   const rawMax = Number(process.env.STUDENT_MAX_ACTIVE_DEVICES || 2);
   const maxDevices = Number.isFinite(rawMax) && rawMax >= 1 && rawMax <= 10 ? Math.floor(rawMax) : 2;
 
-  let { data, error } = await admin.rpc("register_or_validate_device_session", {
-    p_user_id: params.userId,
-    p_session_identifier: hashedSessionId,
-    p_device_name: meta.deviceName,
-    p_device_type: meta.deviceType,
-    p_browser: meta.browser,
-    p_operating_system: meta.operatingSystem,
-    p_ip_prefix: meta.ipPrefix,
-    p_country_hint: meta.countryHint,
-    p_user_agent_hash: meta.userAgentHash,
-    p_idle_expiry_days: 30,
-    p_max_devices: maxDevices,
-  });
+  let { data, error } = await runRegisterDeviceRpc(
+    admin,
+    params.userId,
+    hashedSessionId,
+    meta,
+    maxDevices,
+  );
 
-  // Backward compatibility if supabase_video_protection.sql (11th arg p_max_devices) has not been applied yet
-  if (error && (error as { code?: string }).code === "PGRST202") {
-    const legacyRes = await admin.rpc("register_or_validate_device_session", {
-      p_user_id: params.userId,
-      p_session_identifier: hashedSessionId,
-      p_device_name: meta.deviceName,
-      p_device_type: meta.deviceType,
-      p_browser: meta.browser,
-      p_operating_system: meta.operatingSystem,
-      p_ip_prefix: meta.ipPrefix,
-      p_country_hint: meta.countryHint,
-      p_user_agent_hash: meta.userAgentHash,
-      p_idle_expiry_days: 30,
-    });
-    data = legacyRes.data;
-    error = legacyRes.error;
+  if (!error) {
+    const initialRow = Array.isArray(data) ? data[0] : data;
+    if (!initialRow?.allowed && initialRow?.reason === "session_revoked" && params.rotateIfRevoked) {
+      // Fresh sign-in / explicit device activation: mint a clean device token instead of keeping a stale revoked cookie.
+      const rotated = createSignedDeviceToken();
+      identifier = rotated.identifier;
+      newCookieValue = rotated.cookieValue;
+      hashedSessionId = hashIdentifierForDb(identifier);
+      const rerun = await runRegisterDeviceRpc(
+        admin,
+        params.userId,
+        hashedSessionId,
+        meta,
+        maxDevices,
+      );
+      data = rerun.data;
+      error = rerun.error;
+    }
   }
 
   if (error) {

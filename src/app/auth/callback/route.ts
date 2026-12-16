@@ -46,6 +46,7 @@ export async function GET(request: Request) {
         userId: data.user.id,
         request,
         createIfMissing: true,
+        rotateIfRevoked: true,
       });
 
       if (!deviceCheck.allowed) {
@@ -89,6 +90,7 @@ export async function GET(request: Request) {
       userId: data.user.id,
       request,
       createIfMissing: true,
+      rotateIfRevoked: true,
     });
 
     if (!deviceCheck.allowed) {

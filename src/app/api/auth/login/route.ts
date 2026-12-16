@@ -71,6 +71,7 @@ export async function POST(request: Request) {
       userId: data.user.id,
       request,
       createIfMissing: true,
+      rotateIfRevoked: true,
     });
 
     if (!deviceCheck.allowed) {

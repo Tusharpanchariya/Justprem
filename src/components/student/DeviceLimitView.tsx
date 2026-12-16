@@ -20,19 +20,32 @@ export type DeviceSessionItem = {
 
 export function DeviceLimitView({
   initialDevices,
+  maxDevices = null,
+  loading = false,
   nextPath = "/student",
+  onDevicesChange,
   onUnlocked,
 }: {
   initialDevices: DeviceSessionItem[];
+  maxDevices?: number | null;
+  loading?: boolean;
   nextPath?: string;
+  onDevicesChange?: (nextDevices: DeviceSessionItem[]) => void;
   onUnlocked?: () => void;
 }) {
-  const [devices, setDevices] = useState<DeviceSessionItem[]>(initialDevices);
+  const [localDevices, setLocalDevices] = useState<DeviceSessionItem[] | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [statusMessage, setStatusMessage] = useState("");
 
+  const devices = onDevicesChange ? initialDevices : (localDevices ?? initialDevices);
+  const updateDevices = (next: DeviceSessionItem[]) => {
+    if (onDevicesChange) onDevicesChange(next);
+    else setLocalDevices(next);
+  };
+
   const activeDevices = devices.filter((d) => d.status === "active");
+  const overLimit = maxDevices !== null && activeDevices.length >= maxDevices;
 
   const revokeOne = async (deviceSessionId: string) => {
     setError("");
@@ -49,7 +62,7 @@ export function DeviceLimitView({
         setError(data.error || "Could not sign out that device.");
         return;
       }
-      if (data.devices) setDevices(data.devices);
+      if (data.devices) updateDevices(data.devices);
       setStatusMessage("Device signed out. Click Continue on This Device below.");
     } catch {
       setError("Network error while signing out device.");
@@ -90,7 +103,12 @@ export function DeviceLimitView({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "activate_current" }),
       });
-      const data = (await res.json()) as { error?: string; currentDeviceAllowed?: boolean };
+      const data = (await res.json()) as {
+        error?: string;
+        currentDeviceAllowed?: boolean;
+        devices?: DeviceSessionItem[];
+      };
+      if (data.devices) updateDevices(data.devices);
       if (!res.ok || !data.currentDeviceAllowed) {
         setError(data.error || "Sign out one active device first.");
         return;
@@ -138,54 +156,62 @@ export function DeviceLimitView({
       )}
 
       <div className="mt-6 divide-y divide-[var(--jp-border)] rounded-lg border border-[var(--jp-border)] bg-[var(--jp-surface-soft)]/45">
-        {activeDevices.map((device) => {
-          const Icon = iconForType(device.deviceType);
-          return (
-            <div
-              key={device.id}
-              className="flex flex-col justify-between gap-3 p-4 sm:flex-row sm:items-center"
-            >
-              <div className="flex items-start gap-3">
-                <Icon className="mt-0.5 h-5 w-5 text-[var(--jp-accent)]" />
-                <div>
-                  <p className="text-sm font-semibold text-[var(--jp-ink)]">{device.deviceName}</p>
-                  <p className="text-xs text-[var(--jp-muted)]">
-                    {device.browser} · {device.operatingSystem} · {device.locationHint}
-                  </p>
-                  <p className="mt-1 text-xs text-[var(--jp-muted)]">
-                    Last active: {new Date(device.lastActiveAt).toLocaleString()}
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                disabled={busyId !== null}
-                onClick={() => void revokeOne(device.id)}
-                className="jp-button jp-button--copper jp-button--sm"
+        {loading && activeDevices.length === 0 ? (
+          <p className="p-4 text-xs text-[var(--jp-muted)]">Checking active device sessions…</p>
+        ) : activeDevices.length === 0 ? (
+          <p className="p-4 text-xs text-[var(--jp-muted)]">
+            No conflicting active devices remain. Click Continue on This Device below.
+          </p>
+        ) : (
+          activeDevices.map((device) => {
+            const Icon = iconForType(device.deviceType);
+            return (
+              <div
+                key={device.id}
+                className="flex flex-col justify-between gap-3 p-4 sm:flex-row sm:items-center"
               >
-                <LogOut className="h-3.5 w-3.5" />
-                {busyId === device.id ? "Signing out..." : "Sign Out Device"}
-              </button>
-            </div>
-          );
-        })}
+                <div className="flex items-start gap-3">
+                  <Icon className="mt-0.5 h-5 w-5 shrink-0 text-[var(--jp-accent)]" />
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-[var(--jp-ink)]">{device.deviceName}</p>
+                    <p className="text-xs text-[var(--jp-muted)]">
+                      {device.browser} · {device.operatingSystem} · {device.locationHint}
+                    </p>
+                    <p className="mt-1 text-xs text-[var(--jp-muted)]">
+                      Last active: {new Date(device.lastActiveAt).toLocaleString()}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  disabled={busyId !== null}
+                  onClick={() => void revokeOne(device.id)}
+                  className="jp-button jp-button--copper jp-button--sm w-full shrink-0 sm:w-auto"
+                >
+                  <LogOut className="h-3.5 w-3.5" />
+                  {busyId === device.id ? "Signing out..." : "Sign Out Device"}
+                </button>
+              </div>
+            );
+          })
+        )}
       </div>
 
       <div className="mt-6 flex flex-col gap-3 border-t border-[var(--jp-border)] pt-5 sm:flex-row sm:items-center sm:justify-between">
         <button
           type="button"
-          disabled={busyId !== null}
+          disabled={busyId !== null || loading}
           onClick={() => void revokeOthersAndActivate()}
-          className="jp-button jp-button--secondary"
+          className="jp-button jp-button--secondary w-full sm:w-auto"
         >
           {busyId === "others" ? "Signing out others..." : "Sign Out All Other Devices"}
         </button>
 
         <button
           type="button"
-          disabled={busyId !== null || activeDevices.length >= 2}
+          disabled={busyId !== null || loading || overLimit}
           onClick={() => void activateCurrent()}
-          className="jp-button jp-button--primary"
+          className="jp-button jp-button--primary w-full sm:w-auto"
         >
           {busyId === "activate" ? "Activating..." : "Continue on This Device"}
         </button>

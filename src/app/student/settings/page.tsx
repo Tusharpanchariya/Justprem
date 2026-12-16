@@ -162,9 +162,11 @@ function SettingsContent() {
         setDevices(dJson.devices ?? []);
         if (dJson.maxDevices !== undefined) setMaxDevices(dJson.maxDevices);
         if (dJson.securityEvents) setSecurityEvents(dJson.securityEvents);
-        if (isLimitHit || dJson.currentDeviceAllowed === false) {
+        if (dJson.currentDeviceAllowed === false) {
           setDeviceBlocked(true);
           setTab("devices");
+        } else if (dJson.currentDeviceAllowed === true && (dJson.maxDevices === null || !isLimitHit)) {
+          setDeviceBlocked(false);
         }
       }
 
@@ -369,7 +371,10 @@ function SettingsContent() {
         {deviceBlocked ? (
           <DeviceLimitView
             initialDevices={devices}
+            maxDevices={maxDevices}
+            loading={loading}
             nextPath={nextAfterUnlock}
+            onDevicesChange={setDevices}
             onUnlocked={() => {
               setDeviceBlocked(false);
               void loadAll();
