@@ -1,7 +1,7 @@
 export type PlayerJsInstance = {
   on: (event: string, cb: (data?: unknown) => void) => void;
   off?: (event: string, cb?: (data?: unknown) => void) => void;
-  setCurrent?: (seconds: number) => void;
+  setCurrentTime?: (seconds: number) => void;
   play?: () => void;
   pause?: () => void;
   supports?: (type: string, name: string) => boolean;
@@ -96,13 +96,14 @@ export function attachBunnyPlayerBridge(
     handlers.onReady?.();
     if (handlers.startPositionSeconds > 2 && player) {
       try {
-        if (typeof player.setCurrent === "function") {
-          player.setCurrent(handlers.startPositionSeconds);
-        } else if (typeof player.send === "function") {
-          player.send({ method: "setCurrent", value: handlers.startPositionSeconds });
+        if (
+          typeof player.setCurrentTime === "function" &&
+          (!player.supports || player.supports("method", "setCurrentTime"))
+        ) {
+          player.setCurrentTime(handlers.startPositionSeconds);
         }
       } catch {
-        // ignore seek unsupported
+        // Initial seek is also passed via Bunny's ?t= embed parameter
       }
     }
   };
@@ -134,8 +135,16 @@ export function attachBunnyPlayerBridge(
     if (!disposed) handlers.onEnded?.(duration || lastSeconds);
   };
 
-  const errorCb = () => {
-    if (!disposed) handlers.onError?.();
+  const errorCb = (raw?: unknown) => {
+    if (disposed) return;
+    // Ignore non-fatal Player.js RPC control warnings (e.g. unsupported method responses)
+    if (raw && typeof raw === "object") {
+      const payload = raw as { code?: number; msg?: string };
+      if (payload.code === 2 || (typeof payload.msg === "string" && payload.msg.includes("Invalid Method"))) {
+        return;
+      }
+    }
+    handlers.onError?.();
   };
 
   void ensureBunnyPlayerJs().then(() => {

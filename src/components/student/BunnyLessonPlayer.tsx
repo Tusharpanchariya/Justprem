@@ -160,7 +160,10 @@ export function BunnyLessonPlayer({
           {onRetryStream && (
             <button
               type="button"
-              onClick={onRetryStream}
+              onClick={() => {
+                updateCurrentFrameState({ loadError: false, ready: false });
+                onRetryStream();
+              }}
               className="mt-4 inline-flex items-center gap-2 rounded-lg bg-[#9c5a3c] px-4 py-2 text-xs font-medium text-white hover:opacity-90"
             >
               <RefreshCw className="h-3.5 w-3.5" />
