@@ -131,44 +131,44 @@ export default function StudentProgressPage() {
           />
 
           {/* Single Unified Stat Strip with Hairline Dividers */}
-          <PortalSurface className="grid grid-cols-2 divide-y divide-[var(--jp-border)] sm:divide-x lg:grid-cols-4 lg:divide-y-0">
-            <div className="p-6">
+          <PortalSurface className="grid grid-cols-2 divide-x divide-y divide-[var(--jp-border)] lg:grid-cols-4 lg:divide-y-0">
+            <div className="p-4 sm:p-6">
               <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--jp-muted)]">
                 Course Completion
               </p>
-              <p className="mt-2 font-serif text-3xl text-[var(--jp-ink)]">
+              <p className="mt-2 font-serif text-2xl text-[var(--jp-ink)] sm:text-3xl">
                 <span className="jp-notation">{data.overall.overallPercent}%</span>
               </p>
               <p className="mt-1 text-xs text-[var(--jp-muted)]">
-                {data.overall.completedLessons} of {data.overall.totalLessons} lessons complete
+                {data.overall.completedLessons} of {data.overall.totalLessons} lessons
               </p>
             </div>
-            <div className="p-6">
+            <div className="p-4 sm:p-6">
               <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--jp-muted)]">
                 In Progress
               </p>
-              <p className="jp-notation mt-2 font-serif text-3xl text-[var(--jp-copper-ink)]">
+              <p className="jp-notation mt-2 font-serif text-2xl text-[var(--jp-copper-ink)] sm:text-3xl">
                 {data.overall.inProgressLessons}
               </p>
-              <p className="mt-1 text-xs text-[var(--jp-muted)]">Active lessons started</p>
+              <p className="mt-1 text-xs text-[var(--jp-muted)]">Active lessons</p>
             </div>
-            <div className="p-6">
+            <div className="p-4 sm:p-6">
               <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--jp-muted)]">
                 Remaining
               </p>
-              <p className="jp-notation mt-2 font-serif text-3xl text-[var(--jp-ink)]">
+              <p className="jp-notation mt-2 font-serif text-2xl text-[var(--jp-ink)] sm:text-3xl">
                 {data.overall.remainingLessons}
               </p>
               <p className="mt-1 text-xs text-[var(--jp-muted)]">Lessons ahead</p>
             </div>
-            <div className="p-6">
+            <div className="p-4 sm:p-6">
               <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--jp-muted)]">
                 Studio Practice
               </p>
-              <p className="jp-notation mt-2 font-serif text-3xl text-[var(--jp-accent)]">
+              <p className="jp-notation mt-2 font-serif text-2xl text-[var(--jp-accent)] sm:text-3xl">
                 {data.overall.totalPracticeMinutes} min
               </p>
-              <p className="mt-1 text-xs text-[var(--jp-muted)]">Logged practice time</p>
+              <p className="mt-1 text-xs text-[var(--jp-muted)]">Logged time</p>
             </div>
           </PortalSurface>
 

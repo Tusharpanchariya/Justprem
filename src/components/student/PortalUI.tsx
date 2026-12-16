@@ -1,5 +1,7 @@
+"use client";
+
 import Link from "next/link";
-import type { AnchorHTMLAttributes, ButtonHTMLAttributes, HTMLAttributes, ReactNode } from "react";
+import { useEffect, useRef, type AnchorHTMLAttributes, type ButtonHTMLAttributes, type HTMLAttributes, type ReactNode } from "react";
 
 type PortalSurfaceProps = HTMLAttributes<HTMLElement> & {
   as?: "section" | "div" | "article";
@@ -96,12 +98,12 @@ export function PortalPageHeading({
 }) {
   return (
     <header className="jp-page-heading">
-      <div className="min-w-0">
+      <div className="min-w-0 flex-1">
         {eyebrow && <p className="jp-page-eyebrow">{eyebrow}</p>}
         <h1>{title}</h1>
         {description && <p className="jp-page-description">{description}</p>}
       </div>
-      {actions && <div className="flex flex-wrap items-center gap-2.5">{actions}</div>}
+      {actions && <div className="flex w-full flex-wrap items-center gap-2.5 sm:w-auto">{actions}</div>}
     </header>
   );
 }
@@ -160,22 +162,29 @@ export function PortalTabs<T extends string>({
   ariaLabel?: string;
   className?: string;
 }) {
+  const activeTabRef = useRef<HTMLButtonElement | null>(null);
+
+  useEffect(() => {
+    activeTabRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+  }, [activeId]);
+
   return (
     <div
       role="tablist"
       aria-label={ariaLabel}
-      className={`flex items-center gap-1 overflow-x-auto border-b border-[var(--jp-border)] ${className}`.trim()}
+      className={`jp-scroll-x flex snap-x items-center gap-1 border-b border-[var(--jp-border)] ${className}`.trim()}
     >
       {tabs.map((tab) => {
         const active = tab.id === activeId;
         return (
           <button
             key={tab.id}
+            ref={active ? activeTabRef : undefined}
             role="tab"
             type="button"
             aria-selected={active}
             onClick={() => onChange(tab.id)}
-            className={`relative inline-flex shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-3.5 py-3 text-sm transition-colors ${
+            className={`relative inline-flex min-h-11 shrink-0 snap-start items-center gap-2 whitespace-nowrap border-b-2 px-3.5 py-2.5 text-sm transition-colors ${
               active
                 ? "border-[var(--jp-accent)] font-semibold text-[var(--jp-ink)]"
                 : "border-transparent font-medium text-[var(--jp-muted)] hover:text-[var(--jp-ink)]"

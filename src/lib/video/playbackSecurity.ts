@@ -1,16 +1,18 @@
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import { LOCAL_TEST_USER_ID } from "@/lib/student/localTestMode";
-import { parseDeviceMetadataFromHeaders } from "@/lib/student/deviceSession";
+import { isDeviceLimitEnforced, parseDeviceMetadataFromHeaders } from "@/lib/student/deviceSession";
 
 const CONCURRENT_WINDOW_SECONDS = 90;
 
-export function getMaxStudentDevices(): number {
+export function getMaxStudentDevices(): number | null {
+  if (!isDeviceLimitEnforced()) return null;
   const raw = Number(process.env.STUDENT_MAX_ACTIVE_DEVICES || 2);
   if (!Number.isFinite(raw) || raw < 1 || raw > 10) return 2;
   return Math.floor(raw);
 }
 
 export function getConcurrentStreamPolicy(): "block" | "warn" {
+  if (!isDeviceLimitEnforced()) return "warn";
   const raw = (process.env.CONCURRENT_STREAM_POLICY || "block").trim().toLowerCase();
   return raw === "warn" ? "warn" : "block";
 }
@@ -71,7 +73,7 @@ export async function authorizeAndTrackPlayback(params: {
         details: { deviceName: meta.deviceName },
       })
       .then(() => {});
-  } else {
+  } else if (isDeviceLimitEnforced()) {
     // Check whether another active device session sent a playback heartbeat within the last 90 seconds
     const { data: otherStreams, error: checkErr } = await admin
       .from("playback_sessions")

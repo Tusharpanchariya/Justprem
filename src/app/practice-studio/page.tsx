@@ -356,8 +356,8 @@ function PublicPracticeStudioContent() {
   );
 
   return (
-    <div className="jp-student-portal min-h-screen bg-[var(--jp-bg)] pt-24 pb-16 sm:pt-28">
-      <div className="mx-auto w-full max-w-6xl space-y-8 px-4 sm:px-6 lg:px-10">
+    <div className="jp-student-portal min-h-screen bg-[var(--jp-bg)] pt-20 pb-12 sm:pt-28 sm:pb-16">
+      <div className="mx-auto w-full max-w-6xl space-y-6 px-4 sm:space-y-8 sm:px-6 lg:px-10">
         <div className="space-y-4">
           <PortalPageHeading
             eyebrow="JustPrem · Open Harmonium Studio"
@@ -506,7 +506,7 @@ function PublicPracticeStudioContent() {
                             </div>
                           </div>
 
-                          <div className="flex shrink-0 items-center gap-2.5 pl-11 sm:pl-0">
+                          <div className="flex flex-wrap items-center gap-2 sm:shrink-0 sm:pl-0">
                             <PortalButton
                               variant="quiet"
                               size="sm"
@@ -611,16 +611,16 @@ function PublicPracticeStudioContent() {
             {tab === "scales" && (
               <div className="space-y-6">
                 <div className="grid gap-6 lg:grid-cols-2">
-                  <PortalSurface className="p-6">
+                  <PortalSurface className="p-4 sm:p-6">
                     <p className="jp-page-eyebrow">1. Select Your Sa &amp; Scale</p>
-                    <div className="mt-4 flex flex-wrap gap-1.5">
+                    <div className="mt-4 grid grid-cols-4 gap-1.5 sm:grid-cols-6 md:flex md:flex-wrap">
                       {CHROMATIC_SCALES.map((note) => (
                         <button
                           key={note}
                           type="button"
                           onClick={() => setScaleRoot(note)}
                           aria-pressed={scaleRoot === note}
-                          className={`jp-notation min-h-9 rounded-md px-3 text-xs font-semibold transition ${
+                          className={`jp-notation min-h-10 rounded-md px-2.5 text-xs font-semibold transition sm:px-3 ${
                             scaleRoot === note
                               ? "bg-[var(--jp-copper)] text-white"
                               : "border border-[var(--jp-border)] bg-[var(--jp-bg)] text-[var(--jp-ink)] hover:border-[var(--jp-accent)]"
@@ -778,14 +778,14 @@ function PublicPracticeStudioContent() {
                     </div>
                   </div>
 
-                  <div className="flex flex-wrap gap-1.5 border-b border-[var(--jp-border)] bg-[var(--jp-surface-soft)]/50 px-6 py-4">
+                  <div className="grid grid-cols-4 gap-1.5 border-b border-[var(--jp-border)] bg-[var(--jp-surface-soft)]/50 px-4 py-4 sm:grid-cols-6 sm:px-6 md:flex md:flex-wrap">
                     {CHROMATIC_SCALES.map((note) => (
                       <button
                         key={note}
                         type="button"
                         onClick={() => setFamilyRoot(note)}
                         aria-pressed={familyRoot === note}
-                        className={`jp-notation min-h-9 rounded-md px-3 text-xs font-semibold transition ${
+                        className={`jp-notation min-h-10 rounded-md px-2.5 text-xs font-semibold transition sm:px-3 ${
                           familyRoot === note
                             ? "bg-[var(--jp-copper)] text-white"
                             : "border border-[var(--jp-border)] bg-[var(--jp-surface)] text-[var(--jp-ink)] hover:border-[var(--jp-accent)]"
@@ -917,9 +917,9 @@ function PublicPracticeStudioContent() {
             {/* 6. TRANSPOSE WORKSPACE */}
             {tab === "transpose" && transposeProg && (
               <div className="space-y-6">
-                <PortalSurface className="p-6 sm:p-8">
-                  <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--jp-border)] pb-5">
-                    <div>
+                <PortalSurface className="p-4 sm:p-8">
+                  <div className="flex flex-col justify-between gap-4 border-b border-[var(--jp-border)] pb-5 sm:flex-row sm:flex-wrap sm:items-center">
+                    <div className="min-w-0">
                       <p className="jp-page-eyebrow">Voice-Matched Transposition</p>
                       <h2 className="mt-1 font-serif text-2xl text-[var(--jp-ink)]">
                         Transpose {transposeProg.name}
@@ -933,7 +933,7 @@ function PublicPracticeStudioContent() {
                         setSelectedTransposeProgId(e.target.value);
                         setTransposeSemitones(0);
                       }}
-                      className="min-w-[240px] border border-[var(--jp-border)] bg-[var(--jp-surface-soft)] px-3 py-2 text-sm text-[var(--jp-ink)]"
+                      className="w-full min-w-0 border border-[var(--jp-border)] bg-[var(--jp-surface-soft)] px-3 py-2 text-sm text-[var(--jp-ink)] sm:w-auto sm:min-w-[240px]"
                     >
                       {data.progressions.map((p) => (
                         <option key={p.id} value={p.id}>
@@ -943,7 +943,7 @@ function PublicPracticeStudioContent() {
                     </select>
                   </div>
 
-                  <div className="mt-5 flex flex-wrap gap-1.5">
+                  <div className="mt-5 grid grid-cols-3 gap-1.5 sm:flex sm:flex-wrap">
                     {CHROMATIC_SCALES.map((targetNote) => {
                       const delta =
                         (noteToSemitone(targetNote) - noteToSemitone(transposeKeyInfo.root) + 12) % 12;

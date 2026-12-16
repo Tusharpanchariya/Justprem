@@ -138,15 +138,15 @@ export function OfflineDownloadControl({
         </div>
       </div>
       {busy ? (
-        <PortalButton variant="secondary" size="sm" onClick={() => controllerRef.current?.abort()}>
+        <PortalButton variant="secondary" size="sm" className="w-full shrink-0 sm:w-auto" onClick={() => controllerRef.current?.abort()}>
           <X className="h-3.5 w-3.5" /> Cancel
         </PortalButton>
       ) : isSaved ? (
-        <PortalButton variant="secondary" size="sm" disabled>
+        <PortalButton variant="secondary" size="sm" className="w-full shrink-0 sm:w-auto" disabled>
           <Check className="h-3.5 w-3.5" /> Saved
         </PortalButton>
       ) : (
-        <PortalButton variant="secondary" size="sm" onClick={() => void startDownload()}>
+        <PortalButton variant="secondary" size="sm" className="w-full shrink-0 sm:w-auto" onClick={() => void startDownload()}>
           <Download className="h-3.5 w-3.5" /> Save offline
         </PortalButton>
       )}

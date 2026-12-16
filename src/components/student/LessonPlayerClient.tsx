@@ -66,7 +66,7 @@ export type LessonPlayerData = {
   outline: OutlineModuleItem[];
 } & SwitchLessonPayload;
 
-type BelowTab = "overview" | "resources" | "quiz";
+type BelowTab = "overview" | "curriculum" | "resources" | "quiz";
 
 export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerData }) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -372,8 +372,17 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
   const handleSelectLesson = useCallback(
     (targetId: string) => {
       void switchLesson(targetId);
+      if (typeof window !== "undefined" && window.innerWidth < 1280) {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
     },
     [switchLesson],
+  );
+
+  const totalOutlineLessons = outline.reduce((acc, mod) => acc + mod.lessons.length, 0);
+  const completedOutlineLessons = outline.reduce(
+    (acc, mod) => acc + mod.lessons.filter((l) => l.status === "Completed").length,
+    0,
   );
 
   // Instant optimistic title/type display from cached outline while switch payload arrives
@@ -409,18 +418,19 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
     >
       <div className="jp-protected-lesson flex min-h-[calc(100vh-4rem)] flex-col xl:flex-row">
         {/* Main Theater Workspace */}
-        <div className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
-          <div className="mx-auto max-w-4xl space-y-6">
+        <div className="min-w-0 flex-1 px-4 pb-6 pt-3 sm:px-6 sm:py-6 lg:px-10 lg:py-8">
+          <div className="mx-auto max-w-4xl space-y-5 sm:space-y-6">
             {/* Breadcrumb & Stage Controls */}
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-xs text-[var(--jp-muted)]">
-                <Link href="/student" className="font-semibold text-[var(--jp-ink)] hover:text-[var(--jp-accent)]">
-                  My Courses
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
+              <nav aria-label="Breadcrumb" className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs text-[var(--jp-muted)] sm:gap-2">
+                <Link href="/student" className="inline-flex min-h-9 items-center gap-1 font-semibold text-[var(--jp-ink)] hover:text-[var(--jp-accent)]">
+                  <ArrowLeft className="h-3.5 w-3.5 sm:hidden" />
+                  <span>My Courses</span>
                 </Link>
                 <span aria-hidden="true">/</span>
                 {displayModuleNumber && (
                   <>
-                    <span className="jp-notation">Module {displayModuleNumber}</span>
+                    <span className="jp-notation">Mod {displayModuleNumber}</span>
                     <span aria-hidden="true">/</span>
                   </>
                 )}
@@ -436,19 +446,21 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
                     size="sm"
                     onClick={() => void toggleTheaterFullscreen()}
                     title="Theater fullscreen"
+                    className="hidden sm:inline-flex"
                   >
                     {isTheaterFullscreen ? (
                       <Minimize2 className="h-3.5 w-3.5" />
                     ) : (
                       <Maximize2 className="h-3.5 w-3.5" />
                     )}
-                    <span className="hidden sm:inline">Theater Fullscreen</span>
+                    <span>Theater Fullscreen</span>
                   </PortalButton>
                 )}
                 <PortalButton
                   variant="secondary"
                   size="sm"
                   onClick={() => setOutlineOpen((o) => !o)}
+                  className="hidden xl:inline-flex"
                 >
                   {outlineOpen ? (
                     <PanelRightClose className="h-3.5 w-3.5" />
@@ -482,7 +494,7 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
               ref={stageRef}
               onContextMenu={(e) => e.preventDefault()}
               aria-label="Lesson video player"
-              className="relative overflow-hidden rounded-xl border border-[var(--jp-border)] bg-[var(--jp-deep)] shadow-[var(--jp-shadow-soft)] select-none"
+              className="relative -mx-4 overflow-hidden border-y border-[var(--jp-border)] bg-[var(--jp-deep)] shadow-[var(--jp-shadow-soft)] select-none sm:mx-0 sm:rounded-xl sm:border"
             >
               {concurrentBlockedMsg ? (
                 <div className="flex aspect-video w-full flex-col items-center justify-center bg-[var(--jp-sidebar)] px-6 text-center text-white">
@@ -609,7 +621,7 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
             )}
 
             {/* Editorial Lesson Header + Prev / Mark Complete / Next Controls */}
-            <header className="flex flex-col justify-between gap-5 border-b border-[var(--jp-border)] pb-6 sm:flex-row sm:items-end">
+            <header className="flex flex-col justify-between gap-4 border-b border-[var(--jp-border)] pb-5 sm:gap-5 sm:pb-6 lg:flex-row lg:items-end">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2.5 text-xs text-[var(--jp-muted)]">
                   <span className="jp-notation font-semibold text-[var(--jp-copper-ink)]">
@@ -627,31 +639,17 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
                     <PortalBadge variant="sage">Completed</PortalBadge>
                   )}
                 </div>
-                <h1 className="mt-2 font-serif text-[clamp(1.65rem,2.8vw,2.25rem)] leading-[1.15] text-[var(--jp-ink)]">
+                <h1 className="mt-2 font-serif text-[clamp(1.45rem,2.8vw,2.25rem)] leading-[1.15] text-[var(--jp-ink)]">
                   {displayLessonTitle}
                 </h1>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2.5">
-                {current.navigation.previous && (
-                  <a
-                    href={`/student/courses/${initialData.course.id}/lessons/${current.navigation.previous.id}`}
-                    onClick={(e) => {
-                      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-                      e.preventDefault();
-                      void switchLesson(current.navigation.previous!.id);
-                    }}
-                    className="jp-button jp-button--secondary jp-button--sm"
-                  >
-                    <ArrowLeft className="h-3.5 w-3.5" />
-                    Previous
-                  </a>
-                )}
-
+              <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center">
                 <PortalButton
                   variant={activeLessonStatus === "completed" ? "secondary" : "primary"}
                   size="sm"
                   disabled={savingProgress}
+                  className="w-full sm:order-2 sm:w-auto"
                   onClick={() =>
                     void saveProgress(current.lesson.id, {
                       status: activeLessonStatus === "completed" ? "in_progress" : "completed",
@@ -667,31 +665,55 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
                   {activeLessonStatus === "completed" ? "Completed" : "Mark Complete"}
                 </PortalButton>
 
-                {current.navigation.next && (
-                  <a
-                    href={`/student/courses/${initialData.course.id}/lessons/${current.navigation.next.id}`}
-                    onClick={(e) => {
-                      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-                      e.preventDefault();
-                      void switchLesson(current.navigation.next!.id);
-                    }}
-                    className="jp-button jp-button--secondary jp-button--sm"
-                  >
-                    Next
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </a>
-                )}
+                <div className="grid grid-cols-2 gap-2.5 sm:contents">
+                  {current.navigation.previous ? (
+                    <a
+                      href={`/student/courses/${initialData.course.id}/lessons/${current.navigation.previous.id}`}
+                      onClick={(e) => {
+                        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                        e.preventDefault();
+                        void switchLesson(current.navigation.previous!.id);
+                      }}
+                      className="jp-button jp-button--secondary jp-button--sm sm:order-1"
+                    >
+                      <ArrowLeft className="h-3.5 w-3.5" />
+                      Previous
+                    </a>
+                  ) : (
+                    <span className="sm:hidden" />
+                  )}
+
+                  {current.navigation.next ? (
+                    <a
+                      href={`/student/courses/${initialData.course.id}/lessons/${current.navigation.next.id}`}
+                      onClick={(e) => {
+                        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                        e.preventDefault();
+                        void switchLesson(current.navigation.next!.id);
+                      }}
+                      className="jp-button jp-button--secondary jp-button--sm sm:order-3"
+                    >
+                      Next
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </a>
+                  ) : null}
+                </div>
               </div>
             </header>
 
-            {/* Tabbed Learning Workspace (Overview / Resources / Quiz) */}
+            {/* Tabbed Learning Workspace (Overview / Curriculum on <xl / Resources / Quiz) */}
             <div>
               <PortalTabs
                 ariaLabel="Lesson workspace tabs"
                 activeId={activeTab}
                 onChange={setActiveTab}
                 tabs={[
-                  { id: "overview", label: "Overview & Practice" },
+                  { id: "overview", label: "Overview" },
+                  {
+                    id: "curriculum",
+                    label: "Curriculum",
+                    badge: `${completedOutlineLessons}/${totalOutlineLessons}`,
+                  },
                   { id: "resources", label: "Downloads", badge: totalPdfs },
                   ...(current.quizzes.length > 0
                     ? [{ id: "quiz" as const, label: "Quiz", badge: current.quizzes.length }]
@@ -699,7 +721,22 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
                 ]}
               />
 
-              <div className="pt-6">
+              <div className="pt-5 sm:pt-6">
+                {activeTab === "curriculum" && (
+                  <div className={outlineOpen ? "xl:hidden" : undefined}>
+                    <LessonCurriculum
+                      variant="inline"
+                      courseId={initialData.course.id}
+                      outline={outline}
+                      activeLessonId={current.lesson.id}
+                      switchingToId={switchingToId}
+                      expandedModules={expandedModules}
+                      onToggleModule={toggleOutlineModule}
+                      onSelectLesson={handleSelectLesson}
+                    />
+                  </div>
+                )}
+
                 {activeTab === "overview" && (
                   <div className="grid gap-8 lg:grid-cols-[1.2fr_0.8fr]">
                     <div>
@@ -900,17 +937,20 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
           </div>
         </div>
 
-        {/* Right Memoized Course Curriculum Sidebar */}
+        {/* Right Memoized Course Curriculum Sidebar (Desktop xl+) */}
         {outlineOpen && (
-          <LessonCurriculum
-            courseId={initialData.course.id}
-            outline={outline}
-            activeLessonId={current.lesson.id}
-            switchingToId={switchingToId}
-            expandedModules={expandedModules}
-            onToggleModule={toggleOutlineModule}
-            onSelectLesson={handleSelectLesson}
-          />
+          <div className="hidden xl:block">
+            <LessonCurriculum
+              variant="sidebar"
+              courseId={initialData.course.id}
+              outline={outline}
+              activeLessonId={current.lesson.id}
+              switchingToId={switchingToId}
+              expandedModules={expandedModules}
+              onToggleModule={toggleOutlineModule}
+              onSelectLesson={handleSelectLesson}
+            />
+          </div>
         )}
       </div>
     </StudentShell>

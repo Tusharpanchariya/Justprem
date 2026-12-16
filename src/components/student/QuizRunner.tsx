@@ -151,7 +151,7 @@ export function QuizRunner({
   const answeredCount = quiz.questions.filter((q) => (answers[q.id]?.length ?? 0) > 0).length;
 
   return (
-    <PortalSurface className="p-6 sm:p-8">
+    <PortalSurface className="p-4 sm:p-8">
       <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--jp-border)] pb-5">
         <div>
           <p className="jp-page-eyebrow">
@@ -250,8 +250,8 @@ export function QuizRunner({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--jp-border)] pt-5">
-            <div className="flex gap-2">
+          <div className="flex flex-col gap-3 border-t border-[var(--jp-border)] pt-5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+            <div className="grid grid-cols-2 gap-2 sm:flex">
               <PortalButton
                 variant="secondary"
                 size="sm"
@@ -272,6 +272,7 @@ export function QuizRunner({
 
             <PortalButton
               variant="primary"
+              className="w-full sm:w-auto"
               disabled={submitting || answeredCount < quiz.questions.length}
               onClick={() => void handleSubmit()}
             >

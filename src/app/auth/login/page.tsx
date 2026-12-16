@@ -72,8 +72,8 @@ function LoginContent() {
   };
 
   return (
-    <main className="min-h-screen bg-ivory px-6 pb-24 pt-32 text-charcoal">
-      <div className="mx-auto max-w-md border border-charcoal/15 bg-white/70 p-8 shadow-sm">
+    <main className="min-h-screen bg-ivory px-4 pb-16 pt-24 text-charcoal sm:px-6 sm:pb-24 sm:pt-32">
+      <div className="mx-auto max-w-md border border-charcoal/15 bg-white/70 p-5 shadow-sm sm:p-8">
         <p className="text-[10px] uppercase tracking-[0.22em] text-[#ad684d]">JustPrem Academy</p>
         <h1 className="mt-2 font-serif text-3xl text-charcoal">Student Sign In</h1>
         <p className="mt-2 text-xs leading-relaxed text-charcoal/70">

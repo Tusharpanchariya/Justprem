@@ -38,6 +38,7 @@ export const LessonCurriculum = memo(function LessonCurriculum({
   expandedModules,
   onToggleModule,
   onSelectLesson,
+  variant = "sidebar",
 }: {
   courseId: string;
   outline: OutlineModuleItem[];
@@ -46,6 +47,7 @@ export const LessonCurriculum = memo(function LessonCurriculum({
   expandedModules: Record<string, boolean>;
   onToggleModule: (moduleId: string) => void;
   onSelectLesson: (lessonId: string) => void;
+  variant?: "sidebar" | "inline";
 }) {
   const totalLessonsCount = outline.reduce((acc, m) => acc + m.lessons.length, 0);
   const completedCount = outline.reduce(
@@ -54,13 +56,20 @@ export const LessonCurriculum = memo(function LessonCurriculum({
   );
   const percent = totalLessonsCount > 0 ? Math.round((completedCount / totalLessonsCount) * 100) : 0;
   const highlightedId = switchingToId || activeLessonId;
+  const isSidebar = variant === "sidebar";
+
+  const Wrapper = isSidebar ? "aside" : "div";
 
   return (
-    <aside
+    <Wrapper
       aria-label="Course curriculum outline"
-      className="w-full shrink-0 border-t border-[var(--jp-border)] bg-[var(--jp-surface)] xl:w-[368px] xl:border-l xl:border-t-0"
+      className={
+        isSidebar
+          ? "w-full shrink-0 border-t border-[var(--jp-border)] bg-[var(--jp-surface)] xl:w-[368px] xl:border-l xl:border-t-0"
+          : "w-full overflow-hidden rounded-xl border border-[var(--jp-border)] bg-[var(--jp-surface)]"
+      }
     >
-      <div className="border-b border-[var(--jp-border)] px-5 py-4">
+      <div className="border-b border-[var(--jp-border)] px-4 py-3.5 sm:px-5 sm:py-4">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <ListChecks className="h-4 w-4 text-[var(--jp-accent)]" />
@@ -75,7 +84,11 @@ export const LessonCurriculum = memo(function LessonCurriculum({
         </div>
       </div>
 
-      <div className="divide-y divide-[var(--jp-border)] overflow-y-auto xl:max-h-[calc(100vh-8.75rem)]">
+      <div
+        className={`divide-y divide-[var(--jp-border)] ${
+          isSidebar ? "overflow-y-auto xl:max-h-[calc(100vh-8.75rem)]" : ""
+        }`}
+      >
         {outline.map((mod) => {
           const modExpanded = Boolean(expandedModules[mod.id]);
           const modDone = mod.lessons.filter((l) => l.status === "Completed").length;
@@ -182,6 +195,6 @@ export const LessonCurriculum = memo(function LessonCurriculum({
           );
         })}
       </div>
-    </aside>
+    </Wrapper>
   );
 });

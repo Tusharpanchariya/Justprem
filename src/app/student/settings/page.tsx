@@ -111,7 +111,7 @@ function SettingsContent() {
   const [tab, setTab] = useState<SettingsTab>(initialTab);
   const [data, setData] = useState<SettingsResponse | null>(null);
   const [devices, setDevices] = useState<DeviceSessionItem[]>([]);
-  const [maxDevices, setMaxDevices] = useState(2);
+  const [maxDevices, setMaxDevices] = useState<number | null>(null);
   const [securityEvents, setSecurityEvents] = useState<
     Array<{
       id: string;
@@ -155,12 +155,12 @@ function SettingsContent() {
       if (devicesRes.ok) {
         const dJson = (await devicesRes.json()) as {
           devices?: DeviceSessionItem[];
-          maxDevices?: number;
+          maxDevices?: number | null;
           securityEvents?: typeof securityEvents;
           currentDeviceAllowed?: boolean;
         };
         setDevices(dJson.devices ?? []);
-        if (dJson.maxDevices) setMaxDevices(dJson.maxDevices);
+        if (dJson.maxDevices !== undefined) setMaxDevices(dJson.maxDevices);
         if (dJson.securityEvents) setSecurityEvents(dJson.securityEvents);
         if (isLimitHit || dJson.currentDeviceAllowed === false) {
           setDeviceBlocked(true);
@@ -459,7 +459,11 @@ function SettingsContent() {
                     <PortalSurface as="section" className="overflow-hidden">
                       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--jp-border)] p-6">
                         <div>
-                          <p className="jp-page-eyebrow">Maximum {maxDevices} Active Devices</p>
+                          <p className="jp-page-eyebrow">
+                            {maxDevices === null
+                              ? "Multi-Device Access Enabled"
+                              : `Maximum ${maxDevices} Active Devices`}
+                          </p>
                           <h2 className="mt-1 font-serif text-2xl text-[var(--jp-ink)]">Active Devices</h2>
                         </div>
                         <PortalButton variant="secondary" size="sm" onClick={() => void revokeOtherDevices()}>

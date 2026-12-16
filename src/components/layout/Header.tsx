@@ -38,7 +38,7 @@ export function Header() {
           : "bg-ivory/90 backdrop-blur-md shadow-sm py-4 text-charcoal"
       }`}
     >
-      <div className="max-w-7xl mx-auto px-6 md:px-12 flex items-center justify-between">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-12 flex items-center justify-between">
         {/* Logo */}
         <Link
           href="/"
@@ -92,8 +92,11 @@ export function Header() {
             )}
           </button>
           <button
+            type="button"
+            aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
+            aria-expanded={mobileMenuOpen}
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="hover:opacity-70 transition-opacity p-2 -mr-2"
+            className="inline-flex h-11 w-11 items-center justify-center hover:opacity-70 transition-opacity -mr-2"
           >
             {mobileMenuOpen ? (
               <X className="w-6 h-6" strokeWidth={1.5} />

@@ -6,6 +6,15 @@ import { createSupabaseAdminClient } from "@/lib/supabase/server";
 export const DEVICE_COOKIE_NAME = "jps_device";
 const DEVICE_COOKIE_MAX_AGE_SECONDS = 60 * 60 * 24 * 60;
 
+/**
+ * Controls whether the per-student maximum active device limit and simultaneous
+ * stream block are enforced. Kept opt-in via ENFORCE_STUDENT_DEVICE_LIMIT=true
+ * while multi-device testing is in progress.
+ */
+export function isDeviceLimitEnforced(): boolean {
+  return process.env.ENFORCE_STUDENT_DEVICE_LIMIT?.trim().toLowerCase() === "true";
+}
+
 export type DeviceSessionRecord = {
   id: string;
   user_id: string;
@@ -256,6 +265,57 @@ export async function registerOrValidateDeviceForUser(params: {
     | "registered"
     | "device_limit_reached"
     | "session_revoked";
+
+  if (!allowed && reason === "device_limit_reached" && !isDeviceLimitEnforced()) {
+    const { data: insertedRow, error: insertError } = await admin
+      .from("user_device_sessions")
+      .upsert(
+        {
+          user_id: params.userId,
+          session_identifier: hashedSessionId,
+          device_name: meta.deviceName || "Web Browser",
+          device_type: meta.deviceType,
+          browser: meta.browser || "Unknown",
+          operating_system: meta.operatingSystem || "Unknown",
+          ip_prefix: meta.ipPrefix,
+          country_hint: meta.countryHint,
+          user_agent_hash: meta.userAgentHash,
+          status: "active",
+          revoked_at: null,
+          last_active_at: new Date().toISOString(),
+        },
+        { onConflict: "user_id,session_identifier" },
+      )
+      .select("id")
+      .single();
+
+    if (insertError) {
+      console.error("Unlimited device session registration fallback error:", insertError);
+      return {
+        allowed: true,
+        reason: "registered",
+        activeCount: Number(row?.active_count ?? 1),
+        sessionId: null,
+        identifier,
+        newCookieValue,
+      };
+    }
+
+    const { count } = await admin
+      .from("user_device_sessions")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", params.userId)
+      .eq("status", "active");
+
+    return {
+      allowed: true,
+      reason: "registered",
+      activeCount: typeof count === "number" ? count : Number(row?.active_count ?? 1),
+      sessionId: (insertedRow?.id as string | undefined) ?? null,
+      identifier,
+      newCookieValue,
+    };
+  }
 
   return {
     allowed,

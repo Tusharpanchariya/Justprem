@@ -179,7 +179,7 @@ export function CourseDashboardClient({ initialData }: { initialData: DashboardD
       initialTheme={data.settings.theme || "light"}
       pageContext="Course Home"
     >
-      <div className="space-y-12">
+      <div className="space-y-8 sm:space-y-12">
         {!data.dbMigrated && (
           <PortalBanner tone="warning">
             Run <code>supabase_student_platform.sql</code> in Supabase SQL Editor to persist progress &amp; quiz attempts to your database.
@@ -190,7 +190,7 @@ export function CourseDashboardClient({ initialData }: { initialData: DashboardD
 
         {/* Editorial Course Hero — Answer "What am I learning? Where did I stop? What's next?" immediately */}
         <PortalSurface as="section" aria-label="Course overview" className="overflow-hidden">
-          <div className="relative aspect-video w-full overflow-hidden bg-[var(--jp-sidebar)]">
+          <div className="relative aspect-[16/10] max-h-56 w-full overflow-hidden bg-[var(--jp-sidebar)] sm:aspect-video sm:max-h-none">
             <Image
               src="/course_images/108-harmonium-course-poster.jpg"
               alt="Sound of Devotion course artwork featuring JustPrem teachers in a mountain setting"
@@ -201,11 +201,11 @@ export function CourseDashboardClient({ initialData }: { initialData: DashboardD
             />
           </div>
 
-          <div className="space-y-7 p-5 sm:p-8 lg:p-9">
-            <div className="grid gap-7 lg:grid-cols-[minmax(0,1fr)_minmax(17rem,0.72fr)] lg:items-start lg:gap-12">
+          <div className="space-y-5 p-4 sm:space-y-7 sm:p-8 lg:p-9">
+            <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(17rem,0.72fr)] lg:items-start lg:gap-12">
               <div className="min-w-0">
-                <p className="jp-page-eyebrow mb-3">Sound of Devotion · Learning Home</p>
-                <div className="flex flex-wrap items-center gap-2.5">
+                <p className="jp-page-eyebrow mb-2 sm:mb-3">Sound of Devotion · Learning Home</p>
+                <div className="flex flex-wrap items-center gap-2">
                   <PortalBadge variant={data.enrolled ? "forest" : "copper"}>
                     {data.enrolled ? "Enrolled · Lifetime Access" : "Preview Access"}
                   </PortalBadge>
@@ -214,19 +214,19 @@ export function CourseDashboardClient({ initialData }: { initialData: DashboardD
                   </span>
                 </div>
 
-                <h2 className="mt-4 font-serif text-[clamp(1.85rem,3vw,2.65rem)] leading-[1.08] tracking-[-0.015em] text-[var(--jp-ink)]">
+                <h2 className="mt-3 font-serif text-[clamp(1.55rem,3.6vw,2.65rem)] leading-[1.1] tracking-[-0.015em] text-[var(--jp-ink)] sm:mt-4">
                   {data.course.title}
                 </h2>
-                <p className="mt-3 max-w-3xl text-base leading-relaxed text-[var(--jp-muted)]">
+                <p className="mt-2.5 max-w-3xl text-sm leading-relaxed text-[var(--jp-muted)] sm:mt-3 sm:text-base">
                   Begin with the harmonium keys and simple notes, then learn to accompany devotional songs. No previous musical experience is needed.
                 </p>
 
                 {data.enrolled && data.summary.continueLessonTitle && (
-                  <div className="mt-6 border-l-2 border-[var(--jp-copper)] pl-4">
+                  <div className="mt-4 border-l-2 border-[var(--jp-copper)] pl-3.5 sm:mt-6 sm:pl-4">
                     <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--jp-copper-ink)]">
                       Next Recommended Lesson
                     </p>
-                    <p className="mt-1 font-serif text-lg text-[var(--jp-ink)]">
+                    <p className="mt-0.5 font-serif text-base text-[var(--jp-ink)] sm:mt-1 sm:text-lg">
                       {continueLessonMeta &&
                       !data.summary.continueLessonTitle.startsWith(
                         continueLessonMeta.lesson_number,
@@ -241,7 +241,7 @@ export function CourseDashboardClient({ initialData }: { initialData: DashboardD
                 )}
               </div>
 
-              <div className="space-y-5 lg:pt-1">
+              <div className="space-y-4 lg:pt-1">
                 <div>
                   <div className="mb-2 flex items-center justify-between text-xs">
                     <span className="font-medium text-[var(--jp-ink)]">
@@ -256,35 +256,38 @@ export function CourseDashboardClient({ initialData }: { initialData: DashboardD
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-3 border-t border-[var(--jp-border)] pt-5">
+            <div className="flex flex-col gap-2.5 border-t border-[var(--jp-border)] pt-4 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3 sm:pt-5">
               {data.enrolled && data.summary.continueLessonId ? (
                 <PortalLinkButton
                   href={`/student/courses/${data.course.id}/lessons/${data.summary.continueLessonId}`}
                   variant="primary"
+                  className="w-full sm:w-auto"
                 >
                   <Play className="h-3.5 w-3.5 fill-current" />
                   {data.summary.completedLessons === 0 ? "Start Course" : "Continue Learning"}
                 </PortalLinkButton>
               ) : data.enrolled ? (
-                <a href="#course-curriculum" className="jp-button jp-button--primary">
+                <a href="#course-curriculum" className="jp-button jp-button--primary w-full sm:w-auto">
                   <BookOpen className="h-4 w-4" />
                   Review Curriculum
                 </a>
               ) : (
-                <PortalLinkButton href="/sound-of-devotion/recorded-foundation" variant="primary">
+                <PortalLinkButton href="/sound-of-devotion/recorded-foundation" variant="primary" className="w-full sm:w-auto">
                   Enroll in Course
                 </PortalLinkButton>
               )}
 
-              <PortalLinkButton href="/student/kirtan-guide" variant="secondary">
-                <Music className="h-4 w-4 text-[var(--jp-copper-ink)]" />
-                Kirtan Guide
-              </PortalLinkButton>
+              <div className="grid grid-cols-2 gap-2.5 sm:flex sm:items-center sm:gap-3">
+                <PortalLinkButton href="/student/kirtan-guide" variant="secondary" className="w-full sm:w-auto">
+                  <Music className="h-4 w-4 shrink-0 text-[var(--jp-copper-ink)]" />
+                  Kirtan Guide
+                </PortalLinkButton>
 
-              <PortalLinkButton href="/student/resources" variant="quiet">
-                <FileText className="h-4 w-4 text-[var(--jp-muted)]" />
-                PDFs &amp; Guides
-              </PortalLinkButton>
+                <PortalLinkButton href="/student/resources" variant="secondary" className="w-full sm:w-auto">
+                  <FileText className="h-4 w-4 shrink-0 text-[var(--jp-muted)]" />
+                  PDFs &amp; Guides
+                </PortalLinkButton>
+              </div>
             </div>
           </div>
         </PortalSurface>
@@ -341,7 +344,7 @@ export function CourseDashboardClient({ initialData }: { initialData: DashboardD
             title="Course curriculum"
             description="Expand any chapter to explore its purpose, downloadable workbooks, and individual lessons."
             actions={
-              <div className="flex flex-wrap items-center gap-2.5">
+              <div className="flex w-full flex-wrap items-center justify-between gap-2.5 sm:w-auto">
                 <div
                   role="group"
                   aria-label="Filter lessons"
@@ -359,7 +362,7 @@ export function CourseDashboardClient({ initialData }: { initialData: DashboardD
                       type="button"
                       onClick={() => setLessonFilter(f.id)}
                       aria-pressed={lessonFilter === f.id}
-                      className={`rounded-md px-3 py-1.5 font-semibold transition ${
+                      className={`min-h-9 rounded-md px-2.5 py-1.5 font-semibold transition sm:px-3 ${
                         lessonFilter === f.id
                           ? "bg-[var(--jp-accent)] text-white"
                           : "text-[var(--jp-muted)] hover:text-[var(--jp-ink)]"
@@ -396,10 +399,10 @@ export function CourseDashboardClient({ initialData }: { initialData: DashboardD
                     type="button"
                     onClick={() => toggleModule(mod.id)}
                     aria-expanded={isOpen}
-                    className="flex w-full items-center justify-between gap-4 px-5 py-5 text-left transition-colors hover:bg-[var(--jp-surface-soft)]/50 sm:px-7"
+                    className="flex w-full items-start justify-between gap-3 px-4 py-4 text-left transition-colors hover:bg-[var(--jp-surface-soft)]/50 sm:items-center sm:gap-4 sm:px-7 sm:py-5"
                   >
-                    <div className="flex min-w-0 items-start gap-4">
-                      <span className="mt-1.5 shrink-0 text-[var(--jp-muted)]">
+                    <div className="flex min-w-0 items-start gap-3 sm:gap-4">
+                      <span className="mt-1 shrink-0 text-[var(--jp-muted)] sm:mt-1.5">
                         {isOpen ? (
                           <ChevronDown className="h-4 w-4" />
                         ) : (
@@ -407,12 +410,15 @@ export function CourseDashboardClient({ initialData }: { initialData: DashboardD
                         )}
                       </span>
                       <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2.5">
+                        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
                           <span className="jp-notation text-xs font-semibold uppercase tracking-[0.14em] text-[var(--jp-copper-ink)]">
                             Module {mod.module_number}
                           </span>
                           <span className="text-xs text-[var(--jp-muted)]">
-                            {mod.completedLessons} of {mod.totalLessons} completed
+                            {mod.completedLessons}/{mod.totalLessons} lessons
+                          </span>
+                          <span className="jp-notation rounded-full bg-[var(--jp-surface-soft)] px-2 py-0.5 text-[11px] font-semibold text-[var(--jp-muted)] sm:hidden">
+                            {modPercent}%
                           </span>
                           {mod.status === "Completed" && (
                             <PortalBadge variant="sage">
@@ -421,7 +427,7 @@ export function CourseDashboardClient({ initialData }: { initialData: DashboardD
                             </PortalBadge>
                           )}
                         </div>
-                        <h3 className="mt-1 font-serif text-xl text-[var(--jp-ink)] sm:text-2xl">
+                        <h3 className="mt-1 font-serif text-lg text-[var(--jp-ink)] sm:text-2xl">
                           {mod.title}
                         </h3>
                         <p className="mt-1 text-sm text-[var(--jp-muted)]">{mod.subtitle}</p>
@@ -445,17 +451,18 @@ export function CourseDashboardClient({ initialData }: { initialData: DashboardD
                           {mod.purpose}
                         </p>
                         {mod.resources.length > 0 && (
-                          <div className="flex flex-wrap gap-2">
+                          <div className="flex w-full flex-wrap gap-2 sm:w-auto">
                             {mod.resources.map((resFile) => (
                               <PortalButton
                                 key={resFile.id}
                                 variant="secondary"
                                 size="sm"
+                                className="w-full justify-start text-left sm:w-auto"
                                 title={resFile.description || resFile.file_name}
                                 onClick={() => void downloadResource("module", resFile.id, mod.id)}
                               >
-                                <Download className="h-3.5 w-3.5 text-[var(--jp-copper-ink)]" />
-                                {resFile.title}
+                                <Download className="h-3.5 w-3.5 shrink-0 text-[var(--jp-copper-ink)]" />
+                                <span className="min-w-0 truncate">{resFile.title}</span>
                               </PortalButton>
                             ))}
                           </div>
@@ -485,7 +492,7 @@ export function CourseDashboardClient({ initialData }: { initialData: DashboardD
 
                             const rowContent = (
                               <div
-                                className={`flex items-center justify-between gap-4 px-5 py-4 transition-colors sm:px-7 ${
+                                className={`flex flex-col gap-3 px-4 py-4 transition-colors sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-7 ${
                                   isCurrent
                                     ? "bg-[var(--jp-sage)]/55"
                                     : !isLocked
@@ -493,7 +500,7 @@ export function CourseDashboardClient({ initialData }: { initialData: DashboardD
                                       : "opacity-60"
                                 }`}
                               >
-                                <div className="flex min-w-0 items-start gap-4">
+                                <div className="flex min-w-0 items-start gap-3 sm:gap-4">
                                   <StatusIcon
                                     className={`mt-1 h-[18px] w-[18px] shrink-0 ${
                                       isCompleted
@@ -505,7 +512,7 @@ export function CourseDashboardClient({ initialData }: { initialData: DashboardD
                                     strokeWidth={1.75}
                                   />
 
-                                  <div className="min-w-0">
+                                  <div className="min-w-0 flex-1">
                                     <div className="flex flex-wrap items-center gap-2">
                                       <span className="jp-notation text-xs font-semibold text-[var(--jp-copper-ink)]">
                                         {lesson.lesson_number}
@@ -523,24 +530,26 @@ export function CourseDashboardClient({ initialData }: { initialData: DashboardD
                                   </div>
                                 </div>
 
-                                <div className="flex shrink-0 items-center gap-3 text-xs text-[var(--jp-muted)]">
-                                  {lesson.resourceCount > 0 && (
-                                    <span
-                                      title={`${lesson.resourceCount} downloadable PDF`}
-                                      className="hidden items-center gap-1 rounded-md bg-[var(--jp-surface-soft)] px-2.5 py-1 text-xs sm:inline-flex"
-                                    >
-                                      <FileText className="h-3.5 w-3.5 text-[var(--jp-copper-ink)]" />
-                                      PDF
-                                    </span>
-                                  )}
-                                  {lesson.duration_seconds > 0 && (
-                                    <span className="jp-notation hidden items-center gap-1 md:inline-flex">
-                                      <Clock className="h-3.5 w-3.5" />
-                                      {formatDuration(lesson.duration_seconds)}
-                                    </span>
-                                  )}
+                                <div className="flex shrink-0 items-center justify-between gap-3 pl-7 text-xs text-[var(--jp-muted)] sm:justify-end sm:pl-0">
+                                  <div className="flex items-center gap-2.5">
+                                    {lesson.resourceCount > 0 && (
+                                      <span
+                                        title={`${lesson.resourceCount} downloadable PDF`}
+                                        className="inline-flex items-center gap-1 rounded-md bg-[var(--jp-surface-soft)] px-2 py-1 text-xs"
+                                      >
+                                        <FileText className="h-3.5 w-3.5 text-[var(--jp-copper-ink)]" />
+                                        PDF
+                                      </span>
+                                    )}
+                                    {lesson.duration_seconds > 0 && (
+                                      <span className="jp-notation inline-flex items-center gap-1">
+                                        <Clock className="h-3.5 w-3.5" />
+                                        {formatDuration(lesson.duration_seconds)}
+                                      </span>
+                                    )}
+                                  </div>
                                   <span
-                                    className={`rounded-md px-3 py-1.5 text-xs font-semibold ${
+                                    className={`inline-flex min-h-9 items-center rounded-md px-3 py-1.5 text-xs font-semibold ${
                                       isCurrent
                                         ? "bg-[var(--jp-accent)] text-white"
                                         : "border border-[var(--jp-border)] bg-[var(--jp-surface)] text-[var(--jp-ink)]"
@@ -597,7 +606,7 @@ export function CourseDashboardClient({ initialData }: { initialData: DashboardD
                     src={teacher.image}
                     alt={`${teacher.name} — ${teacher.role}`}
                     fill
-                    sizes="(max-width: 767px) 100vw, 33vw"
+                    sizes="(max-width: 767px) 100vw, 50vw"
                     className="object-cover object-top"
                   />
                 </div>

@@ -5,7 +5,10 @@ import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Download,
+  ListMusic,
   Music,
   RotateCcw,
   Search,
@@ -70,6 +73,7 @@ function KirtanGuideContent() {
   );
   const [transposeSemitones, setTransposeSemitones] = useState(0);
   const [activeChordSymbol, setActiveChordSymbol] = useState("C");
+  const [mobileBrowserOpen, setMobileBrowserOpen] = useState(false);
 
   const loadKirtanGuides = useCallback(async (signal?: AbortSignal) => {
     setLoading(true);
@@ -285,8 +289,33 @@ function KirtanGuideContent() {
               }
             />
           ) : (
-            <div className="grid min-w-0 gap-7 lg:grid-cols-[310px_minmax(0,1fr)]">
-              <PortalSurface className="min-w-0 overflow-hidden lg:sticky lg:top-20 lg:max-h-[calc(100vh-6.5rem)] lg:overflow-y-auto">
+            <div className="grid min-w-0 gap-5 lg:grid-cols-[310px_minmax(0,1fr)] lg:gap-7">
+              <div className="lg:hidden">
+                <PortalButton
+                  variant="secondary"
+                  className="w-full justify-between"
+                  aria-expanded={mobileBrowserOpen}
+                  onClick={() => setMobileBrowserOpen((o) => !o)}
+                >
+                  <span className="flex min-w-0 items-center gap-2 truncate">
+                    <ListMusic className="h-4 w-4 shrink-0 text-[var(--jp-copper-ink)]" />
+                    <span className="truncate">
+                      {selectedKirtan ? selectedKirtan.title : "Browse Kirtans"} ({filteredKirtans.length})
+                    </span>
+                  </span>
+                  {mobileBrowserOpen ? (
+                    <ChevronUp className="h-4 w-4 shrink-0 text-[var(--jp-muted)]" />
+                  ) : (
+                    <ChevronDown className="h-4 w-4 shrink-0 text-[var(--jp-muted)]" />
+                  )}
+                </PortalButton>
+              </div>
+
+              <PortalSurface
+                className={`min-w-0 overflow-hidden lg:sticky lg:top-20 lg:block lg:max-h-[calc(100vh-6.5rem)] lg:overflow-y-auto ${
+                  mobileBrowserOpen ? "block" : "hidden lg:block"
+                }`}
+              >
                 <div className="border-b border-[var(--jp-border)] p-4">
                   <div className="relative">
                     <Search className="pointer-events-none absolute left-3 top-3.5 h-4 w-4 text-[var(--jp-muted)]" />
@@ -375,6 +404,7 @@ function KirtanGuideContent() {
                         onClick={() => {
                           setSelectedKirtanId(k.id);
                           setTransposeSemitones(0);
+                          setMobileBrowserOpen(false);
                         }}
                         aria-pressed={active}
                         aria-label={`${k.title}, ${k.level}, ${k.deity_category}, ${k.original_key}, ${k.tempo}${isFavKirtan(k.id) ? ", favourite" : ""}`}
@@ -406,23 +436,23 @@ function KirtanGuideContent() {
 
               {selectedKirtan && (
                 <div className="min-w-0 space-y-6">
-                  <PortalSurface className="p-6 sm:p-8">
-                    <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--jp-border)] pb-6">
-                      <div className="flex items-start gap-4">
+                  <PortalSurface className="p-4 sm:p-8">
+                    <div className="flex flex-col justify-between gap-4 border-b border-[var(--jp-border)] pb-5 sm:flex-row sm:flex-wrap sm:items-start sm:pb-6">
+                      <div className="flex items-start gap-3.5 sm:gap-4">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
                           src={selectedKirtan.cover_image || "/course_images/justprem-kirtan.png"}
                           alt={selectedKirtan.title}
-                          className="h-20 w-20 rounded-lg object-cover"
+                          className="h-16 w-16 shrink-0 rounded-lg object-cover sm:h-20 sm:w-20"
                         />
-                        <div>
+                        <div className="min-w-0">
                           <p className="jp-page-eyebrow">
                             {selectedKirtan.level} · {selectedKirtan.deity_category}
                           </p>
-                          <h2 className="mt-1 font-serif text-2xl text-[var(--jp-ink)] sm:text-3xl">
+                          <h2 className="mt-1 font-serif text-xl text-[var(--jp-ink)] sm:text-3xl">
                             {selectedKirtan.title}
                           </h2>
-                          <p className="mt-1.5 text-xs text-[var(--jp-muted)]">
+                          <p className="mt-1.5 text-xs leading-relaxed text-[var(--jp-muted)]">
                             Original <strong className="jp-notation text-[var(--jp-ink)]">{selectedKirtan.original_key}</strong> ·
                             Suggested <strong className="jp-notation text-[var(--jp-ink)]">{selectedKirtan.learning_key}</strong> ·
                             Tempo {selectedKirtan.tempo}

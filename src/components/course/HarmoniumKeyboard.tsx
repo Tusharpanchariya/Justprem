@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, type KeyboardEvent, type PointerEvent } from "react";
+import { ChevronLeft, ChevronRight, Crosshair } from "lucide-react";
 import styles from "./HarmoniumScalesLibrary.module.css";
 
 const BLACK_PITCHES = new Set([1, 3, 6, 8, 10]);
@@ -83,8 +84,10 @@ export function HarmoniumKeyboard({
   };
 
   const onPointerDown = (event: PointerEvent<HTMLButtonElement>, midi: number) => {
-    if (event.pointerType === "mouse" && event.button !== 0) return;
-    event.currentTarget.setPointerCapture(event.pointerId);
+    if (event.pointerType === "mouse") {
+      if (event.button !== 0) return;
+      event.currentTarget.setPointerCapture(event.pointerId);
+    }
     onAttack(midi);
   };
 
@@ -136,7 +139,8 @@ export function HarmoniumKeyboard({
           className={styles["jp-keyboard-nav-btn"]}
           aria-label="Scroll to lower notes"
         >
-          ← Lower Octave
+          <ChevronLeft className="h-3.5 w-3.5 shrink-0" />
+          <span>Lower</span>
         </button>
         <button
           type="button"
@@ -144,7 +148,8 @@ export function HarmoniumKeyboard({
           className={`${styles["jp-keyboard-nav-btn"]} ${styles["jp-keyboard-nav-btn--sa"]}`}
           aria-label="Center on Sa key"
         >
-          🎯 Focus on Sa ({NAMES[root]})
+          <Crosshair className="h-3.5 w-3.5 shrink-0" />
+          <span>Sa ({NAMES[root]})</span>
         </button>
         <button
           type="button"
@@ -152,7 +157,8 @@ export function HarmoniumKeyboard({
           className={styles["jp-keyboard-nav-btn"]}
           aria-label="Scroll to higher notes"
         >
-          Higher Octave →
+          <span>Higher</span>
+          <ChevronRight className="h-3.5 w-3.5 shrink-0" />
         </button>
       </div>
 

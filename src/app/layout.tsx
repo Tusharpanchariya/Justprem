@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { DM_Serif_Display, Inter, JetBrains_Mono, Source_Sans_3, Tenor_Sans, Bodoni_Moda } from "next/font/google";
 import "./globals.css";
 
@@ -22,7 +22,6 @@ const bodoniModa = Bodoni_Moda({
 const sourceSans = Source_Sans_3({
   variable: "--font-student-ui",
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
   display: "swap",
   preload: false,
 });
@@ -39,7 +38,6 @@ const dmSerif = DM_Serif_Display({
 const jetbrainsMono = JetBrains_Mono({
   variable: "--font-student-notation",
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
   display: "swap",
   preload: false,
 });
@@ -47,6 +45,13 @@ const jetbrainsMono = JetBrains_Mono({
 export const metadata: Metadata = {
   title: "JustPrem | A Journey Into Devotion",
   description: "Premium Harmoniums and Sacred Sound.",
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: "#F7F7F3",
 };
 
 import { CartProvider } from "@/lib/context/CartContext";

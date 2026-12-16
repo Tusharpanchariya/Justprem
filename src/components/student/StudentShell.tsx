@@ -7,7 +7,9 @@ import { clearStudentApiCache, studentApiFetch } from "@/lib/student/clientDataC
 import {
   BookOpen,
   Bookmark,
+  Compass,
   Music,
+  PlayCircle,
   TrendingUp,
   FolderOpen,
   CheckSquare,
@@ -355,8 +357,12 @@ function StudentShellFrame({
   ) => {
     const Icon = item.icon;
     const active = isNavActive(item.href, item.matchExact);
-    const className = `group flex h-10 items-center rounded-md px-3 text-[13.5px] transition-colors ${
-          !isMobile && collapsed ? "justify-center" : "gap-3"
+    const className = `group flex min-h-11 items-center rounded-md px-3 text-[13.5px] transition-colors ${
+          isMobile
+            ? "gap-3"
+            : collapsed
+              ? "justify-center"
+              : "justify-center lg:justify-start lg:gap-3"
         } ${
           active
             ? "bg-[var(--jp-sidebar-active)] font-semibold text-white"
@@ -365,18 +371,22 @@ function StudentShellFrame({
     const contents = (
       <>
         <Icon
-          className={`h-[17px] w-[17px] shrink-0 ${
+          className={`h-[18px] w-[18px] shrink-0 ${
             active ? "text-[#E4C29F]" : "text-white/70 group-hover:text-white"
           }`}
           strokeWidth={1.7}
         />
-        {(isMobile || !collapsed) && <span className="truncate">{item.label}</span>}
+        {isMobile ? (
+          <span className="truncate">{item.label}</span>
+        ) : (
+          !collapsed && <span className="hidden truncate lg:inline">{item.label}</span>
+        )}
       </>
     );
 
     const sharedProps = {
       onClick: isMobile ? () => setMobileMenuOpen(false) : undefined,
-      title: !isMobile && collapsed ? item.label : undefined,
+      title: !isMobile ? item.label : undefined,
       "aria-current": active ? ("page" as const) : undefined,
       className,
     };
@@ -418,22 +428,25 @@ function StudentShellFrame({
         </a>
 
         <div className="flex min-h-screen w-full">
-          {/* Desktop Unified Collapsible Sidebar */}
+          {/* Tablet Compact Rail (md) & Desktop Collapsible Sidebar (lg+) */}
           <aside
-            className={`hidden shrink-0 flex-col justify-between border-r border-white/10 bg-[var(--jp-sidebar)] text-[var(--jp-sidebar-text)] transition-[width] duration-200 lg:flex ${
-              collapsed ? "w-[74px]" : "w-[248px]"
+            className={`hidden shrink-0 flex-col justify-between border-r border-white/10 bg-[var(--jp-sidebar)] text-[var(--jp-sidebar-text)] transition-[width] duration-200 md:flex ${
+              collapsed ? "md:w-[74px]" : "md:w-[74px] lg:w-[248px]"
             }`}
           >
             <div>
               <div className="flex h-16 items-center justify-between border-b border-white/10 px-4">
                 <Link
                   href="/"
-                  className={`overflow-hidden transition-opacity ${collapsed ? "w-8" : "flex-1"}`}
+                  className={`overflow-hidden transition-opacity ${
+                    collapsed ? "mx-auto w-8 text-center" : "mx-auto w-8 text-center lg:mx-0 lg:w-auto lg:flex-1 lg:text-left"
+                  }`}
                 >
-                  {collapsed ? (
-                    <span className="font-serif text-xl text-white">JP</span>
-                  ) : (
-                    <div>
+                  <span className={`font-serif text-xl text-white ${collapsed ? "inline" : "inline lg:hidden"}`}>
+                    JP
+                  </span>
+                  {!collapsed && (
+                    <div className="hidden lg:block">
                       <span className="block font-serif text-xl leading-none tracking-wide text-white">
                         JustPrem
                       </span>
@@ -448,7 +461,7 @@ function StudentShellFrame({
                   onClick={toggleCollapsed}
                   title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
                   aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-                  className="rounded-md p-1.5 text-white/65 transition hover:bg-white/10 hover:text-white"
+                  className="hidden rounded-md p-1.5 text-white/65 transition hover:bg-white/10 hover:text-white lg:inline-flex"
                 >
                   {collapsed ? (
                     <PanelLeftOpen className="h-4 w-4" />
@@ -460,19 +473,31 @@ function StudentShellFrame({
 
               <div className="px-3 pt-5">
                 {!collapsed && (
-                  <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-white/45">
+                  <p className="mb-2 hidden px-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-white/45 lg:block">
                     Learning Space
                   </p>
                 )}
                 <nav className="space-y-1" aria-label="Learning Navigation">
                   {PRIMARY_NAV_ITEMS.map((item) => renderNavLink(item))}
                 </nav>
+                <div className="mt-3 border-t border-white/10 pt-3">
+                  <Link
+                    href="/practice-studio"
+                    title="Practice Studio"
+                    className={`group flex min-h-11 items-center rounded-md px-3 text-[13.5px] text-white/75 transition-colors hover:bg-white/8 hover:text-white ${
+                      collapsed ? "justify-center" : "justify-center lg:justify-start lg:gap-3"
+                    }`}
+                  >
+                    <Compass className="h-[18px] w-[18px] shrink-0 text-[#D7AC84]" strokeWidth={1.7} />
+                    {!collapsed && <span className="hidden truncate lg:inline">Practice Studio</span>}
+                  </Link>
+                </div>
               </div>
             </div>
 
             <div className="border-t border-white/10 px-3 py-4">
               {!collapsed && (
-                <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-white/45">
+                <p className="mb-2 hidden px-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-white/45 lg:block">
                   Account
                 </p>
               )}
@@ -482,26 +507,26 @@ function StudentShellFrame({
               <button
                 type="button"
                 onClick={() => void handleLogout()}
-                title={collapsed ? "Sign out" : undefined}
-                className={`mt-2 flex h-10 w-full items-center rounded-md px-3 text-[13.5px] text-white/70 transition hover:bg-white/8 hover:text-white ${
-                  collapsed ? "justify-center" : "gap-3"
+                title="Sign out"
+                className={`mt-2 flex min-h-11 w-full items-center rounded-md px-3 text-[13.5px] text-white/70 transition hover:bg-white/8 hover:text-white ${
+                  collapsed ? "justify-center" : "justify-center lg:justify-start lg:gap-3"
                 }`}
               >
-                <LogOut className="h-[17px] w-[17px] shrink-0 text-white/65" strokeWidth={1.7} />
-                {!collapsed && <span>Sign out</span>}
+                <LogOut className="h-[18px] w-[18px] shrink-0 text-white/65" strokeWidth={1.7} />
+                {!collapsed && <span className="hidden lg:inline">Sign out</span>}
               </button>
             </div>
           </aside>
 
           {/* Main Application Frame */}
-          <div className="flex min-w-0 flex-1 flex-col pb-20 lg:pb-0">
+          <div className="jp-portal-main-frame flex min-w-0 flex-1 flex-col">
             {/* Unified Top Bar */}
-            <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-[var(--jp-border)] bg-[var(--jp-surface)]/92 px-4 backdrop-blur-md sm:px-6 lg:px-10">
-              <div className="flex min-w-0 items-center gap-3">
+            <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 border-b border-[var(--jp-border)] bg-[var(--jp-surface)]/95 px-3.5 backdrop-blur-md sm:h-16 sm:px-6 lg:px-10">
+              <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
                 <button
                   type="button"
                   onClick={() => setMobileMenuOpen(true)}
-                  className="rounded-md border border-[var(--jp-border)] p-2 text-[var(--jp-ink)] lg:hidden"
+                  className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-[var(--jp-border)] text-[var(--jp-ink)] lg:hidden"
                   aria-label="Open student menu"
                   aria-expanded={mobileMenuOpen}
                   aria-controls="student-mobile-navigation"
@@ -510,8 +535,9 @@ function StudentShellFrame({
                 </button>
                 <div className="min-w-0">
                   <div className="flex items-center gap-2.5">
-                    <p className="truncate font-serif text-lg leading-tight text-[var(--jp-ink)] sm:text-xl">
-                      Welcome back, {firstName}
+                    <p className="truncate font-serif text-base leading-tight text-[var(--jp-ink)] sm:text-xl">
+                      <span className="sm:hidden">Namaste, {firstName}</span>
+                      <span className="hidden sm:inline">Welcome back, {firstName}</span>
                     </p>
                     <span className="hidden rounded-full bg-[var(--jp-surface-soft)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--jp-muted)] md:inline-block">
                       {derivedContext}
@@ -523,13 +549,13 @@ function StudentShellFrame({
                 </div>
               </div>
 
-              <div className="flex items-center gap-2.5">
+              <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
                 {/* Notification Center */}
                 <div className="relative">
                   <button
                     type="button"
                     onClick={() => setNotifOpen((prev) => !prev)}
-                    className="relative flex h-9 w-9 items-center justify-center rounded-full border border-[var(--jp-border)] bg-[var(--jp-bg)] text-[var(--jp-ink)] transition hover:border-[var(--jp-accent)]"
+                    className="relative flex h-10 w-10 items-center justify-center rounded-full border border-[var(--jp-border)] bg-[var(--jp-bg)] text-[var(--jp-ink)] transition hover:border-[var(--jp-accent)] sm:h-9 sm:w-9"
                     aria-label="Notifications"
                     aria-expanded={notifOpen}
                     aria-controls="student-notifications"
@@ -545,7 +571,7 @@ function StudentShellFrame({
                   {notifOpen && (
                     <div
                       id="student-notifications"
-                      className="absolute right-0 mt-2 w-[min(21rem,calc(100vw-2rem))] rounded-xl border border-[var(--jp-border)] bg-[var(--jp-surface)] p-4 shadow-xl"
+                      className="fixed left-3 right-3 top-16 z-40 rounded-xl border border-[var(--jp-border)] bg-[var(--jp-surface)] p-4 shadow-xl sm:absolute sm:left-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-84"
                       role="region"
                       aria-label="Notifications"
                     >
@@ -636,7 +662,7 @@ function StudentShellFrame({
               className={
                 currentFullBleed
                   ? "flex-1"
-                  : "mx-auto w-full max-w-6xl flex-1 px-4 py-7 sm:px-6 lg:px-10 lg:py-10"
+                  : "mx-auto w-full max-w-6xl flex-1 px-4 py-5 sm:px-6 sm:py-7 lg:px-10 lg:py-9"
               }
             >
               {children}
@@ -656,7 +682,7 @@ function StudentShellFrame({
             <div
               ref={mobileNavRef}
               id="student-mobile-navigation"
-              className="relative z-10 flex w-72 flex-col justify-between overflow-y-auto bg-[var(--jp-sidebar)] p-5 text-white"
+              className="relative z-10 flex w-[min(19rem,84vw)] flex-col justify-between overflow-y-auto bg-[var(--jp-sidebar)] p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] text-white"
               role="dialog"
               aria-modal="true"
               aria-label="Student navigation"
@@ -673,7 +699,7 @@ function StudentShellFrame({
                     ref={mobileMenuCloseRef}
                     type="button"
                     onClick={() => setMobileMenuOpen(false)}
-                    className="rounded-md p-1.5 text-white/75 hover:bg-white/10"
+                    className="inline-flex h-10 w-10 items-center justify-center rounded-md text-white/75 hover:bg-white/10"
                     aria-label="Close student menu"
                   >
                     <X className="h-5 w-5" />
@@ -684,6 +710,14 @@ function StudentShellFrame({
                 </p>
                 <nav className="mt-2 space-y-1">
                   {PRIMARY_NAV_ITEMS.map((item) => renderNavLink(item, true))}
+                  <Link
+                    href="/practice-studio"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="group flex min-h-11 items-center gap-3 rounded-md px-3 text-[13.5px] text-white/75 transition-colors hover:bg-white/8 hover:text-white"
+                  >
+                    <Compass className="h-[18px] w-[18px] shrink-0 text-[#D7AC84]" strokeWidth={1.7} />
+                    <span className="truncate">Practice Studio</span>
+                  </Link>
                 </nav>
                 <p className="mt-5 px-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-white/45">
                   Account
@@ -695,7 +729,7 @@ function StudentShellFrame({
               <button
                 type="button"
                 onClick={() => void handleLogout()}
-                className="mt-4 flex h-10 items-center gap-3 border-t border-white/10 pt-3 text-sm text-white/80"
+                className="mt-4 flex min-h-11 items-center gap-3 border-t border-white/10 pt-3 text-sm text-white/80"
               >
                 <LogOut className="h-4 w-4" />
                 <span>Sign out</span>
@@ -704,59 +738,67 @@ function StudentShellFrame({
           </div>
         )}
 
-        {/* Mobile Bottom Quick Bar */}
+        {/* Mobile Bottom App Navigation Bar (Phones only, <768px) */}
         <nav
           aria-label="Mobile quick navigation"
-          className="fixed bottom-0 left-0 right-0 z-40 grid grid-cols-4 border-t border-[var(--jp-border)] bg-[var(--jp-surface)]/95 py-1 text-[11px] backdrop-blur-md lg:hidden"
+          className="jp-mobile-bottom-nav fixed bottom-0 left-0 right-0 z-40 grid grid-cols-5 border-t border-[var(--jp-border)] bg-[var(--jp-surface)]/95 pt-1 text-[11px] backdrop-blur-md md:hidden"
         >
-          <Link
-            href="/student"
-            aria-current={pathname === "/student" || pathname?.startsWith("/student/courses/") ? "page" : undefined}
-            className={`flex min-h-12 flex-col items-center justify-center gap-0.5 py-1 ${
-              pathname === "/student" || pathname?.startsWith("/student/courses/")
-                ? "font-semibold text-[var(--jp-accent)]"
-                : "text-[var(--jp-muted)]"
-            }`}
-          >
-            <BookOpen className="h-4 w-4" />
-            <span>Course</span>
-          </Link>
-          <Link
-            href="/student/kirtan-guide"
-            aria-current={pathname?.startsWith("/student/kirtan-guide") ? "page" : undefined}
-            className={`flex min-h-12 flex-col items-center justify-center gap-0.5 py-1 ${
-              pathname?.startsWith("/student/kirtan-guide")
-                ? "font-semibold text-[var(--jp-accent)]"
-                : "text-[var(--jp-muted)]"
-            }`}
-          >
-            <Music className="h-4 w-4" />
-            <span>Kirtans</span>
-          </Link>
-          <Link
-            href="/student/library"
-            aria-current={pathname?.startsWith("/student/library") ? "page" : undefined}
-            className={`flex min-h-12 flex-col items-center justify-center gap-0.5 py-1 ${
-              pathname?.startsWith("/student/library")
-                ? "font-semibold text-[var(--jp-accent)]"
-                : "text-[var(--jp-muted)]"
-            }`}
-          >
-            <Bookmark className="h-4 w-4" />
-            <span>Library</span>
-          </Link>
-          <Link
-            href="/student/progress"
-            aria-current={pathname === "/student/progress" ? "page" : undefined}
-            className={`flex min-h-12 flex-col items-center justify-center gap-0.5 py-1 ${
-              pathname === "/student/progress"
-                ? "font-semibold text-[var(--jp-accent)]"
-                : "text-[var(--jp-muted)]"
-            }`}
-          >
-            <TrendingUp className="h-4 w-4" />
-            <span>Progress</span>
-          </Link>
+          {[
+            {
+              label: "Home",
+              href: "/student",
+              icon: BookOpen,
+              active: pathname === "/student",
+            },
+            {
+              label: "Learn",
+              href: "/student#course-curriculum",
+              icon: PlayCircle,
+              active: Boolean(pathname?.startsWith("/student/courses/")),
+            },
+            {
+              label: "Kirtans",
+              href: "/student/kirtan-guide",
+              icon: Music,
+              active: Boolean(pathname?.startsWith("/student/kirtan-guide")),
+            },
+            {
+              label: "Library",
+              href: "/student/library",
+              icon: Bookmark,
+              active: Boolean(pathname?.startsWith("/student/library")),
+            },
+            {
+              label: "Profile",
+              href: "/student/profile",
+              icon: User,
+              active: Boolean(
+                pathname?.startsWith("/student/profile") ||
+                  pathname?.startsWith("/student/settings"),
+              ),
+            },
+          ].map((tab) => {
+            const Icon = tab.icon;
+            return (
+              <Link
+                key={tab.label}
+                href={tab.href}
+                aria-current={tab.active ? "page" : undefined}
+                className={`relative flex min-h-12 flex-col items-center justify-center gap-0.5 px-1 py-1.5 transition-colors ${
+                  tab.active ? "font-semibold text-[var(--jp-accent)]" : "text-[var(--jp-muted)]"
+                }`}
+              >
+                {tab.active && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute top-0 h-0.5 w-7 rounded-full bg-[var(--jp-accent)]"
+                  />
+                )}
+                <Icon className="h-[18px] w-[18px]" strokeWidth={tab.active ? 2 : 1.7} />
+                <span className="truncate">{tab.label}</span>
+              </Link>
+            );
+          })}
         </nav>
       </div>
     </StudentShellContext.Provider>

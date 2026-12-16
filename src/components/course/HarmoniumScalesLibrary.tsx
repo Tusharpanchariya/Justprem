@@ -17,6 +17,7 @@ import {
   Sparkles,
   Music2,
   Piano,
+  Volume2,
 } from "lucide-react";
 
 const NOTES = ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B"];
@@ -632,7 +633,10 @@ export function HarmoniumPlayer() {
               </select>
             </div>
             <div className={styles["jp-volume-wrap"]}>
-              <span style={{ fontSize: "12px", color: "#5d6459" }}>🔊 Volume</span>
+              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#5d6459]">
+                <Volume2 className="h-3.5 w-3.5 text-[#31594D]" aria-hidden="true" />
+                Volume
+              </span>
               <input
                 type="range"
                 min="0"
@@ -779,7 +783,8 @@ export function HarmoniumPlayer() {
                     onClick={() => previewNote(midi)}
                     className={styles["jp-swara-card-play-btn"]}
                   >
-                    <span>🔊</span> Hear note
+                    <Volume2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>Hear note</span>
                   </button>
                 </div>
               );
@@ -789,21 +794,21 @@ export function HarmoniumPlayer() {
           {/* Educational Primer Cards for Beginners */}
           <div className={styles["jp-primer-grid"]}>
             <div className={styles["jp-primer-card"]}>
-              <h4><span>🟠</span> What is Sa?</h4>
+              <h4><span className="inline-block h-2.5 w-2.5 shrink-0 rounded-full bg-[#B98559]" aria-hidden="true" /> What is Sa?</h4>
               <p>
                 Sa (Shadja) is the unchanging home note of Indian music. Unlike Western C which is fixed in pitch,
                 Sa can be placed on <strong>any key</strong> (C, C♯, D, D♯, etc.) that best suits your vocal range.
               </p>
             </div>
             <div className={styles["jp-primer-card"]}>
-              <h4><span>🟢</span> Shuddha Swaras</h4>
+              <h4><span className="inline-block h-2.5 w-2.5 shrink-0 rounded-full bg-[#31594D]" aria-hidden="true" /> Shuddha Swaras</h4>
               <p>
                 The 7 natural notes: Sa, Re, Ga, Ma, Pa, Dha, Ni. When a scale has only Shuddha notes (like Bilawal),
                 it expresses joy, clarity, and upliftment.
               </p>
             </div>
             <div className={styles["jp-primer-card"]}>
-              <h4><span>🔴</span> Komal & Tīvra Swaras</h4>
+              <h4><span className="inline-block h-2.5 w-2.5 shrink-0 rounded-full bg-[#A9634C]" aria-hidden="true" /> Komal &amp; Tīvra Swaras</h4>
               <p>
                 <strong>Komal swaras</strong> (Re, Ga, Dha, Ni) are lowered half a step for a softer, deeply meditative feel.
                 <strong>Tīvra Ma</strong> is raised half a step for spiritual elevation.
@@ -842,7 +847,7 @@ export function HarmoniumPlayer() {
                     setScaleType(e.target.value as ScaleName);
                   }}
                   className={styles["jp-select-styled"]}
-                  style={{ width: "auto", minWidth: "160px" }}
+                  style={{ minWidth: "140px" }}
                 >
                   <option value="Major">Major</option>
                   <option value="Minor">Minor</option>
