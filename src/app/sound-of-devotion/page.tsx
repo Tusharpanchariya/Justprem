@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { BhaktiYogaOffers } from "@/components/classes/BhaktiYogaOffers";
 import { ReadMoreText } from "@/components/ReadMoreText";
+import { getHarmoniumImageUrl } from "@/lib/media/harmoniumImages";
 
 
 const foundations = [
@@ -59,7 +60,7 @@ export default function SoundOfDevotionPage() {
           </div>
         </div>
         <figure className="relative aspect-[4/5] overflow-hidden bg-sage shadow-[16px_16px_0_#e8e0d1] md:aspect-[4/4.25]">
-          <Image src="/harmonium-images/mainpage.JPG" alt="Prem and Ananda with their harmoniums" fill priority sizes="(max-width: 768px) 100vw, 48vw" className="object-cover object-center" />
+          <Image src={getHarmoniumImageUrl("mainpage.JPG")} alt="Prem and Ananda with their harmoniums" fill priority sizes="(max-width: 768px) 100vw, 48vw" className="object-cover object-center" />
           <figcaption className="absolute bottom-4 left-4 bg-ivory px-4 py-3 font-serif text-sm italic">A personal practice<br />in sacred sound</figcaption>
         </figure>
       </section>
@@ -152,7 +153,7 @@ export default function SoundOfDevotionPage() {
         </div>
       </section>
 
-      <section className="relative min-h-[620px] bg-forest px-6 py-20 text-ivory md:min-h-[680px] md:py-32"><Image src="/harmonium-images/mainpage.JPG" alt="The Sound of Devotion" fill sizes="100vw" className="object-cover object-center opacity-35" /><div className="absolute inset-0 bg-gradient-to-r from-forest via-forest/70 to-transparent" /><div className="relative mx-auto max-w-7xl"><Eyebrow>The journey begins with one sound</Eyebrow><h2 className="max-w-3xl font-bodoni text-[clamp(2.8rem,6vw,5.5rem)] leading-[.82] tracking-[-.045em]">THE SOUND<br /><em className="font-bodoni italic text-[#efc797]">of devotion</em></h2><p className="mt-9 max-w-md font-serif text-2xl italic leading-relaxed">From breath to voice.<br />From voice to vibration.<br />From vibration to devotion.</p><div className="mt-8 flex flex-wrap gap-4"><Link href="#class-offerings" className="inline-flex min-h-12 items-center justify-center bg-ivory px-6 text-xs uppercase tracking-widest text-forest transition-colors hover:bg-[#efc797]">Begin your journey&nbsp; ↗</Link><Link href="/harmoniums" className="inline-flex min-h-12 items-center justify-center px-4 text-xs uppercase tracking-widest hover:text-[#efc797]">Explore JustPrem.shop&nbsp; ↗</Link></div><p className="mt-8 text-xs uppercase tracking-widest text-ivory/70">€650 · 10 private sessions · ~2 months</p></div></section>
+      <section className="relative min-h-[620px] bg-forest px-6 py-20 text-ivory md:min-h-[680px] md:py-32"><Image src={getHarmoniumImageUrl("mainpage.JPG")} alt="The Sound of Devotion" fill sizes="100vw" className="object-cover object-center opacity-35" /><div className="absolute inset-0 bg-gradient-to-r from-forest via-forest/70 to-transparent" /><div className="relative mx-auto max-w-7xl"><Eyebrow>The journey begins with one sound</Eyebrow><h2 className="max-w-3xl font-bodoni text-[clamp(2.8rem,6vw,5.5rem)] leading-[.82] tracking-[-.045em]">THE SOUND<br /><em className="font-bodoni italic text-[#efc797]">of devotion</em></h2><p className="mt-9 max-w-md font-serif text-2xl italic leading-relaxed">From breath to voice.<br />From voice to vibration.<br />From vibration to devotion.</p><div className="mt-8 flex flex-wrap gap-4"><Link href="#class-offerings" className="inline-flex min-h-12 items-center justify-center bg-ivory px-6 text-xs uppercase tracking-widest text-forest transition-colors hover:bg-[#efc797]">Begin your journey&nbsp; ↗</Link><Link href="/harmoniums" className="inline-flex min-h-12 items-center justify-center px-4 text-xs uppercase tracking-widest hover:text-[#efc797]">Explore JustPrem.shop&nbsp; ↗</Link></div><p className="mt-8 text-xs uppercase tracking-widest text-ivory/70">€650 · 10 private sessions · ~2 months</p></div></section>
     </div>
   );
 }

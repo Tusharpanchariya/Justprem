@@ -2,6 +2,7 @@
 
 import { motion } from "framer-motion";
 import Link from "next/link";
+import { getHarmoniumImageUrl } from "@/lib/media/harmoniumImages";
 
 export function OnDemandSection() {
   return (
@@ -19,7 +20,7 @@ export function OnDemandSection() {
           >
             <div
               className="absolute inset-0 bg-cover bg-center"
-              style={{ backgroundImage: `url('/harmonium-images/preview-section.webp')` }}
+              style={{ backgroundImage: `url('${getHarmoniumImageUrl("preview-section.webp")}')` }}
             />
           </motion.div>
 
@@ -69,7 +70,7 @@ export function OnDemandSection() {
                   </div>
                   <div
                     className="absolute inset-0 bg-cover bg-center transition-transform duration-1000 group-hover:scale-105"
-                    style={{ backgroundImage: `url('/harmonium-images/kirtan/kirtan1.webp')` }}
+                    style={{ backgroundImage: `url('${getHarmoniumImageUrl("kirtan/kirtan1.webp")}')` }}
                   />
                   <div className="absolute inset-0 bg-black/5 opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
                 </div>
@@ -100,7 +101,7 @@ export function OnDemandSection() {
                   </div>
                   <div
                     className="absolute inset-0 bg-cover bg-center transition-transform duration-1000 group-hover:scale-105"
-                    style={{ backgroundImage: `url('/harmonium-images/eclipse/eclipse.webp')` }}
+                    style={{ backgroundImage: `url('${getHarmoniumImageUrl("eclipse/eclipse.webp")}')` }}
                   />
                   <div className="absolute inset-0 bg-black/5 opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
                 </div>
@@ -130,7 +131,7 @@ export function OnDemandSection() {
                   </div>
                   <div
                     className="absolute inset-0 bg-cover bg-center transition-transform duration-1000 group-hover:scale-105"
-                    style={{ backgroundImage: `url('/harmonium-images/saffron/saffron.webp')` }}
+                    style={{ backgroundImage: `url('${getHarmoniumImageUrl("saffron/saffron.webp")}')` }}
                   />
                   <div className="absolute inset-0 bg-black/5 opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
                 </div>

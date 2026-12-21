@@ -178,7 +178,7 @@ export function BunnyLessonPlayer({
           title={title}
           loading="eager"
           referrerPolicy={referrerPolicy}
-          allow="accelerometer; gyroscope; autoplay; encrypted-media; fullscreen; picture-in-picture"
+          allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture"
           allowFullScreen
           onLoad={() => updateCurrentFrameState({ ready: true, loadError: false })}
           onError={() => updateCurrentFrameState({ loadError: true })}

@@ -101,8 +101,14 @@ export function AuraFinishPreview({ src, finish }: { src: string; finish: (typeo
   useEffect(() => {
     let current = true;
     const image = new window.Image();
+    image.crossOrigin = "anonymous";
     image.onload = () => {
-      if (current) setPreviewSrc(recolorBody(image, finish.hex));
+      if (!current) return;
+      try {
+        setPreviewSrc(recolorBody(image, finish.hex));
+      } catch {
+        setPreviewSrc(src);
+      }
     };
     image.onerror = () => {
       if (current) setPreviewSrc(src);

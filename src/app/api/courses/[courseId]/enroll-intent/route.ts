@@ -58,11 +58,11 @@ export async function POST(
     if (enrollment?.status === "active") {
       return NextResponse.json(
         {
-          error: "You are already enrolled in this course.",
+          authorized: false,
+          courseId,
           alreadyEnrolled: true,
           enrollment,
         },
-        { status: 409 },
       );
     }
 

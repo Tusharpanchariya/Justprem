@@ -1,5 +1,5 @@
 -- Run once in Supabase Dashboard -> SQL Editor.
--- Creates a dedicated table for harmonium coupon codes and inserts JUSTPREM200, JUSTPREM150, and JUSTPREM350.
+-- Creates a dedicated table for harmonium coupon codes and seeds promotional codes.
 
 create table if not exists public.coupons (
   id uuid primary key default gen_random_uuid(),
@@ -28,6 +28,7 @@ insert into public.coupons (code, description, discount_type, percent_off, fixed
 values
   ('JUSTPREM200', 'EUR 200 off your order', 'fixed_eur', null, 200.00, true),
   ('JUSTPREM150', 'EUR 150 off your order', 'fixed_eur', null, 150.00, true),
+  ('JADE150', 'EUR 150 off your order', 'fixed_eur', null, 150.00, true),
   ('JUSTPREM350', 'EUR 350 off your order', 'fixed_eur', null, 350.00, true)
 on conflict (code) do update
 set

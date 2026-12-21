@@ -2,15 +2,18 @@
 
 import { motion } from "framer-motion";
 import Link from "next/link";
+import { getHarmoniumImageUrl } from "@/lib/media/harmoniumImages";
+
+const previewImageUrl = getHarmoniumImageUrl("preview-section.webp");
 
 const products = [
-  { slug: "saffron", image: "/harmonium-images/saffron/saffron.webp", name: "Just Prem \"Saffron\" (32 Keys) ON DEMAND", price: "\u20AC850.00", originalPrice: "\u20AC1,200.00" },
-  { slug: "sage", image: "/harmonium-images/sage/sage2.webp", name: "Just Prem \"Sage\" (32 Keys) ON DEMAND", price: "\u20AC850.00", originalPrice: "\u20AC1,200.00" },
-  { slug: "kirtan-mini-deluxe", image: "/harmonium-images/kirtan/kirtan1.webp", name: "Kirtan Mini Deluxe Harmonium (27 keys) ON DEMAND", price: "\u20AC950.00", originalPrice: "\u20AC1,350.00" },
-  // { slug: "eclipse", image: "/harmonium-images/eclipse/eclipse.webp", name: "Just Prem \"Eclipse\" (32 keys) ON DEMAND", price: "\u20AC850.00", originalPrice: "\u20AC1,200.00" },
-  { slug: "aura-mini", image: "/harmonium-images/aura-mini/auramini.webp", name: "Just Prem \"Aura\" Mini (27 keys) ON DEMAND", price: "\u20AC850.00", originalPrice: "\u20AC1,200.00" },
-  // { slug: "essence", image: "/harmonium-images/essence/essence.webp", name: "Just Prem \"Essence\" (27 Keys) ON DEMAND", price: "\u20AC850.00", originalPrice: "\u20AC1,200.00" },
-  // { slug: "ocean-bhakti", image: "/harmonium-images/ocean-bhakti/ocean-bhakti2.jpg", name: "OCEAN BHAKTI (32 Keys) | Prem Sāgara", price: "\u20AC500.00", availabilityLabel: "On Demand" },
+  { slug: "saffron", image: getHarmoniumImageUrl("saffron/saffron.webp"), name: "Just Prem \"Saffron\" (32 Keys) ON DEMAND", price: "\u20AC850.00", originalPrice: "\u20AC1,200.00" },
+  { slug: "sage", image: getHarmoniumImageUrl("sage/sage2.webp"), name: "Just Prem \"Sage\" (32 Keys) ON DEMAND", price: "\u20AC850.00", originalPrice: "\u20AC1,200.00" },
+  { slug: "kirtan-mini-deluxe", image: getHarmoniumImageUrl("kirtan/kirtan1.webp"), name: "Kirtan Mini Deluxe Harmonium (27 keys) ON DEMAND", price: "\u20AC950.00", originalPrice: "\u20AC1,350.00" },
+  // { slug: "eclipse", image: getHarmoniumImageUrl("eclipse/eclipse.webp"), name: "Just Prem \"Eclipse\" (32 keys) ON DEMAND", price: "\u20AC850.00", originalPrice: "\u20AC1,200.00" },
+  { slug: "aura-mini", image: getHarmoniumImageUrl("aura-mini/auramini.webp"), name: "Just Prem \"Aura\" Mini (27 keys) ON DEMAND", price: "\u20AC850.00", originalPrice: "\u20AC1,200.00" },
+  // { slug: "essence", image: getHarmoniumImageUrl("essence/essence.webp"), name: "Just Prem \"Essence\" (27 Keys) ON DEMAND", price: "\u20AC850.00", originalPrice: "\u20AC1,200.00" },
+  // { slug: "ocean-bhakti", image: getHarmoniumImageUrl("ocean-bhakti/ocean-bhakti2.jpg"), name: "OCEAN BHAKTI (32 Keys) | Prem Sāgara", price: "\u20AC500.00", availabilityLabel: "On Demand" },
 ];
 
 export function OnDemandProducts() {
@@ -26,7 +29,7 @@ export function OnDemandProducts() {
 
         <div className="grid grid-cols-2 items-start gap-4 md:gap-6 lg:grid-cols-4">
           <motion.div initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.8 }} className="relative col-span-2 aspect-[4/5] w-full overflow-hidden rounded-sm bg-sandstone/10 shadow-sm lg:aspect-square">
-            <div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: "url('/harmonium-images/preview-section.webp')" }} />
+            <div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url('${previewImageUrl}')` }} />
           </motion.div>
 
           {products.map((product, index) => (

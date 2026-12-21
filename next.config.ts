@@ -1,25 +1,52 @@
 import type { NextConfig } from "next";
 
-const nextConfig: any = {
+const supabaseUrl = (
+  process.env.NEXT_PUBLIC_SUPABASE_URL || "https://wpaqbwnvblvweclqsnld.supabase.co"
+).replace(/\/+$/, "");
+const supabaseHostname = new URL(supabaseUrl).hostname;
+
+const nextConfig: NextConfig = {
   typescript: {
     ignoreBuildErrors: true,
+  },
+  images: {
+    remotePatterns: [
+      {
+        protocol: "https",
+        hostname: supabaseHostname,
+        pathname: "/storage/v1/object/public/**",
+      },
+      {
+        protocol: "https",
+        hostname: "*.supabase.co",
+        pathname: "/storage/v1/object/public/**",
+      },
+    ],
   },
   outputFileTracingExcludes: {
     "*": ["./course/**/*", "./Course meterials/**/*"],
   },
-  async rewrites() {
+  async redirects() {
     return [
       {
         source: "/harmonium-images/royalerose/:path*",
-        destination: "/harmonium-images/radhaprema/:path*",
+        destination: `${supabaseUrl}/storage/v1/object/public/harmonium-images/radhaprema/:path*`,
+        permanent: false,
       },
       {
         source: "/harmonium-images/royal-rose/:path*",
-        destination: "/harmonium-images/radhaprema/:path*",
+        destination: `${supabaseUrl}/storage/v1/object/public/harmonium-images/radhaprema/:path*`,
+        permanent: false,
       },
       {
         source: "/harmonium-images/agni/:path*",
-        destination: "/harmonium-images/premagni/:path*",
+        destination: `${supabaseUrl}/storage/v1/object/public/harmonium-images/premagni/:path*`,
+        permanent: false,
+      },
+      {
+        source: "/harmonium-images/:path*",
+        destination: `${supabaseUrl}/storage/v1/object/public/harmonium-images/:path*`,
+        permanent: false,
       },
     ];
   },

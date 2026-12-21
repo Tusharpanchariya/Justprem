@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Level2Curriculum } from "@/components/course/Level2Curriculum";
 import { CourseInterestRegistration } from "@/components/course/CourseInterestRegistration";
 import { isCourseComingSoon } from "@/lib/courseAvailability";
+import { getHarmoniumImageUrl } from "@/lib/media/harmoniumImages";
 
 const inclusions = [
   "Eight comprehensive recorded learning modules",
@@ -31,7 +32,7 @@ export default function SoundOfDevotionLevel2Page() {
   return (
     <main className="bg-ivory pt-20 text-charcoal selection:bg-[#d9b29c] selection:text-forest">
       <section className="relative overflow-hidden border-b border-charcoal/15 bg-[#f4efe5] px-6 py-20 md:px-12 md:py-32">
-        <Image src="/harmonium-images/mainpage.JPG" alt="Harmonium for devotional music practice" fill priority sizes="100vw" className="object-cover object-center opacity-[.12]" />
+        <Image src={getHarmoniumImageUrl("mainpage.JPG")} alt="Harmonium for devotional music practice" fill priority sizes="100vw" className="object-cover object-center opacity-[.12]" />
         <div className="relative mx-auto max-w-6xl">
           <Link href="/sound-of-devotion#class-offerings" className="text-[10px] uppercase tracking-[.2em] text-charcoal/55 hover:text-[#ad684d]">← Sound of Devotion</Link>
           <p className="mt-10 text-[10px] uppercase tracking-[.22em] text-[#ad684d] font-semibold">Just Prem Academy presents</p>

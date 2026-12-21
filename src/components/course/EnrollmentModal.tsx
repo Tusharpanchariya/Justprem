@@ -5,6 +5,7 @@ import { X, Sparkles, Check, ShieldCheck, ArrowRight } from "lucide-react";
 import { COURSE_META } from "@/data/courseData";
 import { useCart } from "@/lib/context/CartContext";
 import { useRouter } from "next/navigation";
+import { getHarmoniumImageUrl } from "@/lib/media/harmoniumImages";
 
 interface StudentSummary {
   id: string;
@@ -52,6 +53,7 @@ export function EnrollmentModal({ isOpen, onClose, student }: EnrollmentModalPro
       });
       const checkData = (await checkRes.json()) as {
         authorized?: boolean;
+        alreadyEnrolled?: boolean;
         loginUrl?: string;
         error?: string;
       };
@@ -59,6 +61,12 @@ export function EnrollmentModal({ isOpen, onClose, student }: EnrollmentModalPro
       if (checkRes.status === 401 && checkData.loginUrl) {
         onClose();
         router.push(checkData.loginUrl);
+        return;
+      }
+
+      if (checkData.alreadyEnrolled) {
+        onClose();
+        router.push("/student");
         return;
       }
 
@@ -78,7 +86,7 @@ export function EnrollmentModal({ isOpen, onClose, student }: EnrollmentModalPro
       name: `${COURSE_META.title} · ${COURSE_META.subtitle}`,
       slug: "sound-of-devotion-foundation",
       priceEUR: COURSE_META.priceEUR,
-      image: "/harmonium-images/mainpage.JPG",
+      image: getHarmoniumImageUrl("mainpage.JPG"),
     });
 
     setStatus("success");

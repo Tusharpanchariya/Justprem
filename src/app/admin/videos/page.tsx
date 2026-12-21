@@ -149,6 +149,8 @@ export default function AdminCourseVideosPage() {
   const [editTitle, setEditTitle] = useState("");
   const [editDesc, setEditDesc] = useState("");
   const [editOrder, setEditOrder] = useState("1");
+  const [linkVideoId, setLinkVideoId] = useState("");
+  const [linkMessage, setLinkMessage] = useState("");
   const [previewData, setPreviewData] = useState<{
     title: string;
     embedUrl: string | null;
@@ -571,6 +573,31 @@ export default function AdminCourseVideosPage() {
         setStatusSuccess("Video details updated in PostgreSQL and Bunny Stream.");
         await loadVideos();
       }
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleRelink = async () => {
+    if (!editingRow || !linkVideoId.trim()) return;
+    setBusyId(editingRow.id);
+    setLinkMessage("");
+    try {
+      const res = await fetch(`/api/admin/videos/${encodeURIComponent(editingRow.id)}/relink`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...authHeaders() },
+        body: JSON.stringify({ videoId: linkVideoId.trim() }),
+      });
+      const data = await res.json() as { error?: string };
+      if (!res.ok) {
+        setLinkMessage(data.error || "Could not link the video.");
+        return;
+      }
+      setEditingRow(null);
+      setStatusSuccess("Verified Bunny video linked successfully.");
+      await loadVideos();
+    } catch {
+      setLinkMessage("Could not reach the server. Please try again.");
     } finally {
       setBusyId(null);
     }
@@ -1136,6 +1163,8 @@ export default function AdminCourseVideosPage() {
                             disabled={busyId === row.id}
                             onClick={() => {
                               setEditingRow(row);
+                              setLinkVideoId("");
+                              setLinkMessage("");
                               setEditTitle(row.video_title);
                               setEditDesc(row.description || "");
                               setEditOrder(String(row.display_order || 1));
@@ -1245,6 +1274,22 @@ export default function AdminCourseVideosPage() {
                 onChange={(e) => setEditDesc(e.target.value)}
                 className="w-full rounded-lg border border-[#dfd7c9] bg-[#fcfaf5] p-3"
               />
+            </div>
+            <div className="space-y-2 border-t border-[#dfd7c9] pt-3">
+              <label htmlFor="link-bunny-id" className="block font-medium">Link an existing Bunny video</label>
+              <p className="text-[#6c685f]">Enter a ready video GUID from the configured Bunny library. This changes this lesson's video link.</p>
+              <input
+                id="link-bunny-id"
+                value={linkVideoId}
+                onChange={(e) => setLinkVideoId(e.target.value)}
+                placeholder="Bunny video GUID"
+                className="h-9 w-full rounded-lg border border-[#dfd7c9] bg-[#fcfaf5] px-3"
+              />
+              <button type="button" disabled={!linkVideoId.trim() || busyId === editingRow.id} onClick={handleRelink}
+                className="h-9 rounded-lg border border-[#dfd7c9] px-4 disabled:opacity-50">
+                Verify and link video
+              </button>
+              {linkMessage && <p role="alert" className="text-red-700">{linkMessage}</p>}
             </div>
             <div className="flex justify-end gap-2">
               <button

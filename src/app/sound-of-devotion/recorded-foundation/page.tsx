@@ -54,7 +54,7 @@ function RecordedFoundationPage() {
         return;
       }
 
-      if (response.status === 409 && data.alreadyEnrolled) {
+      if (data.alreadyEnrolled) {
         router.push("/student");
         return;
       }

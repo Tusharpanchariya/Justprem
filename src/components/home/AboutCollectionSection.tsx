@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { motion } from "framer-motion";
+import { getHarmoniumImageUrl } from "@/lib/media/harmoniumImages";
 
 export function AboutCollectionSection() {
   return (
@@ -35,7 +36,7 @@ export function AboutCollectionSection() {
           className="relative mx-auto w-full max-w-[420px] aspect-[4/5] overflow-hidden"
         >
           <Image
-            src="/harmonium-images/about-the-collection.webp"
+            src={getHarmoniumImageUrl("about-the-collection.webp")}
             alt="Musicians gathered around Just Prem harmoniums"
             fill
             sizes="(min-width: 1024px) 420px, 100vw"

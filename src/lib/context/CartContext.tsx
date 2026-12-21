@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useState, useEffect, useCallback, ReactNode } from "react";
+import { normalizeHarmoniumImageUrl } from "@/lib/media/harmoniumImages";
 
 export type CartItem = {
   id: string;
@@ -34,7 +35,15 @@ export function CartProvider({ children }: { children: ReactNode }) {
     const savedCart = localStorage.getItem("justprem_cart");
     if (savedCart) {
       try {
-        setItems(JSON.parse(savedCart));
+        const parsed = JSON.parse(savedCart) as CartItem[];
+        setItems(
+          Array.isArray(parsed)
+            ? parsed.map((item) => ({
+                ...item,
+                image: normalizeHarmoniumImageUrl(item.image),
+              }))
+            : [],
+        );
       } catch (e) {
         console.error("Failed to parse cart", e);
       }
