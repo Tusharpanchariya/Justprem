@@ -1,5 +1,6 @@
 "use client";
 
+import { getCardImageUrl } from "@/lib/media/harmoniumImages";
 import { motion } from "framer-motion";
 import Link from "next/link";
 import { getHarmoniumImageUrl } from "@/lib/media/harmoniumImages";
@@ -37,7 +38,7 @@ export function OnDemandProducts() {
               <Link href={`/harmoniums/${product.slug}`} className="flex flex-col">
                 <div className="relative mb-4 aspect-[4/5] overflow-hidden rounded-sm bg-sandstone/20">
                   {/* <div className="absolute right-3 top-3 z-10 bg-charcoal px-2.5 py-1 text-[9px] font-medium uppercase tracking-widest text-ivory">{product.availabilityLabel ?? "Sold Out"}</div> */}
-                  <div className="absolute inset-0 bg-cover bg-center transition-transform duration-1000 group-hover:scale-105" style={{ backgroundImage: `url('${product.image}')` }} />
+                  <div className="absolute inset-0 bg-cover bg-center transition-transform duration-1000 group-hover:scale-105" style={{ backgroundImage: `url(${getCardImageUrl(product.image)})` }} />
                   <div className="absolute inset-0 bg-black/5 opacity-0 transition-opacity duration-500 group-hover:opacity-100" />
                 </div>
                 <h3 className="mb-1 font-serif text-sm leading-snug text-charcoal md:text-base">{product.name}</h3>

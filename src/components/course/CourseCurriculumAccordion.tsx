@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { ChevronDown, Lock, Play } from "lucide-react";
 import { COURSE_META, COURSE_MODULES } from "@/data/courseData";
 
@@ -33,12 +34,12 @@ export function CourseCurriculumAccordion({ freeLessonUrl, isOpening, onSelectLo
               {module.lessons.map((lesson) => (
                 <li key={lesson.id}>
                   {lesson.isPreview ? (
-                    <a href={freeLessonUrl} className={ROW}>
+                    <Link href={freeLessonUrl} className={ROW}>
                       <Play aria-hidden="true" className="h-4 w-4 shrink-0 fill-current text-[#8e5239]" />
                       <span className="flex-1">{lesson.title}</span>
                       <span className="text-sm font-medium text-[#8e5239]">Free</span>
                       <span className="text-sm tabular-nums text-charcoal/70">{lesson.duration}</span>
-                    </a>
+                    </Link>
                   ) : (
                     <button
                       type="button"

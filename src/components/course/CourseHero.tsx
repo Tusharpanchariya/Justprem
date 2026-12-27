@@ -37,13 +37,13 @@ export function CourseHero({ lessonsUrl }: { lessonsUrl: string }) {
           </div>
 
           <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
-            <a
+            <Link
               href={lessonsUrl}
               className="inline-flex min-h-12 items-center justify-center gap-2 bg-forest px-6 py-3 text-sm font-medium text-ivory transition-colors hover:bg-[#405e50] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest"
             >
               Start Learning
               <ArrowRight aria-hidden="true" className="h-4 w-4" />
-            </a>
+            </Link>
             <Link href="/student" prefetch={false} className="inline-flex min-h-12 items-center px-2 text-sm font-medium text-charcoal underline underline-offset-4 hover:text-[#8e5239]">
               Already enrolled? Your lessons
             </Link>

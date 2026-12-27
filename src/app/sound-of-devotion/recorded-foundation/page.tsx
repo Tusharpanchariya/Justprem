@@ -12,7 +12,7 @@ import { CourseInterestRegistration } from "@/components/course/CourseInterestRe
 import { isCourseComingSoon } from "@/lib/courseAvailability";
 
 /** Lesson one, free, beside the whole course. Its locked lessons lead back here with ?enroll=1. */
-const LESSONS_URL = "https://justprem.in/learn/awakening/01-01/";
+const LESSONS_URL = "/sound-of-devotion/recorded-foundation/watch";
 
 function RecordedFoundationPage() {
   const router = useRouter();

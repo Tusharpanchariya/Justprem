@@ -72,7 +72,7 @@ export default function SoundOfDevotionPage() {
           <Eyebrow>01 / The idea</Eyebrow>
           <h2 className="max-w-md font-serif text-[clamp(2.2rem,4vw,3.8rem)] leading-[.85]">More than a<br /><em className="text-[#ad684d]">singing course.</em></h2>
           <div className="mt-10 relative w-48 aspect-[3/4] shadow-md">
-            <Image src="/course_images/Image-24C126EF-EyumiWlBmSz113gStulPlchY4rjGmt.jpeg" alt="Path of Bhakti Yoga - Voice for Devotion" fill className="object-cover" />
+            <Image src="/course_images/Image-24C126EF-EyumiWlBmSz113gStulPlchY4rjGmt.jpeg" alt="Path of Bhakti Yoga - Voice for Devotion" fill sizes="192px" className="object-cover" />
           </div>
         </div>
         <div className="max-w-xl self-center text-base leading-7 text-charcoal/70 md:text-lg">
@@ -118,7 +118,7 @@ export default function SoundOfDevotionPage() {
         <div className="grid lg:grid-cols-2 bg-[#f4efe5]">
           <div className="grid items-start gap-8 p-8 md:grid-cols-[auto_1fr] lg:grid-cols-1 lg:p-10 border-b lg:border-b-0 lg:border-r border-charcoal/15">
             <div className="relative aspect-[4/5] w-32 md:w-40 lg:w-full shrink-0 shadow-md">
-              <Image src="/course_images/shoorsena.jpeg" alt="Shoorsena Das" fill className="object-cover" />
+              <Image src="/course_images/shoorsena.jpeg" alt="Shoorsena Das" fill sizes="(min-width: 1024px) 560px, 160px" className="object-cover" />
             </div>
             <div>
               <p className="text-[10px] uppercase tracking-widest text-charcoal/50">BHAKTI GUIDE · HARMONIUM TEACHER</p>
@@ -136,7 +136,7 @@ export default function SoundOfDevotionPage() {
 
           <div className="grid items-start gap-8 p-8 md:grid-cols-[auto_1fr] lg:grid-cols-1 lg:p-10">
             <div className="relative aspect-[4/5] w-32 md:w-40 lg:w-full shrink-0 shadow-md bg-[#f1ede3]">
-              <Image src="/course_images/anupSingh.jpeg" alt="Anup Singh" fill className="object-cover" />
+              <Image src="/course_images/anupSingh.jpeg" alt="Anup Singh" fill sizes="(min-width: 1024px) 560px, 160px" className="object-cover" />
             </div>
             <div>
               <p className="text-[10px] uppercase tracking-widest text-charcoal/50">VOICE · MANTRA · SACRED SOUND</p>

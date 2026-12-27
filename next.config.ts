@@ -10,6 +10,8 @@ const nextConfig: NextConfig = {
     ignoreBuildErrors: true,
   },
   images: {
+    // Keep resized pictures for a week, so they are not made again every few hours.
+    minimumCacheTTL: 604800,
     remotePatterns: [
       {
         protocol: "https",

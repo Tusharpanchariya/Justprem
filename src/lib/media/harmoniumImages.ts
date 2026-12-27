@@ -1,3 +1,5 @@
+import { getImageProps } from "next/image";
+
 const DEFAULT_SUPABASE_URL = "https://wpaqbwnvblvweclqsnld.supabase.co";
 export const HARMONIUM_IMAGES_BUCKET = "harmonium-images";
 
@@ -35,4 +37,9 @@ export function normalizeHarmoniumImageUrl(src: string): string {
     return getHarmoniumImageUrl(rel);
   }
   return src;
+}
+
+/** A resized copy for cards and other CSS backgrounds, in place of the full-size original. */
+export function getCardImageUrl(src: string) {
+  return getImageProps({ src, alt: "", width: 540, height: 540 }).props.src;
 }
