@@ -1,6 +1,7 @@
 "use client";
 
 import { use, useState } from "react";
+import Image from "next/image";
 import { notFound, useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { mockHarmoniums } from "@/lib/data/mockProducts";
@@ -82,7 +83,7 @@ export default function HarmoniumDetailPage({ params }: { params: Promise<{ slug
                     activeImageIdx === idx ? 'border-charcoal opacity-100' : 'border-transparent opacity-60 hover:opacity-100'
                   }`}
                 >
-                  <img src={img} alt={`${product.name} view ${idx + 1}`} className="w-full h-full object-cover" />
+                  <Image src={img} alt={`${product.name} view ${idx + 1}`} width={96} height={96} className="w-full h-full object-cover" />
                 </button>
               ))}
             </motion.div>
@@ -95,9 +96,13 @@ export default function HarmoniumDetailPage({ params }: { params: Promise<{ slug
             transition={{ duration: 1 }}
             className="group order-1 relative min-w-0 flex-1 overflow-hidden rounded-sm bg-transparent shadow-sm lg:order-none"
           >
-            {isAuraMini ? <AuraFinishPreview src={activeImage} finish={selectedAuraFinish} /> : <img
+            {isAuraMini ? <AuraFinishPreview src={activeImage} finish={selectedAuraFinish} /> : <Image
               src={activeImage}
               alt={product.name}
+              width={1200}
+              height={1200}
+              sizes="(min-width: 1024px) 45vw, 100vw"
+              priority
               className="block h-auto w-full object-contain object-center transition-opacity duration-300 lg:max-h-[calc(100vh-9rem)]"
             />}
             {images.length > 1 && (

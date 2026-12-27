@@ -3,6 +3,7 @@
 import { motion } from "framer-motion";
 import Link from "next/link";
 import { mockHarmoniums } from "@/lib/data/mockProducts";
+import { getCardImageUrl } from "@/lib/media/harmoniumImages";
 
 export function FeaturedHarmonium() {
   const featured = mockHarmoniums.find(h => h.slug === "aura") || mockHarmoniums[0];
@@ -67,7 +68,7 @@ export function FeaturedHarmonium() {
             viewport={{ once: true }}
             transition={{ duration: 1.5, ease: "easeOut" }}
             className="absolute inset-0 z-10 bg-cover bg-center shadow-2xl rounded-sm"
-            style={{ backgroundImage: `url(${featured.image})` }}
+            style={{ backgroundImage: `url(${getCardImageUrl(featured.image)})` }}
           />
           {/* Decorative background element */}
           <div className="absolute top-10 -right-10 bottom-10 left-10 bg-wood/20 border border-wood/30 z-0 transform -rotate-3" />

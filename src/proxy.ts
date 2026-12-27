@@ -33,7 +33,7 @@ export async function proxy(request: NextRequest) {
     },
   });
 
-  // Validate and refresh the SSR session on auth/student/course routes only.
+  // Validate and refresh the SSR session on auth, student and API routes only; the public pages stay static.
   // Harmonium guest shopping cart and checkout remain untouched.
   const {
     data: { user },
@@ -60,7 +60,6 @@ export const config = {
   matcher: [
     "/student/:path*",
     "/auth/:path*",
-    "/sound-of-devotion/:path*",
     "/api/student/:path*",
     "/api/auth/:path*",
     "/api/courses/:path*",

@@ -3,6 +3,7 @@
 import { motion } from "framer-motion";
 import Link from "next/link";
 import { mockHarmoniums } from "@/lib/data/mockProducts";
+import { getCardImageUrl } from "@/lib/media/harmoniumImages";
 
 export function HomeCollection() {
   // Keep the homepage collection aligned with instruments currently available to order.
@@ -59,7 +60,7 @@ export function HomeCollection() {
               <Link href={`/harmoniums/${product.slug}`} className="block relative aspect-square md:aspect-[4/5] bg-sandstone/20 overflow-hidden mb-3 md:mb-6 rounded-sm">
                 <div 
                   className="absolute inset-0 bg-cover bg-center transition-transform duration-1000 group-hover:scale-105"
-                  style={{ backgroundImage: `url(${product.image})` }}
+                  style={{ backgroundImage: `url(${getCardImageUrl(product.image)})` }}
                 />
                 <div className="absolute inset-0 bg-black/5 opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
               </Link>
