@@ -15,6 +15,7 @@ const clock = (seconds: number) =>
 type LessonVideoProps = {
   src: string;
   title: string;
+  poster?: string;
   preload?: "none" | "metadata";
   ref?: Ref<HTMLVideoElement>;
   onPlayingChange?: (playing: boolean) => void;
@@ -29,6 +30,7 @@ type LessonVideoProps = {
 export function LessonVideo({
   src,
   title,
+  poster = POSTER,
   preload = "metadata",
   ref,
   onPlayingChange,
@@ -175,7 +177,7 @@ export function LessonVideo({
         <video
           ref={video}
           src={src}
-          poster={POSTER}
+          poster={poster}
           preload={preload}
           playsInline
           disablePictureInPicture

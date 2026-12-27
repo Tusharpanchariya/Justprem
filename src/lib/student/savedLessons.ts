@@ -177,6 +177,7 @@ export async function saveLesson(lessonId: string) {
     const problem = results.find((result) => result.status === "rejected");
     if (problem) throw problem.reason;
 
+    void fetch(`/lesson-thumbs/${lesson.lessonNumber}.webp`).catch(() => {}); // student-sw.js keeps it for offline
     const saved: SavedLesson = { id, owner: lesson.owner, lessonId, lessonNumber: lesson.lessonNumber, title: lesson.title, bytes: lesson.bytes, parts };
     await run("lessons", "readwrite", (store) => store.put(saved));
     setState(lessonId, { status: "saved" });

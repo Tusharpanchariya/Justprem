@@ -1,10 +1,11 @@
 // Saved lessons: opens the saved page without internet, and decrypts a saved video while it plays.
-const CACHE = "jp-saved-lessons-1";
+const CACHE = "jp-saved-lessons-2";
 const PAGE = "/saved-lessons.html";
+const FILES = [PAGE, "/saved-lessons.js", "/logo-heart.webp", "/saved/page.css", "/saved/photo.webp", "/saved/title.woff2", "/saved/text.woff2"];
 const PART_BYTES = 4 * 1024 * 1024; // same as src/lib/student/savedLessonFormat.ts
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll([PAGE, "/saved-lessons.js", "/logo-heart.webp"])).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(FILES.map((file) => new Request(file, { cache: "reload" })))).then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", (event) => {
   event.waitUntil(
@@ -19,8 +20,14 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== location.origin) return;
   if (url.pathname.startsWith("/saved-video/")) {
     event.respondWith(playSaved(event.request, decodeURIComponent(url.pathname.slice(13))).catch(() => new Response(null, { status: 404 })));
-  } else if ([PAGE, "/saved-lessons.js", "/logo-heart.webp"].includes(url.pathname)) {
-    event.respondWith(fetch(event.request).catch(() => caches.match(url.pathname)));
+  } else if (FILES.includes(url.pathname) || url.pathname.startsWith("/lesson-thumbs/")) {
+    event.respondWith(fetch(event.request).then((response) => {
+      if (response.ok) {
+        const copy = response.clone();
+        event.waitUntil(caches.open(CACHE).then((cache) => cache.put(url.pathname, copy)));
+      }
+      return response;
+    }).catch(() => caches.match(url.pathname)));
   } else if (event.request.mode === "navigate" && (url.pathname.startsWith("/student") || url.pathname === "/auth/login")) {
     event.respondWith(fetch(event.request).catch(() => caches.match(PAGE)));
   }
