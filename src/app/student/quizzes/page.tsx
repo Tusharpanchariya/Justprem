@@ -31,7 +31,7 @@ export default function StudentQuizzesPage() {
   useEffect(() => {
     const controller = new AbortController();
     let active = true;
-    studentApiFetch("/api/student/settings", { signal: controller.signal }, { ttlMs: 45_000 })
+    studentApiFetch("/api/student/settings", { signal: controller.signal })
       .then((res) => (res.ok ? res.json() : null))
       .then((payload) => {
         if (!active || !payload?.profile) return;

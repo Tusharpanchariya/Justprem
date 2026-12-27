@@ -7,7 +7,8 @@ import { COURSE_META, INSTRUCTORS } from "@/data/courseData";
 import { CourseHero } from "@/components/course/CourseHero";
 import { CourseCurriculumAccordion } from "@/components/course/CourseCurriculumAccordion";
 import { CourseFAQ } from "@/components/course/CourseFAQ";
-import { EnrollmentModal } from "@/components/course/EnrollmentModal";
+import { useCart } from "@/lib/context/CartContext";
+import { getHarmoniumImageUrl } from "@/lib/media/harmoniumImages";
 import { CourseInterestRegistration } from "@/components/course/CourseInterestRegistration";
 import { isCourseComingSoon } from "@/lib/courseAvailability";
 
@@ -16,15 +17,9 @@ const LESSONS_URL = "/sound-of-devotion/recorded-foundation/watch";
 
 function RecordedFoundationPage() {
   const router = useRouter();
-  const [isEnrollModalOpen, setIsEnrollModalOpen] = useState(false);
+  const { addItem, setIsCartOpen } = useCart();
   const [checkingEnrollmentAuth, setCheckingEnrollmentAuth] = useState(false);
   const [enrollmentGateNotice, setEnrollmentGateNotice] = useState("");
-  const [studentInfo, setStudentInfo] = useState<{
-    id: string;
-    email: string;
-    fullName: string;
-    phone: string;
-  } | null>(null);
 
   const startEnrollmentFlow = useCallback(async () => {
     if (checkingEnrollmentAuth) return;
@@ -42,7 +37,6 @@ function RecordedFoundationPage() {
         alreadyEnrolled?: boolean;
         loginUrl?: string;
         error?: string;
-        student?: { id: string; email: string; fullName: string; phone: string };
       };
 
       if (response.status === 401 && data.loginUrl) {
@@ -55,19 +49,26 @@ function RecordedFoundationPage() {
         return;
       }
 
-      if (!response.ok || !data.authorized || !data.student) {
+      if (!response.ok || !data.authorized) {
         setEnrollmentGateNotice(data.error || "Unable to verify enrollment eligibility.");
         return;
       }
 
-      setStudentInfo(data.student);
-      setIsEnrollModalOpen(true);
+      addItem({
+        id: COURSE_META.id,
+        name: `${COURSE_META.title} · ${COURSE_META.subtitle}`,
+        slug: "sound-of-devotion-foundation",
+        priceEUR: COURSE_META.priceEUR,
+        image: getHarmoniumImageUrl("mainpage.JPG"),
+      });
+      setIsCartOpen(false);
+      router.push("/checkout");
     } catch {
       setEnrollmentGateNotice("Could not verify your student session. Please try again.");
     } finally {
       setCheckingEnrollmentAuth(false);
     }
-  }, [checkingEnrollmentAuth, router]);
+  }, [addItem, checkingEnrollmentAuth, router, setIsCartOpen]);
 
   // If the visitor just returned from login/signup with ?enroll=1, resume enrollment automatically.
   useEffect(() => {
@@ -125,12 +126,6 @@ function RecordedFoundationPage() {
         <CourseFAQ />
       </div>
 
-      {/* Direct Enrollment Modal */}
-      <EnrollmentModal
-        isOpen={isEnrollModalOpen}
-        onClose={() => setIsEnrollModalOpen(false)}
-        student={studentInfo}
-      />
     </div>
   );
 }

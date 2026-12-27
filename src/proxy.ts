@@ -35,9 +35,8 @@ export async function proxy(request: NextRequest) {
 
   // Validate and refresh the SSR session on auth, student and API routes only; the public pages stay static.
   // Harmonium guest shopping cart and checkout remain untouched.
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // The signature is checked here without a network call; pages and APIs still confirm the user with Supabase.
+  const { data: session } = await supabase.auth.getClaims();
 
   const hostHeader = request.headers.get("x-forwarded-host") || request.headers.get("host");
   const allowLocalBypass =
@@ -46,7 +45,7 @@ export async function proxy(request: NextRequest) {
     isLocalhostHostname(hostHeader) &&
     request.cookies.get(LOCAL_TEST_COOKIE_NAME)?.value !== "strict";
 
-  if (request.nextUrl.pathname.startsWith("/student") && !user && !allowLocalBypass) {
+  if (request.nextUrl.pathname.startsWith("/student") && !session?.claims && !allowLocalBypass) {
     const loginUrl = new URL("/auth/login", request.url);
     const nextPath = `${request.nextUrl.pathname}${request.nextUrl.search}`;
     loginUrl.searchParams.set("next", nextPath);

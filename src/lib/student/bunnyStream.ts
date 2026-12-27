@@ -110,7 +110,7 @@ export function getPlaybackDetails(params: {
       drmMode: "none",
       protection: {
         tokenAuthEnabled: false,
-        drmSupportedNote: "Local preview stream active until Bunny Stream video IDs are attached to this lesson.",
+        drmSupportedNote: "Private lesson video. The link works only for your account and expires.",
       },
     };
   }
@@ -130,4 +130,7 @@ export function getPlaybackDetails(params: {
   };
 }
 
-export const buildProtectedLessonPlayback = getPlaybackDetails;
+/** Course lessons play the private files in Cloudflare; the Bunny Stream copies no longer exist. */
+export function lessonPlayback(lessonId: string) {
+  return getPlaybackDetails({ previewVideoUrl: `/api/student/lessons/${encodeURIComponent(lessonId)}/video` });
+}

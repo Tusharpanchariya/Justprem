@@ -10,20 +10,25 @@ export async function GET() {
       return NextResponse.json({ error: "Authentication required." }, { status: 401 });
     }
 
-    await ensureStudentProfileAndRole(supabase, user);
-
-    const [{ data: profile, error: profileError }, { data: enrollments }] = await Promise.all([
+    const readProfile = () =>
       supabase
         .from("profiles")
         .select("id, full_name, email, avatar_url, phone, country, preferred_language, profile_completed, created_at, updated_at")
         .eq("id", user.id)
-        .single(),
+        .maybeSingle();
+    const [found, { data: enrollments }] = await Promise.all([
+      readProfile(),
       supabase
         .from("course_enrollments")
         .select("id, course_id, status, enrolled_at")
         .eq("user_id", user.id)
         .order("enrolled_at", { ascending: false }),
     ]);
+    let { data: profile, error: profileError } = found;
+    if ((!profile && !profileError) || roles.length === 0) {
+      await ensureStudentProfileAndRole(supabase, user);
+      ({ data: profile, error: profileError } = await readProfile());
+    }
 
     if (profileError || !profile) {
       return NextResponse.json({ error: "Could not load student profile." }, { status: 500 });

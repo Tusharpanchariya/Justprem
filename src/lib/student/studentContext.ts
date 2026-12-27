@@ -54,9 +54,21 @@ export async function resolveStudentAccess(options?: {
   requireEnrollmentCourseId?: string;
   allowUnenrolledAuthenticated?: boolean;
 }): Promise<StudentAccessContext> {
-  const { supabase, user, roles } = await getAuthenticatedStudent();
+  const { supabase, user, roles, related } = await getAuthenticatedStudent((userId, client) => {
+    const db = createSupabaseAdminClient() ?? client;
+    return Promise.all([
+      registerOrValidateDeviceForUser({ userId, request: options?.request, createIfMissing: true }),
+      db
+        .from("profiles")
+        .select("id, full_name, email, avatar_url, phone, country, preferred_language, profile_completed")
+        .eq("id", userId)
+        .maybeSingle(),
+      db.from("course_enrollments").select("course_id, status").eq("user_id", userId).eq("status", "active"),
+      isLocalhostBypassActive(options?.request),
+    ]);
+  });
 
-  if (!user) {
+  if (!user || !related) {
     const localBypass = await isLocalhostBypassActive(options?.request);
     if (localBypass) {
       return {
@@ -91,28 +103,7 @@ export async function resolveStudentAccess(options?: {
     return { authorized: false, reason: "unauthenticated" };
   }
 
-  const admin = createSupabaseAdminClient();
-  const db = admin ?? supabase;
-
-  // Run device check, profile read, enrollment check, and localhost flag concurrently
-  const [deviceCheck, { data: profileRow }, { data: enrollmentRows }, localBypass] = await Promise.all([
-    registerOrValidateDeviceForUser({
-      userId: user.id,
-      request: options?.request,
-      createIfMissing: true,
-    }),
-    db
-      .from("profiles")
-      .select("id, full_name, email, avatar_url, phone, country, preferred_language, profile_completed")
-      .eq("id", user.id)
-      .maybeSingle(),
-    db
-      .from("course_enrollments")
-      .select("course_id, status")
-      .eq("user_id", user.id)
-      .eq("status", "active"),
-    isLocalhostBypassActive(options?.request),
-  ]);
+  const [deviceCheck, { data: profileRow }, { data: enrollmentRows }, localBypass] = related;
 
   if (!deviceCheck.allowed) {
     const devices = await listStudentDeviceSessions(user.id, deviceCheck.identifier);

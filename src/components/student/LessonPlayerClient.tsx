@@ -11,8 +11,6 @@ import {
   Eye,
   FileText,
   Loader2,
-  Maximize2,
-  Minimize2,
   Music,
   PanelRightClose,
   PanelRightOpen,
@@ -22,8 +20,9 @@ import {
 } from "lucide-react";
 import { StudentShell, type NotificationItem, type ThemePreference } from "@/components/student/StudentShell";
 import { PdfPreviewModal, formatPdfBytes, type PdfPreviewTarget } from "@/components/student/PdfPreviewModal";
+import { SaveLessonButton } from "@/components/student/SaveLessonButton";
+import { LessonVideo } from "@/components/course/LessonVideo";
 import { BunnyLessonPlayer } from "@/components/student/BunnyLessonPlayer";
-import { OfflineDownloadControl } from "@/components/student/OfflineDownloadControl";
 import {
   PortalBadge,
   PortalBanner,
@@ -70,7 +69,6 @@ type BelowTab = "overview" | "curriculum" | "resources" | "quiz";
 
 export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerData }) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
-  const stageRef = useRef<HTMLElement | null>(null);
 
   const [outline, setOutline] = useState<OutlineModuleItem[]>(initialData.outline);
   const [expandedModules, setExpandedModules] = useState<Record<string, boolean>>(() => ({
@@ -78,7 +76,6 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
   }));
   const [outlineOpen, setOutlineOpen] = useState(true);
   const [activeTab, setActiveTab] = useState<BelowTab>("overview");
-  const [isTheaterFullscreen, setIsTheaterFullscreen] = useState(false);
 
   const [concurrentBlockedMsg, setConcurrentBlockedMsg] = useState<string | null>(null);
   const [downloadMessage, setDownloadMessage] = useState("");
@@ -156,28 +153,6 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
     ? selectedVideoSelection.videoId ?? current.lessonVideos?.[0]?.id ?? null
     : current.lessonVideos?.[0]?.id ?? null;
 
-  // Warm DNS/TLS connections to Bunny Stream embed & CDN once when entering lesson workspace
-  useEffect(() => {
-    const hosts = [
-      "https://iframe.mediadelivery.net",
-      "https://assets.mediadelivery.net",
-    ];
-    const added: HTMLLinkElement[] = [];
-    for (const href of hosts) {
-      if (!document.querySelector(`link[rel="preconnect"][href="${href}"]`)) {
-        const link = document.createElement("link");
-        link.rel = "preconnect";
-        link.href = href;
-        link.crossOrigin = "anonymous";
-        document.head.appendChild(link);
-        added.push(link);
-      }
-    }
-    return () => {
-      added.forEach((l) => l.remove());
-    };
-  }, []);
-
   // Auto-expand active module whenever lesson switches
   useEffect(() => {
     if (current.module?.id) {
@@ -200,27 +175,6 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
     }
     return current.progress.status;
   }, [outline, current.lesson.id, current.progress.status]);
-
-  useEffect(() => {
-    const onFsChange = () => {
-      setIsTheaterFullscreen(document.fullscreenElement === stageRef.current);
-    };
-    document.addEventListener("fullscreenchange", onFsChange);
-    return () => document.removeEventListener("fullscreenchange", onFsChange);
-  }, []);
-
-  const toggleTheaterFullscreen = async () => {
-    if (!stageRef.current) return;
-    try {
-      if (document.fullscreenElement) {
-        await document.exitFullscreen();
-      } else {
-        await stageRef.current.requestFullscreen();
-      }
-    } catch {
-      // ignore if restricted
-    }
-  };
 
   const requestAuthorizedPlayback = useCallback(
     async (
@@ -440,22 +394,6 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
               </nav>
 
               <div className="flex flex-wrap items-center gap-2">
-                {(current.playback.embedUrl || current.playback.directVideoUrl) && (
-                  <PortalButton
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => void toggleTheaterFullscreen()}
-                    title="Theater fullscreen"
-                    className="hidden sm:inline-flex"
-                  >
-                    {isTheaterFullscreen ? (
-                      <Minimize2 className="h-3.5 w-3.5" />
-                    ) : (
-                      <Maximize2 className="h-3.5 w-3.5" />
-                    )}
-                    <span>Theater Fullscreen</span>
-                  </PortalButton>
-                )}
                 <PortalButton
                   variant="secondary"
                   size="sm"
@@ -467,7 +405,7 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
                   ) : (
                     <PanelRightOpen className="h-3.5 w-3.5" />
                   )}
-                  <span>{outlineOpen ? "Hide Curriculum" : "Show Curriculum"}</span>
+                  <span>{outlineOpen ? "Hide lessons" : "Show lessons"}</span>
                 </PortalButton>
               </div>
             </div>
@@ -491,7 +429,6 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
 
             {/* Persistent Protected Video Stage */}
             <section
-              ref={stageRef}
               onContextMenu={(e) => e.preventDefault()}
               aria-label="Lesson video player"
               className="relative -mx-4 overflow-hidden border-y border-[var(--jp-border)] bg-[var(--jp-deep)] shadow-[var(--jp-shadow-soft)] select-none sm:mx-0 sm:rounded-xl sm:border"
@@ -530,19 +467,17 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
                   onRetryStream={() => void requestAuthorizedPlayback(selectedVideoId)}
                 />
               ) : current.playback.directVideoUrl ? (
-                <div className="relative aspect-video w-full">
+                <div className="relative w-full">
                   {switchingToId && (
                     <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-black/60 text-white">
                       <Loader2 className="h-6 w-6 animate-spin text-[#E4C29F]" />
                     </div>
                   )}
-                  <video
+                  <LessonVideo
+                    key={current.lesson.id}
                     ref={videoRef}
                     src={current.playback.directVideoUrl}
-                    controls
-                    preload="metadata"
-                    controlsList="nodownload"
-                    disablePictureInPicture
+                    title={current.lesson.title}
                     onLoadedMetadata={() => {
                       if (videoRef.current && current.progress.last_position_seconds > 2) {
                         videoRef.current.currentTime = current.progress.last_position_seconds;
@@ -562,7 +497,6 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
                     onEnded={() =>
                       void saveProgress(current.lesson.id, { status: "completed", force: true })
                     }
-                    className="h-full w-full bg-black"
                   />
                 </div>
               ) : (
@@ -575,7 +509,7 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
                   ) : (
                     <>
                       <Video className="h-10 w-10 text-[#E4C29F]" />
-                      <p className="mt-3 font-serif text-xl">Bunny Stream Video Slot Ready</p>
+                      <p className="mt-3 font-serif text-xl">This video is not available yet</p>
                       <p className="mt-2 max-w-md text-xs leading-relaxed text-white/70">
                         {current.playback.protection.drmSupportedNote}
                       </p>
@@ -584,24 +518,7 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
                 </div>
               )}
 
-              {isTheaterFullscreen && (
-                <button
-                  type="button"
-                  onClick={() => void toggleTheaterFullscreen()}
-                  className="absolute right-3 top-3 z-30 inline-flex items-center gap-1 rounded-md bg-black/70 px-3 py-1.5 text-xs text-white/95 hover:bg-black"
-                >
-                  <Minimize2 className="h-3.5 w-3.5" /> Exit Fullscreen
-                </button>
-              )}
             </section>
-
-            <OfflineDownloadControl
-              courseId={initialData.course.id}
-              lessonId={current.lesson.id}
-              lessonNumber={displayLessonNumber}
-              videoRecordId={selectedVideoId}
-              title={displayLessonTitle}
-            />
 
             {/* Multi-part video selector when a lesson has multiple ready video assets */}
             {current.lessonVideos && current.lessonVideos.length > 1 && (
@@ -662,7 +579,7 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
                       activeLessonStatus === "completed" ? "text-[var(--jp-accent)]" : ""
                     }`}
                   />
-                  {activeLessonStatus === "completed" ? "Completed" : "Mark Complete"}
+                  {activeLessonStatus === "completed" ? "Completed" : "Mark complete"}
                 </PortalButton>
 
                 <div className="grid grid-cols-2 gap-2.5 sm:contents">
@@ -701,6 +618,8 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
               </div>
             </header>
 
+            <SaveLessonButton lessonId={current.lesson.id} title={current.lesson.title} />
+
             {/* Tabbed Learning Workspace (Overview / Curriculum on <xl / Resources / Quiz) */}
             <div>
               <PortalTabs
@@ -711,7 +630,7 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
                   { id: "overview", label: "Overview" },
                   {
                     id: "curriculum",
-                    label: "Curriculum",
+                    label: "Lessons",
                     badge: `${completedOutlineLessons}/${totalOutlineLessons}`,
                   },
                   { id: "resources", label: "Downloads", badge: totalPdfs },
@@ -773,10 +692,6 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
                         <PortalLinkButton href="/practice-studio" variant="quiet" size="sm" className="w-full">
                           Open Practice Studio
                         </PortalLinkButton>
-                        <p className="flex items-start gap-2 text-xs text-[var(--jp-muted)]">
-                          <Shield className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--jp-accent)]" />
-                          <span>{current.playback.protection.drmSupportedNote}</span>
-                        </p>
                       </div>
                     </PortalSurface>
                   </div>

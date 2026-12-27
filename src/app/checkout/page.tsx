@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 import { PayPalButton } from "@/components/commerce/PayPalButton";
 import { getDialCode, LocationFields, PhoneCountryField } from "@/components/commerce/LocationFields";
 import Link from "next/link";
+import { COURSE_META } from "@/data/courseData";
 import { getDeliveryFee } from "@/lib/pricing";
 import { PurchaseTermsAgreement } from "@/components/commerce/PurchaseTermsAgreement";
 import { HARMONIUM_POLICY_VERSION } from "@/lib/harmoniumPurchasePolicies";
@@ -31,10 +32,13 @@ declare global {
 }
 
 export default function CheckoutPage() {
-  const { items, cartTotal, clearCart } = useCart();
+  const { items, cartTotal, clearCart, removeItem } = useCart();
   const [isProcessing, setIsProcessing] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState<"razorpay" | "wise" | "paypal">("razorpay");
   const router = useRouter();
+  const hasCourse = items.some((item) => item.id === COURSE_META.id);
+  const courseOnly = hasCourse && items.every((item) => item.id === COURSE_META.id);
+  const courseFlag = hasCourse ? "&course=1" : "";
 
   // Form States
   const [email, setEmail] = useState("");
@@ -69,6 +73,24 @@ export default function CheckoutPage() {
     }
     previousFingerprint.current = checkoutFingerprint;
   }, [checkoutFingerprint]);
+  // A course belongs to a student account: sign in first, then use that account's details.
+  useEffect(() => {
+    if (!hasCourse) return;
+    let active = true;
+    void (async () => {
+      try {
+        const response = await fetch(`/api/courses/${COURSE_META.id}/enroll-intent`, { method: "POST", cache: "no-store" });
+        const data = (await response.json()) as { alreadyEnrolled?: boolean; loginUrl?: string; error?: string; student?: { email: string; fullName: string } };
+        if (!active) return;
+        if (data.loginUrl) { router.replace(data.loginUrl); return; }
+        if (data.alreadyEnrolled) { removeItem(COURSE_META.id); if (courseOnly) router.replace("/student"); return; }
+        if (!data.student) { setCheckoutError(data.error || "Could not check your student account. Please reload the page."); return; }
+        setEmail(data.student.email);
+        setName((current) => current || data.student!.fullName);
+      } catch { if (active) setCheckoutError("Could not check your student account. Please reload the page."); }
+    })();
+    return () => { active = false; };
+  }, [hasCourse, courseOnly, removeItem, router]);
   const deliveryFee = getDeliveryFee(items);
   const discountedTotal = Math.max(0, cartTotal + deliveryFee - (appliedCoupon?.discount || 0));
   const applyCoupon = async () => {
@@ -113,7 +135,7 @@ export default function CheckoutPage() {
         if (!reservation.ok) { setCheckoutError(reservationData.error || "Unable to reserve your order."); return; }
         const emailFlag = reservationData.emailSent ? "1" : "0";
         clearCart();
-        router.push(`/checkout/success?payment_id=${encodeURIComponent(result.consentId)}&consent_id=${encodeURIComponent(result.consentId)}&method=wise&email_sent=${emailFlag}`);
+        router.push(`/checkout/success?payment_id=${encodeURIComponent(result.consentId)}&consent_id=${encodeURIComponent(result.consentId)}&method=wise&email_sent=${emailFlag}${courseFlag}`);
       } catch (error) { setCheckoutError(error instanceof Error ? error.message : "Unable to continue."); }
       finally { setIsProcessing(false); }
       return;
@@ -150,7 +172,7 @@ export default function CheckoutPage() {
         amount: orderData.amount,
         currency: orderData.currency,
         name: "JustPrem",
-        description: "Instrument Purchase",
+        description: courseOnly ? COURSE_META.title : "Instrument Purchase",
         order_id: orderData.id,
         handler: async function (response: RazorpayPaymentResponse) {
           try {
@@ -178,7 +200,7 @@ export default function CheckoutPage() {
               console.error("Razorpay confirmation email could not be sent:", emailError);
             }
             clearCart();
-            router.push(`/checkout/success?payment_id=${encodeURIComponent(response.razorpay_payment_id)}&consent_id=${encodeURIComponent(acceptance.consentId!)}&method=razorpay&email_sent=${razorpayEmailSent ? "1" : "0"}`);
+            router.push(`/checkout/success?payment_id=${encodeURIComponent(response.razorpay_payment_id)}&consent_id=${encodeURIComponent(acceptance.consentId!)}&method=razorpay&email_sent=${razorpayEmailSent ? "1" : "0"}${courseFlag}`);
             return;
           } catch (error) {
             console.error("Razorpay payment confirmation failed:", error);
@@ -225,7 +247,7 @@ export default function CheckoutPage() {
       console.error("Failed to send the PayPal order email:", error);
     } finally {
       clearCart();
-      router.push(`/checkout/success?payment_id=${encodeURIComponent(paymentId)}&consent_id=${encodeURIComponent(consentId)}&method=paypal&email_sent=${emailFlag}`);
+      router.push(`/checkout/success?payment_id=${encodeURIComponent(paymentId)}&consent_id=${encodeURIComponent(consentId)}&method=paypal&email_sent=${emailFlag}${courseFlag}`);
       setIsProcessing(false);
     }
   };
@@ -262,7 +284,7 @@ export default function CheckoutPage() {
                   Contact Information
                 </h2>
                 <div className="space-y-4 w-full">
-                  <input required type="email" placeholder="Email Address" value={email} onChange={(e) => setEmail(e.target.value)} className="w-full bg-transparent border-b border-charcoal/20 py-3 text-base md:text-sm focus:outline-none focus:border-saffron transition-colors" />
+                  <input required readOnly={hasCourse} type="email" aria-label="Email Address" placeholder="Email Address" value={email} onChange={(e) => setEmail(e.target.value)} className="w-full bg-transparent border-b border-charcoal/20 py-3 text-base md:text-sm focus:outline-none focus:border-saffron transition-colors" />
                   <PhoneCountryField phone={phone} setPhone={setPhone} countryCode={phoneCountryCode} setCountryCode={setPhoneCountryCode} />
                   <div className="pt-2">
                     <label htmlFor="referral-code" className="block text-xs uppercase tracking-widest text-charcoal/50 mb-1">
@@ -288,7 +310,7 @@ export default function CheckoutPage() {
               <section className="w-full">
                 <h2 className="text-xs tracking-widest uppercase text-charcoal/50 mb-6 flex items-center gap-4">
                   <span className="w-6 h-6 rounded-full bg-charcoal/10 text-charcoal flex items-center justify-center">2</span>
-                  Shipping Address
+                  {courseOnly ? "Your Details" : "Shipping Address"}
                 </h2>
                 <div className="space-y-4 w-full">
                   <input required type="text" placeholder="Full Name" value={name} onChange={(e) => setName(e.target.value)} className="w-full bg-transparent border-b border-charcoal/20 py-3 text-base md:text-sm focus:outline-none focus:border-saffron transition-colors" />
@@ -305,6 +327,7 @@ export default function CheckoutPage() {
                     setCountryCode={setCountryCode}
                     postalCode={postalCode}
                     setPostalCode={setPostalCode}
+                    countryOnly={courseOnly}
                   />
                 </div>
               </section>
@@ -467,10 +490,10 @@ export default function CheckoutPage() {
                   <span>-EUR {appliedCoupon.discount.toLocaleString()}</span>
                 </div>
               )}
-              <div className="flex justify-between text-sm text-charcoal/60">
+              {!courseOnly && <div className="flex justify-between text-sm text-charcoal/60">
                 <span>Shipping</span>
                 <span>{deliveryFee ? `€${deliveryFee.toLocaleString()}` : "Calculated next step"}</span>
-              </div>
+              </div>}
             </div>
             
             <div className="border-t border-charcoal/10 pt-6 flex justify-between items-end">

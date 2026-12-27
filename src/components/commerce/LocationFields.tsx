@@ -22,6 +22,7 @@ type LocationFieldsProps = {
   setCountryCode: (value: string) => void;
   postalCode: string;
   setPostalCode: (value: string) => void;
+  countryOnly?: boolean;
 };
 
 const fieldClassName = "w-full appearance-none bg-transparent border-b border-charcoal/20 py-3 text-base md:text-sm focus:outline-none focus:border-saffron transition-colors";
@@ -212,7 +213,7 @@ export function LocationFields(props: LocationFieldsProps) {
         {countries.map((item) => <option key={item.code} value={item.name}>{item.name}</option>)}
       </select>
 
-      <div className="relative">
+      {!props.countryOnly && <><div className="relative">
         <input required type="text" autoComplete="street-address" placeholder="Start typing your address" value={props.address} onChange={(event) => searchAddress(event.target.value)} className={fieldClassName} />
         {(suggestions.length > 0 || isSearching) && (
           <div className="absolute z-20 mt-1 w-full border border-charcoal/15 bg-ivory shadow-lg">
@@ -244,7 +245,7 @@ export function LocationFields(props: LocationFieldsProps) {
           <input required type="text" autoComplete="address-level2" placeholder={isLoadingCities ? "Loading cities…" : "City"} value={props.city} onChange={(event) => props.setCity(event.target.value)} disabled={isLoadingCities || (!props.region && regions.length > 0)} className={fieldClassName} />
         )}
       </div>
-      <input required type="text" autoComplete="postal-code" placeholder="Postal Code" value={props.postalCode} onChange={(event) => props.setPostalCode(event.target.value)} className={fieldClassName} />
+      <input required type="text" autoComplete="postal-code" placeholder="Postal Code" value={props.postalCode} onChange={(event) => props.setPostalCode(event.target.value)} className={fieldClassName} /></>}
     </>
   );
 }

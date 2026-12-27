@@ -148,6 +148,11 @@ function CheckoutSuccessContent() {
           )}
 
           <div className="flex flex-wrap items-center justify-center gap-4">
+            {searchParams.get("course") === "1" && paymentMethod !== "wise" && (
+              <a href="/student" className="px-8 py-4 bg-[#8e5239] text-ivory uppercase tracking-widest text-xs hover:bg-forest transition-colors">
+                Open your course
+              </a>
+            )}
             {invoiceDownloadUrl && (
               <a
                 href={invoiceDownloadUrl}

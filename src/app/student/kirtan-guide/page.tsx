@@ -79,7 +79,7 @@ function KirtanGuideContent() {
     setLoading(true);
     setError("");
     try {
-      const res = await studentApiFetch("/api/student/studio", { signal }, { ttlMs: 20_000 });
+      const res = await studentApiFetch("/api/student/studio", { signal });
       if (res.status === 401) {
         router.push("/auth/login?next=/student/kirtan-guide");
         return;

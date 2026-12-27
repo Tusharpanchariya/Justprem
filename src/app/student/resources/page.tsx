@@ -63,7 +63,7 @@ export default function StudentResourcesPage() {
 
   const load = useCallback(async (signal?: AbortSignal) => {
     try {
-      const res = await studentApiFetch("/api/student/dashboard", { signal }, { ttlMs: 8_000 });
+      const res = await studentApiFetch("/api/student/dashboard", { signal });
       if (res.status === 401) {
         router.push("/auth/login?next=/student/resources");
         return;

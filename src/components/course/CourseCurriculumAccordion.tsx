@@ -6,13 +6,15 @@ interface CourseCurriculumAccordionProps {
   freeLessonUrl: string;
   isOpening: boolean;
   onSelectLockedLesson: () => void;
+  /** On the lesson page itself: lesson one is open, or playing. */
+  current?: "open" | "playing";
 }
 
 const ROW =
   "flex min-h-12 w-full items-center gap-3 py-2 text-left text-base text-charcoal transition-colors hover:text-[#8e5239]";
 
 /** Five modules, one open at a time. Lesson one plays free; a locked lesson leads to enrolment. */
-export function CourseCurriculumAccordion({ freeLessonUrl, isOpening, onSelectLockedLesson }: CourseCurriculumAccordionProps) {
+export function CourseCurriculumAccordion({ freeLessonUrl, isOpening, onSelectLockedLesson, current }: CourseCurriculumAccordionProps) {
   return (
     <section id="curriculum" className="scroll-mt-24">
       <h2 className="font-serif text-3xl text-charcoal sm:text-4xl">Lessons</h2>
@@ -34,8 +36,16 @@ export function CourseCurriculumAccordion({ freeLessonUrl, isOpening, onSelectLo
               {module.lessons.map((lesson) => (
                 <li key={lesson.id}>
                   {lesson.isPreview ? (
-                    <Link href={freeLessonUrl} className={ROW}>
-                      <Play aria-hidden="true" className="h-4 w-4 shrink-0 fill-current text-[#8e5239]" />
+                    <Link
+                      href={freeLessonUrl}
+                      aria-current={current ? "page" : undefined}
+                      className={`${ROW} ${current ? "-mx-3 !w-auto bg-gradient-to-r from-[#d6864d]/30 to-[#dbe5df]/70 px-3" : ""}`}
+                    >
+                      {current === "playing" ? (
+                        <span aria-hidden="true" className="jp-playing w-4 shrink-0 text-[#8e5239]"><i /><i /><i /></span>
+                      ) : (
+                        <Play aria-hidden="true" className="h-4 w-4 shrink-0 fill-current text-[#8e5239]" />
+                      )}
                       <span className="flex-1">{lesson.title}</span>
                       <span className="text-sm font-medium text-[#8e5239]">Free</span>
                       <span className="text-sm tabular-nums text-charcoal/70">{lesson.duration}</span>

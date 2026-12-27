@@ -1,9 +1,10 @@
 "use client";
 
+import { LogoHeart } from "@/components/layout/Logo";
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu, X, ShoppingBag } from "lucide-react";
+import { Menu, X, ShoppingBag, User } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useCart } from "@/lib/context/CartContext";
 
@@ -42,8 +43,9 @@ export function Header() {
         {/* Logo */}
         <Link
           href="/"
-          className="relative z-50 font-serif text-xl tracking-widest sm:text-2xl"
+          className="relative z-50 inline-flex items-center gap-2.5 font-serif text-xl tracking-widest sm:text-2xl"
         >
+          <LogoHeart className="h-8 sm:h-9" />
           JustPrem
         </Link>
 
@@ -65,6 +67,9 @@ export function Header() {
           <button className="text-sm tracking-wider uppercase hover:opacity-70 transition-opacity">
             EN
           </button>
+          <Link href="/student" prefetch={false} aria-label="Student sign in and my course" className="inline-flex min-h-11 items-center hover:opacity-70 transition-opacity">
+            <User className="w-5 h-5" strokeWidth={1.5} />
+          </Link>
           <button 
             onClick={() => setIsCartOpen(true)}
             className="hover:opacity-70 transition-opacity relative"
@@ -80,6 +85,9 @@ export function Header() {
 
         {/* Mobile Toggle */}
         <div className="flex md:hidden items-center space-x-4 relative z-50">
+          <Link href="/student" prefetch={false} aria-label="Student sign in and my course" className="inline-flex min-h-11 items-center hover:opacity-70 transition-opacity">
+            <User className="w-5 h-5" strokeWidth={1.5} />
+          </Link>
           <button 
             onClick={() => setIsCartOpen(true)}
             className="hover:opacity-70 transition-opacity relative"

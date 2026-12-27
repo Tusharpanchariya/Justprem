@@ -2,14 +2,14 @@
 
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { HardDriveDownload, Upload } from "lucide-react";
+import { Upload } from "lucide-react";
 import { StudentShell } from "@/components/student/StudentShell";
+import { lockSavedLessons } from "@/lib/student/savedLessons";
 import { studentApiFetch } from "@/lib/student/clientDataCache";
 import {
   PortalBanner,
   PortalButton,
   PortalLoadingSkeleton,
-  PortalLinkButton,
   PortalPageHeading,
   PortalSurface,
 } from "@/components/student/PortalUI";
@@ -55,9 +55,9 @@ export default function StudentProfilePage() {
 
   const loadProfile = useCallback(async (signal?: AbortSignal) => {
     try {
-      const response = await studentApiFetch("/api/student/profile", { signal }, { ttlMs: 45_000 });
+      const response = await studentApiFetch("/api/student/profile", { signal });
       if (response.status === 401) {
-        const previewRes = await studentApiFetch("/api/student/settings", { signal }, { ttlMs: 45_000 });
+        const previewRes = await studentApiFetch("/api/student/settings", { signal });
         if (previewRes.ok) {
           const previewJson = await previewRes.json();
           if (previewJson.mode === "local_preview" && previewJson.profile) {
@@ -208,7 +208,7 @@ export default function StudentProfilePage() {
   };
 
   const handleSignOut = async () => {
-    window.localStorage.removeItem("jp-offline-owner-scope");
+    lockSavedLessons();
     await studentApiFetch("/api/auth/logout", { method: "POST" });
     router.push("/auth/login");
     router.refresh();
@@ -240,19 +240,6 @@ export default function StudentProfilePage() {
             </PortalButton>
           }
         />
-
-        <PortalSurface className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
-          <div className="flex items-start gap-3">
-            <HardDriveDownload className="mt-1 h-5 w-5 shrink-0 text-[var(--jp-accent)]" />
-            <div>
-              <h2 className="font-semibold text-[var(--jp-ink)]">Offline course downloads</h2>
-              <p className="mt-1 text-sm text-[var(--jp-muted)]">Manage classes encrypted and saved in this browser on this device.</p>
-            </div>
-          </div>
-          <PortalLinkButton href="/student/offline-downloads" variant="secondary" size="sm">
-            View saved classes
-          </PortalLinkButton>
-        </PortalSurface>
 
         {error && <PortalBanner tone="danger">{error}</PortalBanner>}
         {status && <PortalBanner tone="success">{status}</PortalBanner>}

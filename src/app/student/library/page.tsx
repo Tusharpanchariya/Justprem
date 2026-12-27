@@ -108,7 +108,7 @@ export default function StudentLibraryPage() {
 
   const refresh = useCallback(async (signal?: AbortSignal) => {
     try {
-      const response = await studentApiFetch("/api/student/library", { signal }, { ttlMs: 12_000 });
+      const response = await studentApiFetch("/api/student/library", { signal });
       if (response.status === 401) {
         router.push("/auth/login?next=/student/library");
         return;

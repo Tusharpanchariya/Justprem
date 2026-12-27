@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Mail, Shield, BookOpen, Music } from "lucide-react";
 import { StudentShell, type ThemePreference } from "@/components/student/StudentShell";
 import { studentApiFetch } from "@/lib/student/clientDataCache";
+import { SupportForm } from "@/components/student/SupportForm";
 import { PortalPageHeading, PortalSurface } from "@/components/student/PortalUI";
 
 export default function StudentHelpPage() {
@@ -23,7 +24,7 @@ export default function StudentHelpPage() {
   useEffect(() => {
     const controller = new AbortController();
     let active = true;
-    studentApiFetch("/api/student/settings", { signal: controller.signal }, { ttlMs: 45_000 })
+    studentApiFetch("/api/student/settings", { signal: controller.signal })
       .then((res) => (res.ok ? res.json() : null))
       .then((payload) => {
         if (!active || !payload?.profile) return;
@@ -99,16 +100,16 @@ export default function StudentHelpPage() {
           <div className="flex flex-col justify-between gap-4 p-6 sm:p-8">
             <div>
               <Mail className="h-5 w-5 text-[var(--jp-copper-ink)]" />
-              <h2 className="mt-3 font-serif text-2xl text-[var(--jp-ink)]">Direct Support</h2>
-              <p className="mt-2 text-sm leading-relaxed text-[var(--jp-muted)]">
-                For questions about your course access, harmonium practice, or billing, write directly to our team anytime.
-              </p>
+              <h2 className="mt-3 font-serif text-2xl text-[var(--jp-ink)]">Ask our team</h2>
+              <div className="mt-3">
+                <SupportForm />
+              </div>
             </div>
             <a
               href="mailto:connect@justprem.shop"
               className="text-sm font-semibold text-[var(--jp-copper-ink)] hover:underline"
             >
-              connect@justprem.shop →
+              Or write to connect@justprem.shop
             </a>
           </div>
         </PortalSurface>

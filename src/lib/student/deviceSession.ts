@@ -248,13 +248,15 @@ export async function registerOrValidateDeviceForUser(params: {
   let hashedSessionId = hashIdentifierForDb(identifier);
   const rawMax = Number(process.env.STUDENT_MAX_ACTIVE_DEVICES || 2);
   const maxDevices = Number.isFinite(rawMax) && rawMax >= 1 && rawMax <= 10 ? Math.floor(rawMax) : 2;
+  // 10 is the most the database function accepts. Without enforcement it saves two extra calls per request.
+  const deviceLimit = isDeviceLimitEnforced() ? maxDevices : 10;
 
   let { data, error } = await runRegisterDeviceRpc(
     admin,
     params.userId,
     hashedSessionId,
     meta,
-    maxDevices,
+    deviceLimit,
   );
 
   if (!error) {
@@ -270,7 +272,7 @@ export async function registerOrValidateDeviceForUser(params: {
         params.userId,
         hashedSessionId,
         meta,
-        maxDevices,
+        deviceLimit,
       );
       data = rerun.data;
       error = rerun.error;

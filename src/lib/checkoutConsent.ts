@@ -3,6 +3,7 @@ import { mockHarmoniums } from "@/lib/data/mockProducts";
 import { COURSE_META } from "@/data/courseData";
 import { isCourseComingSoon } from "@/lib/courseAvailability";
 import { calculateOrderPricing } from "@/lib/pricing";
+import { getAuthenticatedStudent } from "@/lib/supabase/server";
 import { buildPurchasePolicySnapshot, HARMONIUM_POLICY_VERSION } from "@/lib/harmoniumPurchasePolicies";
 
 const COURSE_PRODUCTS: Record<string, { id: string; name: string; priceEUR: number }> = {
@@ -57,13 +58,18 @@ export async function recordCheckoutConsent(input: CheckoutConsentInput) {
     if (!product || !Number.isInteger(quantity) || quantity < 1 || quantity > 10 || product.availability === "SOLD_OUT") throw new Error("Your cart contains an invalid or unavailable product.");
     return { id: product.id, name: product.name, quantity, priceEUR: product.priceEUR };
   });
+  // A course opens for the signed-in student, whatever email was typed into the form.
+  const student = lines.some((line) => COURSE_PRODUCTS[line.id]) ? (await getAuthenticatedStudent()).user : null;
+  if (!student?.email && lines.some((line) => COURSE_PRODUCTS[line.id])) {
+    throw new Error("Please sign in to your student account before buying the course.");
+  }
   const pricing = calculateOrderPricing(lines, input.couponCode);
   if (input.couponCode && !pricing.coupon) throw new Error("That coupon code is not valid.");
   const referralCode = typeof input.referralCode === "string" ? input.referralCode.trim().slice(0, 100) || null : null;
   const { data, error } = await database().rpc("create_checkout_consent", {
-    p_email: input.email.trim().toLowerCase(), p_country_code: countryCode,
+    p_email: (student?.email ?? input.email).trim().toLowerCase(), p_country_code: countryCode,
     p_currency: "EUR", p_order_total: pricing.total,
-    p_order_snapshot: { items: lines, subtotal: pricing.subtotal, deliveryFee: pricing.deliveryFee, discount: pricing.coupon?.discount ?? 0, couponCode: pricing.coupon?.code ?? null, referralCode },
+    p_order_snapshot: { items: lines, subtotal: pricing.subtotal, deliveryFee: pricing.deliveryFee, discount: pricing.coupon?.discount ?? 0, couponCode: pricing.coupon?.code ?? null, referralCode, studentId: student?.id ?? null },
     p_customer_snapshot: { name: input.name, phone: input.phone ?? "", address: input.address ?? "", city: input.city ?? "", region: input.region ?? "", country: input.country ?? "", postalCode: input.postalCode ?? "" },
     p_policy_version: HARMONIUM_POLICY_VERSION, p_policy_snapshot: buildPurchasePolicySnapshot(countryCode),
   });
@@ -92,7 +98,7 @@ export async function updateCheckoutPayment(consentId: unknown, values: { provid
     order_id: string;
     checkout_orders?: {
       customer_email?: string;
-      order_snapshot?: { items?: Array<{ id?: string }> };
+      order_snapshot?: { items?: Array<{ id?: string }>; studentId?: string | null };
     };
   };
   const orderId = consent.order_id;
@@ -110,13 +116,17 @@ export async function updateCheckoutPayment(consentId: unknown, values: { provid
       .filter((id): id is string => Boolean(id && COURSE_PRODUCTS[id]));
 
     if (courseIds.length > 0) {
-      const { data: userLookup } = await db.rpc("get_auth_user_status_by_email", {
-        p_email: consent.checkout_orders.customer_email.trim().toLowerCase(),
-      });
-      const userId = Array.isArray(userLookup) ? (userLookup[0] as { user_id?: string } | undefined)?.user_id : undefined;
+      let userId = consent.checkout_orders.order_snapshot?.studentId ?? undefined;
+      if (!userId) {
+        const { data: userLookup } = await db.rpc("get_auth_user_status_by_email", {
+          p_email: consent.checkout_orders.customer_email.trim().toLowerCase(),
+        });
+        userId = Array.isArray(userLookup) ? (userLookup[0] as { user_id?: string } | undefined)?.user_id : undefined;
+      }
+      if (!userId) console.error("Paid course order has no student account:", orderId);
       if (userId) {
         for (const courseId of courseIds) {
-          await db.from("course_enrollments").upsert(
+          const { error: enrollmentError } = await db.from("course_enrollments").upsert(
             {
               user_id: userId,
               course_id: courseId,
@@ -125,6 +135,7 @@ export async function updateCheckoutPayment(consentId: unknown, values: { provid
             },
             { onConflict: "user_id,course_id" },
           );
+          if (enrollmentError) console.error("Paid course could not be opened:", orderId, enrollmentError);
         }
       }
     }

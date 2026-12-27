@@ -1,5 +1,6 @@
 "use client";
 
+import { LogoHeart } from "@/components/layout/Logo";
 import { FormEvent, Suspense, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -40,6 +41,7 @@ function ForgotPasswordContent() {
   return (
     <main className="min-h-screen bg-ivory px-6 pb-24 pt-32 text-charcoal">
       <div className="mx-auto max-w-md border border-charcoal/15 bg-white/70 p-8 shadow-sm">
+        <LogoHeart className="mb-4 h-12 text-[#567262]" />
         <p className="text-[10px] uppercase tracking-[0.22em] text-[#ad684d]">JustPrem Academy</p>
         <h1 className="mt-2 font-serif text-3xl text-charcoal">Reset Password</h1>
         <p className="mt-2 text-xs leading-relaxed text-charcoal/70">
