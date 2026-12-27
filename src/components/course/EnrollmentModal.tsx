@@ -141,7 +141,7 @@ export function EnrollmentModal({ isOpen, onClose, student }: EnrollmentModalPro
                 <h4 className="font-serif text-base text-charcoal font-medium">
                   {COURSE_META.title} · Foundation
                 </h4>
-                <p className="text-[11px] text-[#567262]">Lifetime Access · 5 Modules · 15 Lessons</p>
+                <p className="text-[11px] text-[#567262]">Lifetime Access · {COURSE_META.totalModules} Modules · {COURSE_META.totalLessons} Lessons</p>
               </div>
               <span className="font-serif text-3xl text-[#ad684d] font-normal">
                 {COURSE_META.priceDisplay}

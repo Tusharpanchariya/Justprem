@@ -12,7 +12,7 @@ interface StickyCourseEnrollCardProps {
 export function StickyCourseEnrollCard({ onOpenVideoPreview, onEnrollClick }: StickyCourseEnrollCardProps) {
 
   const inclusions = [
-    { icon: Video, text: "15 core lessons across five beginner-friendly modules" },
+    { icon: Video, text: "29 lessons across five beginner-friendly modules" },
     { icon: Music, text: "Recognise notes and practise Sargam" },
     { icon: Music, text: "Learn seven first devotional kirtans" },
     { icon: BookOpen, text: "Learn foundational scales, chords and chord families" },

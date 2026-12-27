@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { createSupabaseAdminClient, getAuthenticatedStudent } from "@/lib/supabase/server";
+import { createSupabaseAdminClient, createSupabaseServerClient, getAuthenticatedStudent } from "@/lib/supabase/server";
 import { getStudentStudioData } from "@/lib/student/studentRepository";
 import { LOCAL_TEST_USER_ID } from "@/lib/student/localTestMode";
 
@@ -28,9 +28,11 @@ export async function GET() {
   let authenticated = false;
 
   try {
-    const auth = await getAuthenticatedStudent();
-    if (auth.user) {
-      userId = auth.user.id;
+    // Only the id is needed here, so skip the extra trip for roles.
+    const supabase = await createSupabaseServerClient();
+    const { data } = await supabase.auth.getUser();
+    if (data.user) {
+      userId = data.user.id;
       authenticated = true;
     }
   } catch {
