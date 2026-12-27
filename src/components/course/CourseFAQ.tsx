@@ -1,65 +1,20 @@
-"use client";
-
-import { useState } from "react";
+import { ChevronDown } from "lucide-react";
 import { FAQS } from "@/data/courseData";
-import { ChevronDown, ChevronUp, HelpCircle } from "lucide-react";
 
 export function CourseFAQ() {
-  const [openIndex, setOpenIndex] = useState<number | null>(0);
-
-  const toggle = (index: number) => {
-    setOpenIndex(openIndex === index ? null : index);
-  };
-
   return (
-    <section id="faq" className="py-16 md:py-24 bg-[#f4efe5] border-b border-charcoal/15">
-      <div className="max-w-4xl mx-auto px-6 md:px-12">
-        <div className="text-center mb-12">
-          <p className="text-[10px] uppercase tracking-[0.22em] text-wood md:text-xs mb-3">
-            —&nbsp;&nbsp; 08 / CLARITY & GUIDANCE
-          </p>
-          <h2 className="font-serif text-[clamp(2.2rem,4vw,3.6rem)] leading-[0.88] text-charcoal">
-            Frequently Asked<br />
-            <em className="text-[#ad684d]">Questions</em>
-          </h2>
-          <p className="mt-4 text-sm text-charcoal/70 max-w-lg mx-auto">
-            A few helpful details before you begin your first steps in devotional music.
-          </p>
-        </div>
-
-        <div className="space-y-3">
-          {FAQS.map((faq, idx) => {
-            const isOpen = openIndex === idx;
-
-            return (
-              <div
-                key={idx}
-                className={`border transition-colors overflow-hidden ${
-                  isOpen ? "border-charcoal/30 bg-ivory shadow-sm" : "border-charcoal/15 bg-ivory/60 hover:border-charcoal/25"
-                }`}
-              >
-                <button
-                  type="button"
-                  onClick={() => toggle(idx)}
-                  className="w-full text-left p-6 flex items-center justify-between gap-4 cursor-pointer select-none"
-                >
-                  <span className="font-serif text-lg md:text-xl text-charcoal pr-4">
-                    {faq.question}
-                  </span>
-                  <div className="w-7 h-7 rounded-full border border-charcoal/15 flex items-center justify-center text-charcoal/60 shrink-0">
-                    {isOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-                  </div>
-                </button>
-
-                {isOpen && (
-                  <div className="px-6 pb-6 pt-1 text-xs md:text-sm text-charcoal/75 leading-relaxed border-t border-charcoal/10 font-sans">
-                    {faq.answer}
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
+    <section id="faq">
+      <h2 className="font-serif text-3xl text-charcoal sm:text-4xl">Questions</h2>
+      <div className="mt-6 border-t border-charcoal/15">
+        {FAQS.map((faq) => (
+          <details key={faq.question} name="course-questions" className="group border-b border-charcoal/15">
+            <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 py-3 text-base font-medium text-charcoal [&::-webkit-details-marker]:hidden">
+              {faq.question}
+              <ChevronDown aria-hidden="true" className="h-5 w-5 shrink-0 text-charcoal/60 transition-transform group-open:rotate-180" />
+            </summary>
+            <p className="max-w-2xl pb-5 text-base leading-7 text-charcoal/75">{faq.answer}</p>
+          </details>
+        ))}
       </div>
     </section>
   );

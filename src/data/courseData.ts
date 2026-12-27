@@ -75,9 +75,9 @@ export const COURSE_META = {
   priceDisplay: "€108",
   durationWeeks: "Self-Paced · Lifetime Access",
   totalModules: 5,
-  totalVideos: "21 Core Lessons",
+  totalVideos: "29 Lessons",
   totalLessons: 29,
-  totalKirtans: 7,
+  totalKirtans: 11,
   handbookSections: 0,
   level: "Beginner Friendly · No Prior Music Theory Needed",
   language: "English with Sanskrit Mantra Phonetics",
@@ -114,44 +114,44 @@ export const COURSE_PILLARS = [
 ];
 
 export const COURSE_MODULES: CourseModule[] = [
-  { id: "module-1", moduleNumber: "01", title: "THE AWAKENING OF SOUND", subtitle: "Discover music as a path of devotion", purpose: "A gentle introduction to the people, ideas and devotional practices at the heart of Just Prem – Sound of Devotion.", duration: "4 lessons", lessonCount: 4, talkingPoints: ["Meet the course teachers and team", "Discover the inspiration behind the course", "Understand the foundations of Bhakti Yoga", "Explore Nada Yoga, sound, chanting and mantra"], lessons: [
-    { id: "1.1", lessonNumber: "1.1", title: "Welcome to Just Prem", description: "Meet your teachers and team, and learn how to find your way through the course.", duration: "Lesson", type: "video", isPreview: true },
-    { id: "1.2", lessonNumber: "1.2", title: "My Journey with Music & Bhakti", description: "The personal inspiration behind this course and the path of devotional music.", duration: "Lesson", type: "video" },
-    { id: "1.3", lessonNumber: "1.3", title: "Introduction to Bhakti Yoga", description: "An introduction to devotion and music as a way to connect with the heart.", duration: "Lesson", type: "theory" },
-    { id: "1.4", lessonNumber: "1.4", title: "Introduction to Nada Yoga", description: "Discover the role of sound, chanting and mantras in devotional practice.", duration: "Lesson", type: "theory" },
+  { id: "module-1", moduleNumber: "01", title: "The Awakening of Sound", subtitle: "Discover music as a path of devotion", purpose: "A gentle introduction to the people, ideas and devotional practices at the heart of Just Prem – Sound of Devotion.", duration: "4 lessons", lessonCount: 4, talkingPoints: ["Meet the course teachers and team", "Discover the inspiration behind the course", "Understand the foundations of Bhakti Yoga", "Explore Nada Yoga, sound, chanting and mantra"], lessons: [
+    { id: "1.1", lessonNumber: "1.1", title: "Welcome to Sound of Devotion", description: "Meet your teachers and team, and learn how to find your way through the course.", duration: "1:29", type: "video", isPreview: true },
+    { id: "1.2", lessonNumber: "1.2", title: "My Journey with Bhakti & Music", description: "The personal inspiration behind this course and the path of devotional music.", duration: "0:53", type: "video" },
+    { id: "1.3", lessonNumber: "1.3", title: "Introduction to Bhakti Yoga", description: "An introduction to devotion and music as a way to connect with the heart.", duration: "1:52", type: "video" },
+    { id: "1.4", lessonNumber: "1.4", title: "Nada Yoga & the Sound of Om", description: "Discover the role of sound, chanting and mantras in devotional practice.", duration: "1:10", type: "video" },
   ] },
-  { id: "module-2", moduleNumber: "02", title: "MEET YOUR HARMONIUM", subtitle: "Become comfortable with your instrument", purpose: "Get to know the harmonium step by step, find a comfortable way to play and begin recognising notes.", duration: "7 lessons", lessonCount: 7, talkingPoints: ["Learn the parts of your harmonium", "Practise a comfortable sitting posture and hand position", "Use the bellows and place your fingers", "Find Sa Re Ga Ma Pa Dha Ni Sa on the keys"], lessons: [
-    { id: "2.1", lessonNumber: "2.1", title: "Getting to Know Your Harmonium", description: "A friendly introduction to the harmonium's parts, keys, bellows and reeds.", duration: "Lesson", type: "video" },
-    { id: "2.2", lessonNumber: "2.2", title: "How to Play", description: "Explore sitting posture, hand and finger placement, and a steady bellows technique.", duration: "Lesson", type: "practice" },
-    { id: "2.3", lessonNumber: "2.3", title: "Discovering the Musical Notes", description: "Find Sa Re Ga Ma Pa Dha Ni Sa on your harmonium and begin to recognise notes by listening and playing.", duration: "Lesson", type: "practice" },
-    { id: "2.4", lessonNumber: "2.4", title: "Chapter 4", description: "Module 02 chapter video.", duration: "Lesson", type: "video" },
-    { id: "2.5", lessonNumber: "2.5", title: "Chapter 5", description: "Module 02 chapter video.", duration: "Lesson", type: "video" },
-    { id: "2.6", lessonNumber: "2.6", title: "Chapter 6", description: "Module 02 chapter video.", duration: "Lesson", type: "video" },
-    { id: "2.7", lessonNumber: "2.7", title: "Chapter 7", description: "Module 02 chapter video.", duration: "Lesson", type: "video" },
+  { id: "module-2", moduleNumber: "02", title: "Meet Your Harmonium", subtitle: "Become comfortable with your instrument", purpose: "Get to know the harmonium step by step, find a comfortable way to play and begin recognising notes.", duration: "7 lessons", lessonCount: 7, talkingPoints: ["Learn the parts of your harmonium", "Practise a comfortable sitting posture and hand position", "Use the bellows and place your fingers", "Find Sa Re Ga Ma Pa Dha Ni Sa on the keys"], lessons: [
+    { id: "2.1", lessonNumber: "2.1", title: "A Brief History of the Harmonium", description: "Where the harmonium comes from and how it found its place in kirtan.", duration: "0:38", type: "video" },
+    { id: "2.2", lessonNumber: "2.2", title: "Why We Sing with the Harmonium", description: "How the harmonium supports the voice in kirtan.", duration: "0:40", type: "video" },
+    { id: "2.3", lessonNumber: "2.3", title: "Inside the Harmonium", description: "The parts of the harmonium: keys, bellows, stops and reeds.", duration: "1:18", type: "video" },
+    { id: "2.4", lessonNumber: "2.4", title: "Posture & Playing Position", description: "A comfortable way to sit and place the harmonium.", duration: "1:50", type: "practice" },
+    { id: "2.5", lessonNumber: "2.5", title: "Finger Placement & Bellows", description: "Place your fingers on the keys and keep the bellows steady.", duration: "3:08", type: "practice" },
+    { id: "2.6", lessonNumber: "2.6", title: "Understanding the Keyboard", description: "Find your way around the keys and locate Sa Re Ga Ma Pa Dha Ni Sa.", duration: "3:44", type: "practice" },
+    { id: "2.7", lessonNumber: "2.7", title: "Choosing a Harmonium", description: "What to look for when you choose your own harmonium.", duration: "1:00", type: "video" },
   ] },
-  { id: "module-3", moduleNumber: "03", title: "FIND YOUR VOICE", subtitle: "Explore singing with patience and confidence", purpose: "Begin with simple listening and vocal exercises, then connect your voice with the notes on your harmonium.", duration: "3 lessons", lessonCount: 3, talkingPoints: ["Learn the basic Sargam sequence", "Try gentle pitch and listening exercises", "Build confidence through practice", "Sing along with your harmonium"], lessons: [
-    { id: "3.1", lessonNumber: "3.1", title: "Introduction to Sargam", description: "Learn Sa Re Ga Ma Pa Dha Ni Sa as a simple way to explore musical notes with your voice.", duration: "Lesson", type: "theory" },
-    { id: "3.2", lessonNumber: "3.2", title: "Your First Vocal Practice", description: "Gentle exercises to develop pitch, listening and confidence, at a pace that feels comfortable.", duration: "Lesson", type: "practice" },
-    { id: "3.3", lessonNumber: "3.3", title: "Singing with Your Harmonium", description: "Connect your voice with the notes you play and begin singing along with your instrument.", duration: "Lesson", type: "practice" },
+  { id: "module-3", moduleNumber: "03", title: "Find Your Voice", subtitle: "Explore singing with patience and confidence", purpose: "Begin with simple listening and vocal exercises, then connect your voice with the notes on your harmonium.", duration: "3 lessons", lessonCount: 3, talkingPoints: ["Learn the basic Sargam sequence", "Try gentle pitch and listening exercises", "Build confidence through practice", "Sing along with your harmonium"], lessons: [
+    { id: "3.1", lessonNumber: "3.1", title: "Vocal Warm-Up with Om", description: "Warm up your voice gently with Om.", duration: "5:00", type: "practice" },
+    { id: "3.2", lessonNumber: "3.2", title: "Sa & Pa Practice", description: "Sing the first and fifth notes and feel them settle.", duration: "3:47", type: "practice" },
+    { id: "3.3", lessonNumber: "3.3", title: "Sargam with the Harmonium", description: "Sing Sa Re Ga Ma Pa Dha Ni Sa together with the keys.", duration: "2:40", type: "practice" },
   ] },
-  { id: "module-4", moduleNumber: "04", title: "UNDERSTANDING THE LANGUAGE OF MUSIC", subtitle: "Learn the basics you need to start playing", purpose: "Make scales and chords approachable, with a few foundational examples and a simple way to understand which chords work together.", duration: "4 lessons", lessonCount: 4, talkingPoints: ["Understand the difference between major and minor", "Learn A, B, C and D major and minor scales", "Learn A, B, C and D major and minor chords", "Discover simple chord families"], lessons: [
-    { id: "4.1", lessonNumber: "4.1", title: "Introduction to Scales", description: "Understand what a scale is and explore the difference between major and minor sounds.", duration: "Lesson", type: "theory" },
-    { id: "4.2", lessonNumber: "4.2", title: "Your First Four Scales", description: "Practise A, B, C and D major and minor scales on your harmonium.", duration: "Lesson", type: "practice" },
-    { id: "4.3", lessonNumber: "4.3", title: "Your First Four Chords", description: "Learn A, B, C and D major and minor chords as foundations for accompanying songs.", duration: "Lesson", type: "practice" },
-    { id: "4.4", lessonNumber: "4.4", title: "Understanding Chord Families", description: "Learn simple formulas that help you discover which chords belong together.", duration: "Lesson", type: "theory" },
+  { id: "module-4", moduleNumber: "04", title: "The Language of Music", subtitle: "Learn the basics you need to start playing", purpose: "Make scales and chords approachable, with a few foundational examples and a simple way to understand which chords work together.", duration: "4 lessons", lessonCount: 4, talkingPoints: ["Understand the difference between major and minor", "Learn A, B, C and D major and minor scales", "Learn A, B, C and D major and minor chords", "Discover simple chord families"], lessons: [
+    { id: "4.1", lessonNumber: "4.1", title: "Your First Five Major Scales", description: "Play your first five major scales.", duration: "3:39", type: "practice" },
+    { id: "4.2", lessonNumber: "4.2", title: "Natural Minor Scales", description: "Play the natural minor scales and hear how they differ.", duration: "2:37", type: "practice" },
+    { id: "4.3", lessonNumber: "4.3", title: "Building Major & Minor Chords", description: "Build major and minor chords from three notes.", duration: "2:10", type: "practice" },
+    { id: "4.4", lessonNumber: "4.4", title: "Basic Chord Progressions", description: "Join chords together so they can carry a song.", duration: "1:51", type: "practice" },
   ] },
-  { id: "module-5", moduleNumber: "05", title: "YOUR FIRST KIRTAN", subtitle: "Bring the foundations together through devotional music", purpose: "Explore how chords support a song, learn beginner-friendly kirtans and bring voice and harmonium together in practice.", duration: "11 lessons", lessonCount: 11, talkingPoints: ["Understand simple chord progressions", "Learn your first devotional songs", "Practise singing and playing together", "Continue with guided musical meditation and free singing"], lessons: [
-    { id: "5.1", lessonNumber: "5.1", title: "Namah Sri Vitthala", description: "Kirtan chapter 1 in Module 05: learn to play and sing Namah Sri Vitthala.", duration: "Lesson", type: "song" },
-    { id: "5.2", lessonNumber: "5.2", title: "Mahadev Shambho", description: "Kirtan chapter 2 in Module 05: learn to play and sing Mahadev Shambho.", duration: "Lesson", type: "song" },
-    { id: "5.3", lessonNumber: "5.3", title: "Radhe Radhe Govinda", description: "Kirtan chapter 3 in Module 05: learn to play and sing Radhe Radhe Govinda.", duration: "Lesson", type: "song" },
-    { id: "5.4", lessonNumber: "5.4", title: "Jai Maa, Jai Maa, Jai Maa", description: "Kirtan chapter 4 in Module 05: learn to play and sing Jai Maa, Jai Maa, Jai Maa.", duration: "Lesson", type: "song" },
-    { id: "5.5", lessonNumber: "5.5", title: "Narayani Narayani", description: "Kirtan chapter 5 in Module 05: learn to play and sing Narayani Narayani.", duration: "Lesson", type: "song" },
-    { id: "5.6", lessonNumber: "5.6", title: "Guru Dev Guru Dev Namo", description: "Kirtan chapter 6 in Module 05: learn to play and sing Guru Dev Guru Dev Namo.", duration: "Lesson", type: "song" },
-    { id: "5.7", lessonNumber: "5.7", title: "Om Mata Kali", description: "Kirtan chapter 7 in Module 05: learn to play and sing Om Mata Kali.", duration: "Lesson", type: "song" },
-    { id: "5.8", lessonNumber: "5.8", title: "Ganapati Bappa Morya", description: "Kirtan chapter 8 in Module 05: learn to play and sing Ganapati Bappa Morya.", duration: "Lesson", type: "song" },
-    { id: "5.9", lessonNumber: "5.9", title: "Sitaram, Sitaram", description: "Kirtan chapter 9 in Module 05: learn to play and sing Sitaram, Sitaram.", duration: "Lesson", type: "song" },
-    { id: "5.10", lessonNumber: "5.10", title: "Aadi Parashakti Maa", description: "Kirtan chapter 10 in Module 05: learn to play and sing Aadi Parashakti Maa.", duration: "Lesson", type: "song" },
-    { id: "5.11", lessonNumber: "5.11", title: "Hare Krishna", description: "Kirtan chapter 11 in Module 05: learn to play and sing Hare Krishna.", duration: "Lesson", type: "song" },
+  { id: "module-5", moduleNumber: "05", title: "Your First Kirtans", subtitle: "Bring the foundations together through devotional music", purpose: "Explore how chords support a song, learn beginner-friendly kirtans and bring voice and harmonium together in practice.", duration: "11 lessons", lessonCount: 11, talkingPoints: ["Understand simple chord progressions", "Learn your first devotional songs", "Practise singing and playing together", "Continue with guided musical meditation and free singing"], lessons: [
+    { id: "5.1", lessonNumber: "5.1", title: "Namah Sri Vitthala", description: "Kirtan chapter 1 in Module 05: learn to play and sing Namah Sri Vitthala.", duration: "1:12", type: "song" },
+    { id: "5.2", lessonNumber: "5.2", title: "Mahadev Shambho", description: "Kirtan chapter 2 in Module 05: learn to play and sing Mahadev Shambho.", duration: "1:12", type: "song" },
+    { id: "5.3", lessonNumber: "5.3", title: "Radhe Radhe Govinda", description: "Kirtan chapter 3 in Module 05: learn to play and sing Radhe Radhe Govinda.", duration: "1:07", type: "song" },
+    { id: "5.4", lessonNumber: "5.4", title: "Om Siddhi Buddhi", description: "Kirtan chapter 4 in Module 05: learn to play and sing Om Siddhi Buddhi.", duration: "1:12", type: "song" },
+    { id: "5.5", lessonNumber: "5.5", title: "Narayani Narayani", description: "Kirtan chapter 5 in Module 05: learn to play and sing Narayani Narayani.", duration: "1:55", type: "song" },
+    { id: "5.6", lessonNumber: "5.6", title: "Guru Dev Guru Dev Namo", description: "Kirtan chapter 6 in Module 05: learn to play and sing Guru Dev Guru Dev Namo.", duration: "1:10", type: "song" },
+    { id: "5.7", lessonNumber: "5.7", title: "Om Mata Kali", description: "Kirtan chapter 7 in Module 05: learn to play and sing Om Mata Kali.", duration: "1:12", type: "song" },
+    { id: "5.8", lessonNumber: "5.8", title: "Ganapati Bappa Morya", description: "Kirtan chapter 8 in Module 05: learn to play and sing Ganapati Bappa Morya.", duration: "1:34", type: "song" },
+    { id: "5.9", lessonNumber: "5.9", title: "Sitaram, Sitaram", description: "Kirtan chapter 9 in Module 05: learn to play and sing Sitaram, Sitaram.", duration: "1:14", type: "song" },
+    { id: "5.10", lessonNumber: "5.10", title: "Aadi Parashakti Maa", description: "Kirtan chapter 10 in Module 05: learn to play and sing Aadi Parashakti Maa.", duration: "1:14", type: "song" },
+    { id: "5.11", lessonNumber: "5.11", title: "Hare Krishna", description: "Kirtan chapter 11 in Module 05: learn to play and sing Hare Krishna.", duration: "2:07", type: "song" },
   ] },
 ];
 
@@ -493,8 +493,8 @@ export const INSTRUCTORS: Instructor[] = [
     image: "/course_images/shoorsena.jpeg",
     bio: "Shoorasena Das alchemized the seed planted during his own healing journey in the Himalayas into Just Prem. With over a decade of personal kirtan practice, his teaching demystifies music theory into an intuitive, heart-centered spiritual practice.",
     credentials: [
-      "Founder of Just Prem & Sound of Devotion Academy",
       "Over 12 years of Himalayan kirtan & Bhakti mentorship",
+      "Founder of Just Prem & Sound of Devotion Academy",
       "Trained hundreds of students from complete beginners to confident spaceholders",
     ],
   },
@@ -513,39 +513,20 @@ export const INSTRUCTORS: Instructor[] = [
 
 export const FAQS = [
   {
-    question: "Do I need any prior musical experience or theory background?",
-    answer:
-      "No previous musical experience or music theory is needed. The course begins with the basics and guides you through recognising notes, practising Sargam, exploring scales and chords, and learning your first kirtans.",
+    question: "Do I need any musical experience?",
+    answer: "No. The course begins with the basics and goes step by step to your first kirtans.",
   },
   {
-    question: "What kind of harmonium do I need to take this course?",
-    answer:
-      "Any standard harmonium (2.5 to 3.5 octaves) works beautifully! Whether you have a travel folding harmonium, a box standard model, or a high-end Just Prem instrument with Palitana reeds, the keys and physics are identical. Even if your harmonium is tuned to 440 Hz or 432 Hz, all formulas and fingerings remain 100% the same.",
+    question: "Which harmonium do I need?",
+    answer: "Any standard harmonium of 2.5 to 3.5 octaves works, including a travel or folding one.",
   },
   {
-    question: "What if I think I cannot sing or have a bad voice?",
-    answer:
-      "You are welcome even if you feel shy about singing. The course starts with simple vocal and listening exercises, then helps you connect your voice with the notes on your harmonium at your own pace.",
+    question: "What if I am shy about singing?",
+    answer: "You are welcome. The course starts with simple listening and voice practice, at your own pace.",
   },
   {
-    question: "How long do I have access to the course videos and materials?",
-    answer:
-      "You receive lifetime recorded access, so you can revisit the course lessons at your own pace.",
-  },
-  {
-    question: "How is this course different from random YouTube tutorials?",
-    answer:
-      "This course offers a simple, structured path from getting comfortable with your harmonium to learning your first devotional songs, with the foundations of notes, scales, chords and singing brought together step by step.",
-  },
-  {
-    question: "Can I take this course alongside a busy work schedule?",
-    answer:
-      "Yes. The recorded course is self-paced, so you can work through its five modules and 15 core lessons in a way that suits your schedule.",
-  },
-  {
-    question: "What happens after I complete the course?",
-    answer:
-      "Level 1 gives you an accessible foundation in devotional music. You can continue practising the scales, chords, voice exercises and first kirtans from the course as your musical journey continues.",
+    question: "How long can I watch the lessons?",
+    answer: "For life. Watch whenever it suits you, and come back to any lesson.",
   },
 ];
 

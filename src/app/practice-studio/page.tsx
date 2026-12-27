@@ -24,6 +24,13 @@ import {
   PortalSurface,
   PortalTabs,
 } from "@/components/student/PortalUI";
+import {
+  FALLBACK_CHORDS,
+  FALLBACK_EXERCISES,
+  FALLBACK_PROGRESSIONS,
+  FALLBACK_RAGAS,
+  FALLBACK_SCALES,
+} from "@/lib/student/catalogData";
 import { CHROMATIC_SCALES } from "@/lib/music/scale-reference";
 import {
   extractKeyRootAndQuality,
@@ -140,6 +147,17 @@ type PublicStudioApiResponse = {
 
 type StudioAudioPreviewRequest = { key: string; pitches: number[]; durationMs?: number };
 
+// Shown at once. The saved history and any newer lists arrive from the API a moment later.
+const BUILT_IN_STUDIO: PublicStudioApiResponse = {
+  authenticated: false,
+  scales: FALLBACK_SCALES,
+  ragas: FALLBACK_RAGAS,
+  chords: FALLBACK_CHORDS,
+  progressions: FALLBACK_PROGRESSIONS as PublicStudioApiResponse["progressions"],
+  exercises: FALLBACK_EXERCISES,
+  history: [],
+};
+
 function PublicPracticeStudioContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -152,8 +170,7 @@ function PublicPracticeStudioContent() {
     router.replace(`/practice-studio?${params.toString()}`, { scroll: false });
   };
 
-  const [data, setData] = useState<PublicStudioApiResponse | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [data, setData] = useState<PublicStudioApiResponse>(BUILT_IN_STUDIO);
   const [error, setError] = useState("");
   const [statusNotice, setStatusNotice] = useState("");
 
@@ -196,7 +213,6 @@ function PublicPracticeStudioContent() {
   );
 
   const loadStudio = useCallback(async () => {
-    setLoading(true);
     setError("");
     try {
       const res = await fetch("/api/practice-studio", { cache: "no-store" });
@@ -213,8 +229,6 @@ function PublicPracticeStudioContent() {
       }
     } catch {
       setError("Network error while loading Practice Studio.");
-    } finally {
-      setLoading(false);
     }
   }, []);
 
@@ -392,11 +406,9 @@ function PublicPracticeStudioContent() {
           </PortalBanner>
         )}
 
-        {loading ? (
-          <PortalLoadingSkeleton rows={4} />
-        ) : error ? (
-          <PortalBanner tone="danger">{error}</PortalBanner>
-        ) : data ? (
+        {error && <PortalBanner tone="danger">{error}</PortalBanner>}
+
+        {data ? (
           <>
             {/* 1. STUDIO HOME */}
             {tab === "home" && (
