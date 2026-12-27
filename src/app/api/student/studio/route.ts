@@ -12,6 +12,11 @@ const studioActionSchema = z.discriminatedUnion("action", [
     itemId: z.string().trim().min(1).max(120),
   }),
   z.object({
+    action: z.literal("save_chord_positions"),
+    kirtanId: z.string().trim().min(1).max(120),
+    positions: z.record(z.string().regex(/^\d{1,3}:\d{1,2}$/), z.number().min(-40).max(40)).refine((value) => Object.keys(value).length <= 200),
+  }),
+  z.object({
     action: z.literal("log_practice"),
     studioSection: z.enum([
       "kirtans",
@@ -55,6 +60,8 @@ export async function GET(request: Request) {
     exercises: enrolled ? studio.exercises : studio.exercises.filter((e) => e.is_public_preview),
     favorites: studio.favorites,
     history: studio.history,
+    studentId: ctx.userId,
+    chordPositions: studio.chordPositions,
   });
 }
 
@@ -95,6 +102,22 @@ export async function POST(request: Request) {
       item_id: itemId,
     });
     return jsonWithDeviceCookie(ctx, { success: true, favorited: true });
+  }
+
+  if (parsed.data.action === "save_chord_positions") {
+    const { kirtanId, positions } = parsed.data;
+    const table = admin.from("student_chord_positions");
+    const { error } = Object.keys(positions).length
+      ? await table.upsert(
+          { user_id: ctx.userId, kirtan_id: kirtanId, positions, updated_at: new Date().toISOString() },
+          { onConflict: "user_id,kirtan_id" },
+        )
+      : await table.delete().eq("user_id", ctx.userId).eq("kirtan_id", kirtanId);
+    if (error) {
+      console.error("Chord positions could not be stored:", error);
+      return NextResponse.json({ error: "Chord positions could not be saved." }, { status: 500 });
+    }
+    return jsonWithDeviceCookie(ctx, { success: true });
   }
 
   const { studioSection, itemType, itemId, title, musicalKey, durationSeconds, score } = parsed.data;

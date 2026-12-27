@@ -7,11 +7,12 @@ import { usePathname } from "next/navigation";
 import { Menu, X, ShoppingBag, User } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useCart } from "@/lib/context/CartContext";
+import { PRACTICE_STUDIO_ENABLED } from "@/lib/features";
 
 const navLinks = [
   { name: "Collection", href: "/harmoniums" },
   { name: "Course", href: "/sound-of-devotion" },
-  { name: "Practice Studio", href: "/practice-studio" },
+  ...(PRACTICE_STUDIO_ENABLED ? [{ name: "Practice Studio", href: "/practice-studio" }] : []),
   { name: "Our Story", href: "/our-story" },
   { name: "Reviews", href: "/reviews" },
 ];

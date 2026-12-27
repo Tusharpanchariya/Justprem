@@ -102,7 +102,7 @@ export function PayPalButton({
           }
           consentIdRef.current = order.consentId;
 
-          const paymentResponse = await fetch("/api/checkout/paypal/order", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ items: latestRef.current.items, couponCode: latestRef.current.couponCode, consentId: order.consentId }) });
+          const paymentResponse = await fetch("/api/checkout/paypal/order", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ consentId: order.consentId }) });
           const paymentOrder = (await paymentResponse.json()) as { id?: string; error?: string };
           if (!paymentResponse.ok || !paymentOrder.id) {
             const msg = paymentOrder.error || "Unable to start the PayPal checkout.";

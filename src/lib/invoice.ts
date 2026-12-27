@@ -76,6 +76,12 @@ export function createInvoicePdf(details: OrderDetails) {
     text(`EUR ${details.deliveryFee.toFixed(2)}`, 457, y, 10);
     y -= 20;
   }
+  if (details.paypalFee) {
+    y -= 4;
+    text("PayPal fee", 363, y, 10);
+    text(`EUR ${details.paypalFee.toFixed(2)}`, 457, y, 10);
+    y -= 20;
+  }
   y -= 12;
   text(paymentPending ? "TOTAL DUE" : "TOTAL PAID", 363, y, 11, true); text(`EUR ${details.cartTotal.toFixed(2)}`, 457, y, 13, true, "0.36 0.25 0.15"); rule(y - 13, 350, 203, "0.36 0.25 0.15");
   const supportEmail = (process.env.SMTP_ADMIN_EMAIL || process.env.RESEND_ADMIN_EMAIL || "connect@justprem.shop").trim();

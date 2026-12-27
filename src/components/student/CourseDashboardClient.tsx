@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -12,8 +12,9 @@ import {
 } from "@/components/student/StudentShell";
 import { LessonThumb } from "@/components/learning/LessonThumb";
 import { SaveLessonButton } from "@/components/student/SaveLessonButton";
-import { openSavedLessons } from "@/lib/student/savedLessons";
-import { COURSE_META, COURSE_MODULES } from "@/data/courseData";
+import { CourseOfferNote, CoursePrice } from "@/components/course/CoursePrice";
+import { moduleTitle } from "@/data/courseData";
+import { COURSES, LEVEL_1_ID, LEVEL_2_ID } from "@/lib/coursePricing";
 
 export type DashboardData = {
   mode: "local_preview" | "authenticated";
@@ -25,6 +26,7 @@ export type DashboardData = {
     avatarUrl: string | null;
   };
   enrolled: boolean;
+  enrolledCourseIds: string[];
   course: {
     id: string;
     title: string;
@@ -60,6 +62,7 @@ export type DashboardData = {
     totalLessons: number;
     completedLessons: number;
     status: "Completed" | "In Progress" | "Not Started";
+    quizzes: Array<{ id: string; title: string; description: string; questionCount: number }>;
     resources: Array<{
       id: string;
       title: string;
@@ -84,9 +87,16 @@ export type DashboardData = {
 
 const ENROLL_URL = "/sound-of-devotion/recorded-foundation?enroll=1";
 
-/** The database keeps module names in capitals; the course page has them in normal writing. */
-const moduleTitle = (mod: DashboardData["modules"][number]) =>
-  COURSE_MODULES[Number(mod.module_number) - 1]?.title ?? mod.title;
+/** Level 2 has no lessons on the site yet; this shows the student that the place is theirs. */
+function Level2Strip() {
+  const course = COURSES[LEVEL_2_ID];
+  return (
+    <section aria-label={course.name} className="flex shrink-0 flex-wrap items-center gap-x-5 gap-y-1 border-l-[3px] border-[var(--jp-copper)] bg-[var(--jp-surface)] px-5 py-3">
+      <h2 className="font-serif text-xl text-[var(--jp-ink)]">{course.level} · {course.name}</h2>
+      <p className="text-sm text-[var(--jp-muted)]">You are registered. Live from 1 January.</p>
+    </section>
+  );
+}
 
 /** The whole course on one screen: what is next, the five modules, and the chosen module's lessons. */
 export function CourseDashboardClient({ initialData: data }: { initialData: DashboardData }) {
@@ -100,9 +110,7 @@ export function CourseDashboardClient({ initialData: data }: { initialData: Dash
   const current = data.modules.find((mod) => mod.id === moduleId) ?? data.modules[0];
   const lessonHref = (id: string) => `/student/courses/${data.course.id}/lessons/${id}`;
 
-  useEffect(() => {
-    void openSavedLessons(data.profile.id, data.enrolled);
-  }, [data.profile.id, data.enrolled]);
+  const hasLevel2 = data.enrolledCourseIds.includes(LEVEL_2_ID);
 
   const downloadPdf = async (resourceId: string, fromModuleId: string) => {
     setDownloadNotice("");
@@ -136,7 +144,10 @@ export function CourseDashboardClient({ initialData: data }: { initialData: Dash
       initialTheme={data.settings.theme || "light"}
       pageContext="My course"
     >
+      {/* A student who only has Level 2 sees only Level 2. */}
+      {hasLevel2 && !data.enrolled ? <Level2Strip /> : (
       <div className="flex h-full min-h-[34rem] flex-col gap-4 lg:gap-5">
+        {hasLevel2 && <Level2Strip />}
         <section
           aria-label="Continue"
           className="flex shrink-0 flex-col overflow-hidden bg-gradient-to-br from-[#31594D] via-[#2A493F] to-[#1C2F29] text-[#F7F5EF] lg:flex-row-reverse"
@@ -189,9 +200,10 @@ export function CourseDashboardClient({ initialData: data }: { initialData: Dash
                 </p>
               </div>
             ) : (
-              <p className="text-base text-white/85">
-                All {data.summary.totalLessons} lessons for {COURSE_META.priceDisplay}, paid once.
-              </p>
+              <div className="text-base text-white/85">
+                All {data.summary.totalLessons} lessons for <CoursePrice courseId={LEVEL_1_ID} className="font-medium text-white" />, paid once.
+                <CourseOfferNote className="mt-1 text-sm text-[#EFC9A4]" />
+              </div>
             )}
             {(!data.enrolled || nextId) && (
               <Link
@@ -330,6 +342,7 @@ export function CourseDashboardClient({ initialData: data }: { initialData: Dash
           </section>
         )}
       </div>
+      )}
     </StudentShell>
   );
 }

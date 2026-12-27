@@ -54,7 +54,7 @@ export default function StudentHelpPage() {
         <PortalPageHeading
           eyebrow="Student Guidance"
           title="Help & Support"
-          description="Practical guidance for navigating your course lessons, Practice Studio instruments, account security, and direct teacher support."
+          description="Practical guidance for navigating your course lessons, Kirtan Guide, account security, and direct teacher support."
         />
 
         <PortalSurface className="grid divide-y divide-[var(--jp-border)] md:grid-cols-2 md:divide-x">
@@ -63,7 +63,7 @@ export default function StudentHelpPage() {
               <BookOpen className="h-5 w-5 text-[var(--jp-accent)]" />
               <h2 className="mt-3 font-serif text-2xl text-[var(--jp-ink)]">Course &amp; Lessons</h2>
               <p className="mt-2 text-sm leading-relaxed text-[var(--jp-muted)]">
-                Work through Modules 01–05 at your own pace. Lesson worksheets and module study guides can be opened from the Downloads tab beneath the lesson player or in Resources.
+                Work through Modules 01–05 at your own pace. Lesson PDFs open under each video in the Lesson PDF tab, and all of them are together in Resources.
               </p>
             </div>
             <Link href="/student" className="text-sm font-semibold text-[var(--jp-accent)] hover:underline">
@@ -74,13 +74,13 @@ export default function StudentHelpPage() {
           <div className="flex flex-col justify-between gap-4 p-6 sm:p-8">
             <div>
               <Music className="h-5 w-5 text-[var(--jp-copper-ink)]" />
-              <h2 className="mt-3 font-serif text-2xl text-[var(--jp-ink)]">Practice Studio Audio</h2>
+              <h2 className="mt-3 font-serif text-2xl text-[var(--jp-ink)]">Kirtan Guide Sound</h2>
               <p className="mt-2 text-sm leading-relaxed text-[var(--jp-muted)]">
-                Tap any key or click Hear Sound once to activate browser harmonium audio, then explore Kirtans, Scales, Family Chords, and the Sound Room Tanpura &amp; Tabla.
+                Tap any key or click Hear Sound once to activate browser harmonium audio, then choose a key and sing along with the tanpura.
               </p>
             </div>
-            <Link href="/practice-studio" className="text-sm font-semibold text-[var(--jp-accent)] hover:underline">
-              Open Practice Studio →
+            <Link href="/student/kirtan-guide" className="text-sm font-semibold text-[var(--jp-accent)] hover:underline">
+              Open Kirtan Guide →
             </Link>
           </div>
 

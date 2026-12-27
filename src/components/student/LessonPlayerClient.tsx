@@ -23,6 +23,9 @@ import { PdfPreviewModal, formatPdfBytes, type PdfPreviewTarget } from "@/compon
 import { lessonThumb } from "@/components/learning/LessonThumb";
 import { SaveLessonButton } from "@/components/student/SaveLessonButton";
 import { LessonVideo } from "@/components/course/LessonVideo";
+import { useLevel1Pdfs } from "@/hooks/useLevel1Pdfs";
+import { PRACTICE_STUDIO_ENABLED } from "@/lib/features";
+import { LESSON_PDF_LINKS } from "@/lib/student/level1Pdfs";
 import { BunnyLessonPlayer } from "@/components/student/BunnyLessonPlayer";
 import {
   PortalBadge,
@@ -46,6 +49,8 @@ import {
   type LessonProgressStatus,
 } from "@/hooks/useVideoProgress";
 
+const LessonPdfTab = dynamic(() => import("@/components/student/LessonPdfTab").then((m) => m.LessonPdfTab), { ssr: false });
+
 const QuizRunner = dynamic(
   () => import("@/components/student/QuizRunner").then((m) => m.QuizRunner),
   {
@@ -66,7 +71,7 @@ export type LessonPlayerData = {
   outline: OutlineModuleItem[];
 } & SwitchLessonPayload;
 
-type BelowTab = "overview" | "curriculum" | "resources" | "quiz";
+type BelowTab = "overview" | "lesson-pdf" | "curriculum" | "resources" | "quiz";
 
 export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerData }) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -359,6 +364,8 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
 
   const formatMins = (secs: number) => (secs ? `${Math.max(1, Math.round(secs / 60))}m` : "");
   const totalPdfs = current.lessonResources.length + current.moduleResources.length;
+  const { available: availablePdfs } = useLevel1Pdfs();
+  const lessonPdfs = (LESSON_PDF_LINKS[current.lesson.id] ?? []).filter((link) => availablePdfs.has(link.key));
 
   return (
     <StudentShell
@@ -630,12 +637,13 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
                 onChange={setActiveTab}
                 tabs={[
                   { id: "overview", label: "Overview" },
+                  ...(lessonPdfs.length > 0 ? [{ id: "lesson-pdf" as const, label: "Lesson PDF" }] : []),
                   {
                     id: "curriculum",
                     label: "Lessons",
                     badge: `${completedOutlineLessons}/${totalOutlineLessons}`,
                   },
-                  { id: "resources", label: "Downloads", badge: totalPdfs },
+                  ...(totalPdfs > 0 ? [{ id: "resources" as const, label: "Downloads", badge: totalPdfs }] : []),
                   ...(current.quizzes.length > 0
                     ? [{ id: "quiz" as const, label: "Quiz", badge: current.quizzes.length }]
                     : []),
@@ -691,12 +699,18 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
                           <Music className="h-4 w-4 text-[var(--jp-copper-ink)]" />
                           Open Kirtan Guide
                         </PortalLinkButton>
-                        <PortalLinkButton href="/practice-studio" variant="quiet" size="sm" className="w-full">
-                          Open Practice Studio
-                        </PortalLinkButton>
+                        {PRACTICE_STUDIO_ENABLED && (
+                          <PortalLinkButton href="/practice-studio" variant="quiet" size="sm" className="w-full">
+                            Open Practice Studio
+                          </PortalLinkButton>
+                        )}
                       </div>
                     </PortalSurface>
                   </div>
+                )}
+
+                {activeTab === "lesson-pdf" && lessonPdfs.length > 0 && (
+                  <LessonPdfTab key={current.lesson.id} links={lessonPdfs} />
                 )}
 
                 {activeTab === "resources" && (

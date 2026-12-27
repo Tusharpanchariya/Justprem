@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { COURSE_META, COURSE_MODULES } from "@/data/courseData";
+import { COURSES, LEVEL_1_ID } from "@/lib/coursePricing";
+import { PRACTICE_STUDIO_ENABLED } from "@/lib/features";
 import { LessonVideo } from "@/components/course/LessonVideo";
 import { CourseCurriculumAccordion } from "@/components/course/CourseCurriculumAccordion";
 
@@ -20,10 +22,10 @@ export default function WatchPage() {
     <div className="mx-auto max-w-7xl px-4 pb-20 pt-28 text-charcoal sm:px-6 lg:px-10">
       <Link href={COURSE_URL} className="inline-flex min-h-11 items-center gap-2 text-sm font-medium hover:text-[#8e5239]">
         <ArrowLeft aria-hidden="true" className="h-4 w-4" />
-        108 Harmonium Course
+        {COURSES[LEVEL_1_ID].name}
       </Link>
 
-      <div className="mt-3 grid items-start gap-10 lg:grid-cols-[1fr_380px] lg:gap-12">
+      <div className="mt-3 grid grid-cols-1 items-start gap-10 lg:grid-cols-[1fr_380px] lg:gap-12">
         <div>
           <LessonVideo
             src="/api/free-lesson"
@@ -44,9 +46,11 @@ export default function WatchPage() {
           <p className="mt-6 text-sm text-[#8e5239]">Free lesson, {LESSON.duration}</p>
           <h1 className="mt-1 font-serif text-4xl leading-tight sm:text-5xl">{LESSON.title}</h1>
           <p className="mt-3 max-w-2xl text-base leading-7 text-charcoal/80">{LESSON.description}</p>
-          <Link href="/practice-studio" className="mt-4 inline-flex min-h-11 items-center text-sm font-medium underline underline-offset-4 hover:text-[#8e5239]">
-            Open the Practice Studio
-          </Link>
+          {PRACTICE_STUDIO_ENABLED && (
+            <Link href="/practice-studio" className="mt-4 inline-flex min-h-11 items-center text-sm font-medium underline underline-offset-4 hover:text-[#8e5239]">
+              Open the Practice Studio
+            </Link>
+          )}
         </div>
 
         <CourseCurriculumAccordion

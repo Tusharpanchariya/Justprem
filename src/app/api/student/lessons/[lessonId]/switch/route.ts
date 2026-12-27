@@ -26,7 +26,7 @@ export async function GET(
   }
   if (result.status === "forbidden") {
     return NextResponse.json(
-      { error: "Enroll in the 108 Harmonium Course to access this lesson.", code: "ENROLLMENT_REQUIRED" },
+      { error: "Enroll in the course to access this lesson.", code: "ENROLLMENT_REQUIRED" },
       { status: 403 },
     );
   }

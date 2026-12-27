@@ -36,13 +36,13 @@ export async function redirectToLessonVideo(file: string, accessToken?: string) 
 }
 
 /** The private link of a lesson for the signed-in student, or the response that refuses it. */
-export async function getStudentLessonLink(request: Request, lessonId: string, options?: { enrolledOnly?: boolean }) {
+export async function getStudentLessonLink(request: Request, lessonId: string) {
   const auth = await requireStudentApi(request);
   if (!auth.ok) return auth.response;
 
   const lesson = (await getCachedCourseCatalog(COURSE_ID)).lessons.find((item) => item.id === lessonId);
   if (!lesson) return new Response("Lesson not found", { status: 404 });
-  if ((options?.enrolledOnly || !lesson.is_preview) && !auth.ctx.isEnrolledInCourse(COURSE_ID)) {
+  if (!lesson.is_preview && !auth.ctx.isEnrolledInCourse(COURSE_ID)) {
     return new Response("This lesson opens with the course", { status: 403 });
   }
 

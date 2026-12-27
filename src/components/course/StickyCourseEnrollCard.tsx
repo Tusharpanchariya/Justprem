@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { PlayCircle, ShieldCheck, Check, Sparkles, ShoppingBag, Download, Video, Music, BookOpen, Clock } from "lucide-react";
 import { COURSE_META } from "@/data/courseData";
+import { CoursePrice } from "@/components/course/CoursePrice";
 
 interface StickyCourseEnrollCardProps {
   onOpenVideoPreview: () => void;
@@ -55,7 +56,7 @@ export function StickyCourseEnrollCard({ onOpenVideoPreview, onEnrollClick }: St
           <div>
             <div className="flex items-baseline gap-2">
               <span className="font-serif text-5xl md:text-6xl text-[#ad684d] tracking-tight">
-                {COURSE_META.priceDisplay}
+                <CoursePrice courseId={COURSE_META.id} />
               </span>
               <span className="text-xs uppercase tracking-widest text-charcoal/60">One-time payment</span>
             </div>
@@ -120,7 +121,7 @@ export function StickyCourseEnrollCard({ onOpenVideoPreview, onEnrollClick }: St
             href="/sound-of-devotion#class-offerings"
             className="inline-block mt-1 text-xs uppercase tracking-wider font-medium text-[#ad684d] hover:underline"
           >
-            Explore 1-on-1 Mentorship (€850) &nbsp; ↗
+            Explore 1-on-1 Mentorship &nbsp; ↗
           </a>
         </div>
       </div>

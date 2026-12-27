@@ -4,12 +4,13 @@ import { LogoHeart } from "@/components/layout/Logo";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { lockSavedLessons } from "@/lib/student/savedLessons";
+import { PRACTICE_STUDIO_ENABLED } from "@/lib/features";
+import { clearSavedLessons, removeDownloadedLessons } from "@/lib/student/savedLessons";
 import { clearStudentApiCache, studentApiFetch, warmStudentPage } from "@/lib/student/clientDataCache";
 import {
   BookOpen,
   Bookmark,
-  CloudDownload,
+  BookmarkCheck,
   Compass,
   Music,
   PlayCircle,
@@ -88,7 +89,7 @@ const PRIMARY_NAV_ITEMS = [
   { label: "Resources", href: "/student/resources", icon: FolderOpen, matchExact: false },
   { label: "My Progress", href: "/student/progress", icon: TrendingUp, matchExact: false },
   { label: "Quizzes", href: "/student/quizzes", icon: CheckSquare, matchExact: false },
-  { label: "Saved lessons", href: "/saved-lessons.html", icon: CloudDownload, matchExact: false },
+  { label: "Saved lessons", href: "/student/saved", icon: BookmarkCheck, matchExact: false },
 ] as const;
 
 const ACCOUNT_NAV_ITEMS = [
@@ -257,7 +258,7 @@ function StudentShellFrame({
   }, [currentMode]);
 
   const handleLogout = async () => {
-    lockSavedLessons();
+    clearSavedLessons();
     clearStudentApiCache();
     await studentApiFetch("/api/auth/logout", { method: "POST" });
     router.push("/auth/login");
@@ -265,16 +266,15 @@ function StudentShellFrame({
   };
 
   useEffect(() => {
-    // Opens saved lessons without internet. The lines below clear what the earlier version of this feature stored.
-    void navigator.serviceWorker?.register("/student-sw.js").catch(() => {});
-    void window.caches?.delete("justprem-offline-shell-v1").catch(() => {});
+    // Clears what earlier versions of saved lessons kept on the device.
+    void removeDownloadedLessons().catch(() => {});
     window.indexedDB?.deleteDatabase("justprem-offline-media");
     void navigator.storage?.getDirectory?.().then((dir) => dir.removeEntry("jp-offline-media-v1", { recursive: true })).catch(() => {});
   }, []);
 
   useEffect(() => {
     const handleSessionStorageChange = (event: StorageEvent) => {
-      if (!event.key || event.key === "jp-offline-owner-scope" || event.key.includes("auth")) {
+      if (!event.key || event.key.includes("auth")) {
         clearStudentApiCache();
       }
     };
@@ -364,6 +364,7 @@ function StudentShellFrame({
     if (pathname?.startsWith("/student/kirtan-guide")) return "Kirtan Guide";
     if (pathname?.startsWith("/student/studio")) return "Practice Studio";
     if (pathname?.startsWith("/student/library")) return "Personal Library";
+    if (pathname?.startsWith("/student/saved")) return "Saved Lessons";
     if (pathname?.startsWith("/student/resources")) return "Course Resources";
     if (pathname?.startsWith("/student/progress")) return "Learning Progress";
     if (pathname?.startsWith("/student/quizzes")) return "Quizzes";
@@ -414,8 +415,6 @@ function StudentShellFrame({
       className,
     };
 
-    // The saved page also works without internet, so it is a plain page outside the app.
-    if (item.href.endsWith(".html")) return <a key={item.href} href={item.href} {...sharedProps}>{contents}</a>;
     return <Link key={item.href} href={item.href} {...sharedProps}>{contents}</Link>;
   };
 
@@ -495,18 +494,20 @@ function StudentShellFrame({
                 <nav className="space-y-1" aria-label="Learning Navigation">
                   {PRIMARY_NAV_ITEMS.map((item) => renderNavLink(item))}
                 </nav>
-                <div className="mt-3 border-t border-white/10 pt-3">
-                  <Link
-                    href="/practice-studio"
-                    title="Practice Studio"
-                    className={`group flex min-h-11 items-center rounded-md px-3 text-[13.5px] text-white/75 transition-colors hover:bg-white/8 hover:text-white ${
-                      collapsed ? "justify-center" : "justify-center lg:justify-start lg:gap-3"
-                    }`}
-                  >
-                    <Compass className="h-[18px] w-[18px] shrink-0 text-[#D7AC84]" strokeWidth={1.7} />
-                    {!collapsed && <span className="hidden truncate lg:inline">Practice Studio</span>}
-                  </Link>
-                </div>
+                {PRACTICE_STUDIO_ENABLED && (
+                  <div className="mt-3 border-t border-white/10 pt-3">
+                    <Link
+                      href="/practice-studio"
+                      title="Practice Studio"
+                      className={`group flex min-h-11 items-center rounded-md px-3 text-[13.5px] text-white/75 transition-colors hover:bg-white/8 hover:text-white ${
+                        collapsed ? "justify-center" : "justify-center lg:justify-start lg:gap-3"
+                      }`}
+                    >
+                      <Compass className="h-[18px] w-[18px] shrink-0 text-[#D7AC84]" strokeWidth={1.7} />
+                      {!collapsed && <span className="hidden truncate lg:inline">Practice Studio</span>}
+                    </Link>
+                  </div>
+                )}
               </div>
             </div>
 
@@ -728,14 +729,16 @@ function StudentShellFrame({
                 </p>
                 <nav className="mt-2 space-y-1">
                   {PRIMARY_NAV_ITEMS.map((item) => renderNavLink(item, true))}
-                  <Link
-                    href="/practice-studio"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="group flex min-h-11 items-center gap-3 rounded-md px-3 text-[13.5px] text-white/75 transition-colors hover:bg-white/8 hover:text-white"
-                  >
-                    <Compass className="h-[18px] w-[18px] shrink-0 text-[#D7AC84]" strokeWidth={1.7} />
-                    <span className="truncate">Practice Studio</span>
-                  </Link>
+                  {PRACTICE_STUDIO_ENABLED && (
+                    <Link
+                      href="/practice-studio"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="group flex min-h-11 items-center gap-3 rounded-md px-3 text-[13.5px] text-white/75 transition-colors hover:bg-white/8 hover:text-white"
+                    >
+                      <Compass className="h-[18px] w-[18px] shrink-0 text-[#D7AC84]" strokeWidth={1.7} />
+                      <span className="truncate">Practice Studio</span>
+                    </Link>
+                  )}
                 </nav>
                 <p className="mt-5 px-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-white/45">
                   Account

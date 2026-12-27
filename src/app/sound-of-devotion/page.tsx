@@ -2,8 +2,10 @@ import Image from "next/image";
 import Link from "next/link";
 import { BhaktiYogaOffers } from "@/components/classes/BhaktiYogaOffers";
 import { ReadMoreText } from "@/components/ReadMoreText";
+import { CourseOfferNote, CoursePrice } from "@/components/course/CoursePrice";
+import { COURSE_MODULES, TEACHER_NAME } from "@/data/courseData";
+import { COURSES, LEVEL_1_ID, LEVEL_2_ID } from "@/lib/coursePricing";
 import { getHarmoniumImageUrl } from "@/lib/media/harmoniumImages";
-
 
 const foundations = [
   ["01", "Harmonium", "A practical foundation in posture, bellows, notes, scales, chords, melody and playing while singing."],
@@ -16,26 +18,13 @@ const foundations = [
   ["08", "Kīrtan", "Build confidence with call and response, simple transitions and a personal kīrtan flow."],
 ];
 
-const sessions = [
-  ["01", "Opening the Voice", "Breath, listening, vocal activation, introduction to Bhakti and sacred sound."],
-  ["02", "Meeting the Harmonium", "Instrument anatomy, posture, bellows, notes, Sa and basic hand coordination."],
-  ["03", "The Language of Sound", "Sargam, scales, pitch, resonance, ear training and Indian / Western musical concepts."],
-  ["04", "Mantra & Sanskrit", "Pronunciation, meaning, rhythm and conscious chanting."],
-  ["05", "Voice & Melody", "Vocal development, melody, simple scales and singing with the harmonium."],
-  ["06", "The Heart of Bhakti", "Bhakti Yoga, nāma, bhāva, kīrtan and devotional intention."],
-  ["07", "Building the Kīrtan", "Chords, rhythm, repetition, call-and-response and simple kīrtan structure."],
-  ["08", "Finding Your Own Sound", "Transposition, listening, improvisation, confidence and personal expression."],
-  ["09", "Your Voice as Practice", "Combine breath, meditation, mantra, voice and harmonium into personal practice."],
-  ["10", "The Offering", "Bring voice, harmonium, mantra, breath, meditation and Bhakti together."],
-];
-
-const outcomes = [
-  ["Your Harmonium Foundation", "Understand the fundamentals to continue developing from beginner toward intermediate level."],
-  ["Your Voice Practice", "Take away vocal activation, breath and listening practices to continue independently."],
-  ["Your Mantra Foundation", "Learn an aware approach to Sanskrit pronunciation, mantra, melody and repetition."],
-  ["Your Kīrtan Repertoire", "Leave with devotional chants connected with different expressions of Bhakti."],
-  ["Your Sacred Sound Practice", "Return to practices for listening, breath, meditation, voice and sound."],
-  // ["Your Digital Manual", "Receive Path of Bhakti Yoga — The Sound of Devotion, a personal manual for continuing your practice."],
+/** One line for each module of the recorded course, in course order. */
+const moduleSummaries = [
+  "Welcome, our journey, Bhakti Yoga, Nāda Yoga and the sound of Om.",
+  "Its story, what is inside, posture, bellows, fingers and the keyboard.",
+  "Warm-up with Om, Sa and Pa, and sargam with the harmonium.",
+  "Five major scales, minor scales, chords and family chords.",
+  "Eleven kirtans to sing and play, with words, meaning and chords.",
 ];
 
 function Eyebrow({ children }: { children: React.ReactNode }) {
@@ -47,7 +36,7 @@ export default function SoundOfDevotionPage() {
     <div className="overflow-hidden bg-ivory pt-20 text-charcoal selection:bg-[#d9b29c] selection:text-forest">
       <section className="mx-auto grid max-w-7xl gap-12 px-6 py-16 md:grid-cols-[1.03fr_.97fr] md:items-center md:gap-16 md:px-12 md:py-28">
         <div className="max-w-2xl">
-          <Eyebrow>Private 1-to-1 course · Path of Bhakti Yoga</Eyebrow>
+          <Eyebrow>Recorded course and live guidance · Path of Bhakti Yoga</Eyebrow>
           <h1 className="font-bodoni text-[clamp(2.5rem,6vw,5rem)] leading-[.82] tracking-[-.045em]">
             THE SOUND<br />
             <em className="font-bodoni italic text-[#ad684d]">of devotion</em>
@@ -55,8 +44,13 @@ export default function SoundOfDevotionPage() {
           <p className="mt-9 max-w-xl text-balance font-serif text-xl leading-tight md:text-2xl">A journey into voice, mantra, harmonium and Bhakti Yoga.</p>
           <p className="mt-4 max-w-lg text-pretty text-sm leading-7 text-charcoal/70 md:text-base">Learn to connect with your own voice, understand sacred sound, chant Sanskrit mantras with awareness, and accompany your voice on the harmonium.</p>
           <div className="mt-8 flex flex-wrap gap-3">
-            <Link href="/sound-of-devotion/recorded-foundation" className="inline-flex min-h-12 items-center justify-center bg-[#567262] px-6 text-xs uppercase tracking-widest text-ivory transition-colors hover:bg-forest">Explore Recorded Course (€108)&nbsp; ↗</Link>
-            <Link href="#class-offerings" className="inline-flex min-h-12 items-center justify-center border border-charcoal/20 px-6 text-xs uppercase tracking-widest hover:border-charcoal transition-colors">1-on-1 Mentorship&nbsp; ↓</Link>
+            <div>
+              <Link href={COURSES[LEVEL_1_ID].route} className="inline-flex min-h-12 items-center justify-center gap-1.5 bg-[#567262] px-3 text-xs uppercase tracking-wider lg:px-6 lg:tracking-widest text-ivory transition-colors hover:bg-forest">
+                <span>Explore Recorded Course · <CoursePrice courseId={LEVEL_1_ID} /> ↗</span>
+              </Link>
+              <CourseOfferNote className="mt-2 text-xs text-charcoal/70" />
+            </div>
+            <Link href="#class-offerings" className="inline-flex min-h-12 items-center justify-center self-start border border-charcoal/20 px-6 text-xs uppercase tracking-widest hover:border-charcoal transition-colors">1-on-1 Mentorship&nbsp; ↓</Link>
           </div>
         </div>
         <figure className="relative aspect-[4/5] overflow-hidden bg-sage shadow-[16px_16px_0_#e8e0d1] md:aspect-[4/4.25]">
@@ -69,7 +63,7 @@ export default function SoundOfDevotionPage() {
 
       <section className="mx-auto grid max-w-7xl gap-12 px-6 py-20 md:grid-cols-2 md:gap-28 md:px-12 md:py-36">
         <div>
-          <Eyebrow>01 / The idea</Eyebrow>
+          <Eyebrow>02 / The idea</Eyebrow>
           <h2 className="max-w-md font-serif text-[clamp(2.2rem,4vw,3.8rem)] leading-[.85]">More than a<br /><em className="text-[#ad684d]">singing course.</em></h2>
           <div className="mt-10 relative w-48 aspect-[3/4] shadow-md">
             <Image src="/course_images/Image-24C126EF-EyumiWlBmSz113gStulPlchY4rjGmt.jpeg" alt="Path of Bhakti Yoga - Voice for Devotion" fill sizes="192px" className="object-cover" />
@@ -85,7 +79,7 @@ export default function SoundOfDevotionPage() {
 
       <section id="journey" className="mx-auto max-w-7xl px-6 py-20 md:px-12 md:py-32">
         <div className="grid gap-8 border-b border-charcoal/15 pb-10 md:grid-cols-[1.1fr_.9fr] md:items-end">
-          <div><Eyebrow>02 / The foundations</Eyebrow><h2 className="font-serif text-[clamp(2.2rem,4vw,3.8rem)] leading-[.85]">What you will<br /><em className="text-[#ad684d]">learn</em></h2></div>
+          <div><Eyebrow>03 / The foundations</Eyebrow><h2 className="font-serif text-[clamp(2.2rem,4vw,3.8rem)] leading-[.85]">What you will<br /><em className="text-[#ad684d]">learn</em></h2></div>
           <p className="max-w-sm text-sm leading-6 text-charcoal/70 md:text-base">Eight strands of practice, woven together into one clear and personal path.</p>
         </div>
         <div className="grid border-l border-charcoal/15 sm:grid-cols-2 lg:grid-cols-4">
@@ -99,35 +93,36 @@ export default function SoundOfDevotionPage() {
       </section>
 
       <section className="mx-auto max-w-7xl px-6 py-20 md:px-12 md:py-32">
-        <div className="grid gap-8 border-b border-charcoal/15 pb-10 md:grid-cols-[1.1fr_.9fr] md:items-end"><div><Eyebrow>03 / The journey</Eyebrow><h2 className="font-serif text-[clamp(2.2rem,4vw,3.8rem)] leading-[.85]">Ten sessions.<br /><em className="text-[#ad684d]">A lasting practice.</em></h2></div><p className="max-w-sm text-sm leading-6 text-charcoal/70 md:text-base">One private session each week. A gentle progression from first breath to personal offering.</p></div>
-        <div className="grid md:grid-cols-2">{sessions.map(([number, title, description]) => <article key={number} className="grid min-h-40 grid-cols-[40px_1fr_auto] gap-3 border-b border-charcoal/15 py-7 md:px-6"><span className="pt-1 text-[10px] tracking-widest text-[#ad684d]">{number}</span><div><h3 className="font-serif text-2xl leading-tight tracking-tight">{title}</h3><p className="mt-3 max-w-md text-pretty text-sm leading-6 text-charcoal/65">{description}</p></div><span className="pt-1 text-wood">↗</span></article>)}</div>
+        <div className="grid gap-8 border-b border-charcoal/15 pb-10 md:grid-cols-[1.1fr_.9fr] md:items-end"><div><Eyebrow>04 / Inside the course</Eyebrow><h2 className="font-serif text-[clamp(2.2rem,4vw,3.8rem)] leading-[.85]">Five modules.<br /><em className="text-[#ad684d]">A lasting practice.</em></h2></div><p className="max-w-sm text-sm leading-6 text-charcoal/70 md:text-base">From your first breath to your first full kirtan.</p></div>
+        <ol className="grid md:grid-cols-2">{COURSE_MODULES.map((module, index) => <li key={module.id} className="grid min-h-32 grid-cols-[40px_1fr_auto] gap-3 border-b border-charcoal/15 py-7 md:px-6"><span aria-hidden="true" className="font-serif text-2xl leading-tight text-[#ad684d]">{index + 1}</span><div><h3 className="font-serif text-2xl leading-tight tracking-tight">{module.title}</h3><p className="mt-3 max-w-md text-pretty text-sm leading-6 text-charcoal/65">{moduleSummaries[index]}</p></div><span className="pt-1 text-sm text-charcoal/65">{module.lessons.length} lessons</span></li>)}</ol>
       </section>
 
-
-      <section className="mx-auto grid max-w-7xl gap-12 px-6 py-20 md:grid-cols-[.95fr_1.05fr] md:px-12 md:py-36"><div><Eyebrow>05 / After the course</Eyebrow><h2 className="font-serif text-[clamp(3.2rem,6vw,5.4rem)] leading-[.86]">When the course ends,<br /><em className="text-[#ad684d]">your practice begins.</em></h2><p className="mt-7 max-w-md text-sm leading-6 text-charcoal/65">The value of these ten sessions lives in what you can carry forward — with clarity, confidence and a way to keep learning.</p><ol className="mt-9 space-y-3 text-xs uppercase tracking-widest text-[#567262]"><li>Learn ↓</li><li>Practice ↓</li><li>Listen ↓</li><li>Express ↓</li><li>Devote</li></ol></div><div className="grid border-l border-t border-charcoal/15 sm:grid-cols-2">{outcomes.map(([title, copy]) => <article key={title} className="flex min-h-52 flex-col border-b border-r border-charcoal/15 p-6"><span className="text-[#ad684d]">◌</span><h3 className="mt-4 font-serif text-2xl leading-tight tracking-tight">{title}</h3><p className="mt-3 text-pretty text-sm leading-6 text-charcoal/65">{copy}</p></article>)}</div></section>
+      <section className="mx-auto max-w-7xl px-6 py-16 text-center md:px-12 md:py-24">
+        <h2 className="text-balance font-serif text-[clamp(1.75rem,3.6vw,3.25rem)] leading-tight">When the course ends, <em className="text-[#ad684d]">your practice begins.</em></h2>
+      </section>
 
       <section className="mx-auto grid max-w-6xl items-center gap-10 px-6 py-20 md:grid-cols-2 md:gap-20 md:py-36"><div className="relative aspect-[4/5] overflow-hidden"><Image src="/course_images/justprem-kirtan.png" alt="Prem and Ananda singing and playing harmonium" fill sizes="(max-width: 768px) 100vw, 45vw" className="object-cover object-center" /></div><div className="max-w-xl"><Eyebrow>A private experience</Eyebrow><h2 className="font-serif text-[clamp(2.2rem,4vw,3.8rem)] leading-[.86]">Your voice<br /><em className="text-[#ad684d]">is unique.</em></h2><p className="mt-8 text-pretty text-base leading-7 text-charcoal/70">Unlike a large group course, every session is adapted to your voice, musical experience, harmonium level, learning speed, repertoire, questions and personal practice.</p><ul className="mt-7 space-y-3 text-sm leading-6 text-[#567262]"><li>—&nbsp; Complete beginners welcome</li><li>—&nbsp; Direct corrections and guidance</li><li>—&nbsp; Learn at your own natural pace</li><li>—&nbsp; A harmonium is recommended between sessions</li></ul></div></section>
 
-      <section className="bg-[#f0ece1] px-6 py-20 md:py-32"><div className="mx-auto grid max-w-6xl gap-12 md:grid-cols-2 md:items-center"><div className="max-w-xl"><Eyebrow>07 / Your invitation</Eyebrow><h2 className="font-serif text-[clamp(2.2rem,4vw,3.8rem)] leading-[.84]">Your voice is an<br /><em className="text-[#ad684d]">instrument of connection.</em></h2><p className="mt-7 max-w-md text-pretty text-base leading-7 text-charcoal/70">You do not need a perfect voice. You do not need to become a professional musician. You only need the willingness to listen, practice and express.</p></div><aside className="mx-auto w-full max-w-md border border-charcoal/15 bg-ivory p-8 shadow-[12px_12px_0_#e4ddce] md:p-10"><Eyebrow>The Sound of Devotion</Eyebrow><h3 className="font-serif text-3xl leading-tight">Path of Bhakti Yoga</h3><p className="mt-7 font-serif text-6xl text-[#ad684d]">€850</p><ul className="mt-7 space-y-3 border-t border-charcoal/15 pt-6 text-sm leading-6 text-charcoal/70"><li>10 private 1-to-1 sessions</li><li>90 minutes each · once a week</li><li>Approximately 2 months</li><li>Digital practice manual included</li></ul><Link href="#class-offerings" className="mt-8 flex min-h-12 items-center justify-center bg-[#567262] px-6 text-xs uppercase tracking-widest text-ivory transition-colors hover:bg-forest">Begin your journey&nbsp; ↗</Link><p className="mt-4 text-center text-xs leading-5 text-charcoal/60">A harmonium is recommended for practice between sessions.</p></aside></div></section>
+      <section className="bg-[#f0ece1] px-6 py-20 md:py-32"><div className="mx-auto grid max-w-6xl gap-12 md:grid-cols-2 md:items-center"><div className="max-w-xl"><Eyebrow>05 / Your invitation</Eyebrow><h2 className="font-serif text-[clamp(2.2rem,4vw,3.8rem)] leading-[.84]">Your voice is an<br /><em className="text-[#ad684d]">instrument of connection.</em></h2><p className="mt-7 max-w-md text-pretty text-base leading-7 text-charcoal/70">You do not need a perfect voice. You do not need to become a professional musician. You only need the willingness to listen, practice and express.</p></div><aside className="mx-auto w-full max-w-md border border-charcoal/15 bg-ivory p-8 shadow-[12px_12px_0_#e4ddce] md:p-10"><Eyebrow>The Sound of Devotion</Eyebrow><h3 className="font-serif text-3xl leading-tight">Path of Bhakti Yoga</h3><p className="mt-7 font-serif text-6xl text-[#ad684d]"><CoursePrice courseId={LEVEL_2_ID} oldClassName="text-3xl text-charcoal/50" /></p><CourseOfferNote className="mt-3 text-sm text-[#567262]" /><ul className="mt-7 space-y-3 border-t border-charcoal/15 pt-6 text-sm leading-6 text-charcoal/70"><li>Full recorded course + 4 private live lessons</li><li>90 minutes each, one after each module</li><li>At your own pace, approximately 2 months</li><li>Digital practice manual included</li></ul><Link href={COURSES[LEVEL_2_ID].route} className="mt-8 flex min-h-12 items-center justify-center bg-[#567262] px-6 text-xs uppercase tracking-widest text-ivory transition-colors hover:bg-forest">Begin your journey&nbsp; ↗</Link><p className="mt-4 text-center text-xs leading-5 text-charcoal/60">A harmonium is recommended for practice between sessions.</p></aside></div></section>
       <section className="mx-auto max-w-7xl px-6 py-20 md:px-12 md:py-32">
         <div className="grid gap-10 md:grid-cols-[1.05fr_.9fr] md:items-end mb-16">
-          <div><p className="mb-6 text-[10px] uppercase tracking-[0.22em] text-wood md:text-xs">08 / YOUR GUIDES</p><h2 className="font-serif text-[clamp(2.5rem,5vw,4.5rem)] leading-[.82] tracking-[-.045em]">Walk with<br /><em className="text-[#ad684d]">trusted guides.</em></h2></div>
+          <div><p className="mb-6 text-[10px] uppercase tracking-[0.22em] text-wood md:text-xs">06 / YOUR GUIDES</p><h2 className="font-serif text-[clamp(2.5rem,5vw,4.5rem)] leading-[.82] tracking-[-.045em]">Walk with<br /><em className="text-[#ad684d]">trusted guides.</em></h2></div>
           <div><p className="max-w-md text-sm leading-6 text-charcoal/70">Every student is met with presence, patience and practical guidance throughout the journey.</p></div>
         </div>
 
         <div className="grid lg:grid-cols-2 bg-[#f4efe5]">
           <div className="grid items-start gap-8 p-8 md:grid-cols-[auto_1fr] lg:grid-cols-1 lg:p-10 border-b lg:border-b-0 lg:border-r border-charcoal/15">
             <div className="relative aspect-[4/5] w-32 md:w-40 lg:w-full shrink-0 shadow-md">
-              <Image src="/course_images/shoorsena.jpeg" alt="Shoorsena Das" fill sizes="(min-width: 1024px) 560px, 160px" className="object-cover" />
+              <Image src="/course_images/shoorsena.jpeg" alt={TEACHER_NAME} fill sizes="(min-width: 1024px) 560px, 160px" className="object-cover" />
             </div>
             <div>
               <p className="text-[10px] uppercase tracking-widest text-charcoal/50">BHAKTI GUIDE · HARMONIUM TEACHER</p>
-              <h3 className="mt-4 font-serif text-3xl lg:text-4xl text-charcoal">Shoorsena Das</h3>
+              <h3 className="mt-4 font-serif text-3xl lg:text-4xl text-charcoal">{TEACHER_NAME}</h3>
               <ReadMoreText
-                previewText={<p>Shoorasena Das alchemized the seed that was planted in his heart during his own healing journey into a vision. With the blessing of his Guru, that seed became Just Prem and is now flourishing beyond his self-transformation, in service of his dharma.</p>}
+                previewText={<p>{TEACHER_NAME} alchemized the seed that was planted in his heart during his own healing journey into a vision. With the blessing of his Guru, that seed became Just Prem and is now flourishing beyond his self-transformation, in service of his dharma.</p>}
                 fullText={<div className="space-y-4">
-                  <p>Shoorasena Das alchemized the seed that was planted in his heart during his own healing journey into a vision. With the blessing of his Guru, that seed became Just Prem and is now flourishing beyond his self-transformation, in service of his dharma.</p>
-                  <p>In Sanskrit, Prem is the highest expression of Divine Love—a love that asks nothing in return, a love that transforms from the inside out. Through kirtans, pilgrimages in the Himalayas, moments of silence, yoga or casual conversations, Shoorasena&apos;s deepest wish is to help others remember who they truly are, by building bridges between the heart and the Divine, with music and sound as a prayer.</p>
+                  <p>{TEACHER_NAME} alchemized the seed that was planted in his heart during his own healing journey into a vision. With the blessing of his Guru, that seed became Just Prem and is now flourishing beyond his self-transformation, in service of his dharma.</p>
+                  <p>In Sanskrit, Prem is the highest expression of Divine Love—a love that asks nothing in return, a love that transforms from the inside out. Through kirtans, pilgrimages in the Himalayas, moments of silence, yoga or casual conversations, {TEACHER_NAME.split(" ")[0]}&apos;s deepest wish is to help others remember who they truly are, by building bridges between the heart and the Divine, with music and sound as a prayer.</p>
                   <p>To walk this path with an open heart. To keep healing, keep learning and keep serving. And to remind every soul he meets that they have always belonged—to love, to each other and to God.</p>
                 </div>}
               />
@@ -153,7 +148,7 @@ export default function SoundOfDevotionPage() {
         </div>
       </section>
 
-      <section className="relative min-h-[620px] bg-forest px-6 py-20 text-ivory md:min-h-[680px] md:py-32"><Image src={getHarmoniumImageUrl("mainpage.JPG")} alt="The Sound of Devotion" fill sizes="100vw" className="object-cover object-center opacity-35" /><div className="absolute inset-0 bg-gradient-to-r from-forest via-forest/70 to-transparent" /><div className="relative mx-auto max-w-7xl"><Eyebrow>The journey begins with one sound</Eyebrow><h2 className="max-w-3xl font-bodoni text-[clamp(2.8rem,6vw,5.5rem)] leading-[.82] tracking-[-.045em]">THE SOUND<br /><em className="font-bodoni italic text-[#efc797]">of devotion</em></h2><p className="mt-9 max-w-md font-serif text-2xl italic leading-relaxed">From breath to voice.<br />From voice to vibration.<br />From vibration to devotion.</p><div className="mt-8 flex flex-wrap gap-4"><Link href="#class-offerings" className="inline-flex min-h-12 items-center justify-center bg-ivory px-6 text-xs uppercase tracking-widest text-forest transition-colors hover:bg-[#efc797]">Begin your journey&nbsp; ↗</Link><Link href="/harmoniums" className="inline-flex min-h-12 items-center justify-center px-4 text-xs uppercase tracking-widest hover:text-[#efc797]">Explore JustPrem.shop&nbsp; ↗</Link></div><p className="mt-8 text-xs uppercase tracking-widest text-ivory/70">€650 · 10 private sessions · ~2 months</p></div></section>
+      <section className="relative min-h-[620px] bg-forest px-6 py-20 text-ivory md:min-h-[680px] md:py-32"><Image src={getHarmoniumImageUrl("mainpage.JPG")} alt="The Sound of Devotion" fill sizes="100vw" className="object-cover object-center opacity-35" /><div className="absolute inset-0 bg-gradient-to-r from-forest via-forest/70 to-transparent" /><div className="relative mx-auto max-w-7xl"><Eyebrow>The journey begins with one sound</Eyebrow><h2 className="max-w-3xl font-bodoni text-[clamp(2.8rem,6vw,5.5rem)] leading-[.82] tracking-[-.045em]">THE SOUND<br /><em className="font-bodoni italic text-[#efc797]">of devotion</em></h2><p className="mt-9 max-w-md font-serif text-2xl italic leading-relaxed">From breath to voice.<br />From voice to vibration.<br />From vibration to devotion.</p><div className="mt-8 flex flex-wrap gap-4"><Link href={COURSES[LEVEL_1_ID].route} className="inline-flex min-h-12 items-center justify-center bg-ivory px-6 text-xs uppercase tracking-widest text-forest transition-colors hover:bg-[#efc797]">Begin your journey&nbsp; ↗</Link><Link href="/harmoniums" className="inline-flex min-h-12 items-center justify-center px-4 text-xs uppercase tracking-widest hover:text-[#efc797]">Explore JustPrem.shop&nbsp; ↗</Link></div></div></section>
     </div>
   );
 }

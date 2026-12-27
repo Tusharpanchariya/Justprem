@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { ChevronDown, Lock, Play } from "lucide-react";
-import { COURSE_META, COURSE_MODULES } from "@/data/courseData";
+import { CourseOfferUntil, CoursePrice } from "@/components/course/CoursePrice";
+import { COURSE_MODULES } from "@/data/courseData";
+import { LEVEL_1_ID } from "@/lib/coursePricing";
 
 interface CourseCurriculumAccordionProps {
   freeLessonUrl: string;
@@ -19,7 +21,7 @@ export function CourseCurriculumAccordion({ freeLessonUrl, isOpening, onSelectLo
     <section id="curriculum" className="scroll-mt-24">
       <h2 className="font-serif text-3xl text-charcoal sm:text-4xl">Lessons</h2>
       <p className="mt-2 text-base text-charcoal/75">
-        Lesson one is free. The rest open with the course, {COURSE_META.priceDisplay}.
+        Lesson one is free. The rest open with the course, <CoursePrice courseId={LEVEL_1_ID} /><CourseOfferUntil />.
       </p>
 
       <div className="mt-6 border-t border-charcoal/15">

@@ -146,7 +146,7 @@ export function StudioKeyboardPlayer({
   return (
     <div className="jp-surface min-w-0 max-w-full p-5">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <span className="jp-notation text-xs font-semibold uppercase tracking-[0.12em] text-[var(--jp-muted)]">
+        <span className="jp-notation text-xs font-semibold text-[var(--jp-muted)]">
           {label}
         </span>
 

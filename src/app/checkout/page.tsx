@@ -8,8 +8,10 @@ import { useRouter } from "next/navigation";
 import { PayPalButton } from "@/components/commerce/PayPalButton";
 import { getDialCode, LocationFields, PhoneCountryField } from "@/components/commerce/LocationFields";
 import Link from "next/link";
-import { COURSE_META } from "@/data/courseData";
-import { getDeliveryFee } from "@/lib/pricing";
+import { CourseOfferNote } from "@/components/course/CoursePrice";
+import { useCourseOffer } from "@/hooks/useCourseOffer";
+import { COURSES, formatEUR, isCourseProduct, PAYPAL_COURSE_FEE_PERCENT } from "@/lib/coursePricing";
+import { getDeliveryFee, getPayPalFee } from "@/lib/pricing";
 import { PurchaseTermsAgreement } from "@/components/commerce/PurchaseTermsAgreement";
 import { HARMONIUM_POLICY_VERSION } from "@/lib/harmoniumPurchasePolicies";
 
@@ -36,9 +38,12 @@ export default function CheckoutPage() {
   const [isProcessing, setIsProcessing] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState<"razorpay" | "wise" | "paypal">("razorpay");
   const router = useRouter();
-  const hasCourse = items.some((item) => item.id === COURSE_META.id);
-  const courseOnly = hasCourse && items.every((item) => item.id === COURSE_META.id);
-  const courseFlag = hasCourse ? "&course=1" : "";
+  const offerActive = useCourseOffer();
+  const courseIds = items.map((item) => item.id).filter(isCourseProduct);
+  const courseKey = courseIds.join(",");
+  const hasCourse = courseIds.length > 0;
+  const courseOnly = hasCourse && courseIds.length === items.length;
+  const courseFlag = hasCourse ? `&course=${encodeURIComponent(courseIds[0])}${courseOnly ? "" : "&more=1"}` : "";
 
   // Form States
   const [email, setEmail] = useState("");
@@ -62,9 +67,13 @@ export default function CheckoutPage() {
   const checkoutFormRef = useRef<HTMLFormElement>(null);
   const fullPhone = `${getDialCode(phoneCountryCode)}${phone.replace(/[^0-9]/g, "")}`;
   const previousFingerprint = useRef("");
-  const checkoutFingerprint = JSON.stringify([items.map(({ id, quantity }) => [id, quantity]), cartTotal, appliedCoupon?.code, referralCode.trim(), email, name, fullPhone, address, city, region, country, countryCode, postalCode]);
+  const deliveryFee = getDeliveryFee(items);
+  const paypalFee = getPayPalFee(items, appliedCoupon?.discount, paymentMethod);
+  const payPalExtra = getPayPalFee(items, appliedCoupon?.discount, "paypal");
+  const orderTotal = Math.max(0, cartTotal + deliveryFee - (appliedCoupon?.discount || 0)) + paypalFee;
+  const checkoutFingerprint = JSON.stringify([items.map(({ id, quantity }) => [id, quantity]), orderTotal, appliedCoupon?.code, referralCode.trim(), email, name, fullPhone, address, city, region, country, countryCode, postalCode]);
   const termsAreCurrent = termsAccepted && acceptedFingerprint === checkoutFingerprint;
-  const consentInput = { accepted: termsAreCurrent, policyVersion: HARMONIUM_POLICY_VERSION, countryCode, country, email, name, phone: fullPhone, address, city, region, postalCode, referralCode: referralCode.trim() };
+  const consentInput = { accepted: termsAreCurrent, policyVersion: HARMONIUM_POLICY_VERSION, countryCode, country, email, name, phone: fullPhone, address, city, region, postalCode, referralCode: referralCode.trim(), paymentMethod, shownTotal: orderTotal };
   useEffect(() => {
     if (previousFingerprint.current && previousFingerprint.current !== checkoutFingerprint) {
       setTermsAccepted(false);
@@ -79,20 +88,22 @@ export default function CheckoutPage() {
     let active = true;
     void (async () => {
       try {
-        const response = await fetch(`/api/courses/${COURSE_META.id}/enroll-intent`, { method: "POST", cache: "no-store" });
-        const data = (await response.json()) as { alreadyEnrolled?: boolean; loginUrl?: string; error?: string; student?: { email: string; fullName: string } };
-        if (!active) return;
-        if (data.loginUrl) { router.replace(data.loginUrl); return; }
-        if (data.alreadyEnrolled) { removeItem(COURSE_META.id); if (courseOnly) router.replace("/student"); return; }
-        if (!data.student) { setCheckoutError(data.error || "Could not check your student account. Please reload the page."); return; }
-        setEmail(data.student.email);
-        setName((current) => current || data.student!.fullName);
+        const ids = courseKey.split(",");
+        for (const id of ids) {
+          const response = await fetch(`/api/courses/${id}/enroll-intent`, { method: "POST", cache: "no-store" });
+          const data = (await response.json()) as { alreadyEnrolled?: boolean; loginUrl?: string; error?: string; student?: { email: string; fullName: string } };
+          if (!active) return;
+          if (data.loginUrl) { router.replace(data.loginUrl); return; }
+          // Already theirs: take it out of the cart, never charge twice.
+          if (data.alreadyEnrolled) { removeItem(id); if (courseOnly && ids.length === 1) router.replace("/student"); return; }
+          if (!data.student) { setCheckoutError(data.error || "Could not check your student account. Please reload the page."); return; }
+          setEmail(data.student.email);
+          setName((current) => current || data.student!.fullName);
+        }
       } catch { if (active) setCheckoutError("Could not check your student account. Please reload the page."); }
     })();
     return () => { active = false; };
-  }, [hasCourse, courseOnly, removeItem, router]);
-  const deliveryFee = getDeliveryFee(items);
-  const discountedTotal = Math.max(0, cartTotal + deliveryFee - (appliedCoupon?.discount || 0));
+  }, [hasCourse, courseKey, courseOnly, removeItem, router]);
   const applyCoupon = async () => {
     setCouponError("");
     const response = await fetch("/api/coupon", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: couponInput, subtotal: cartTotal }) });
@@ -156,7 +167,7 @@ export default function CheckoutPage() {
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ items, couponCode: appliedCoupon?.code, consentId: acceptance.consentId }),
+        body: JSON.stringify({ consentId: acceptance.consentId }),
       });
       
       const orderData = await response.json();
@@ -172,7 +183,7 @@ export default function CheckoutPage() {
         amount: orderData.amount,
         currency: orderData.currency,
         name: "JustPrem",
-        description: courseOnly ? COURSE_META.title : "Instrument Purchase",
+        description: courseOnly ? items.map((item) => item.name).join(", ") : "Instrument Purchase",
         order_id: orderData.id,
         handler: async function (response: RazorpayPaymentResponse) {
           try {
@@ -381,6 +392,12 @@ export default function CheckoutPage() {
                     <div>
                       <h3 className="font-medium text-charcoal">PayPal</h3>
                       <p className="text-xs text-charcoal/60 mt-1">Fast, safe, and secure international payments.</p>
+                      {payPalExtra > 0 && (
+                        <p className="mt-2 text-sm leading-6 text-charcoal">
+                          PayPal fee ({PAYPAL_COURSE_FEE_PERCENT}%): €{payPalExtra.toFixed(2)}
+                          <span className="block text-xs text-charcoal/60">Paying another way? There is no extra fee.</span>
+                        </p>
+                      )}
                     </div>
                   </label>
                 </div>
@@ -454,7 +471,7 @@ export default function CheckoutPage() {
               {items.map(item => (
                 <div key={item.id} className="flex justify-between items-center">
                   <div className="flex items-center gap-4">
-                    <div className="w-16 h-16 bg-sandstone/30 relative">
+                    <div className="w-16 h-16 shrink-0 bg-sandstone/30 relative">
                       <div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url(${item.image})` }} />
                       <span className="absolute -top-2 -right-2 bg-charcoal text-ivory text-[10px] w-5 h-5 rounded-full flex items-center justify-center">
                         {item.quantity}
@@ -462,9 +479,18 @@ export default function CheckoutPage() {
                     </div>
                     <div>
                       <h3 className="font-serif text-charcoal">{item.name}</h3>
+                      {isCourseProduct(item.id) && <CourseOfferNote className="mt-1 text-xs text-[#567262]" />}
                     </div>
                   </div>
-                  <span className="text-sm tracking-widest">€{(item.priceEUR * item.quantity).toLocaleString()}</span>
+                  <div className="shrink-0 pl-3 text-right text-sm tracking-widest">
+                    {offerActive && isCourseProduct(item.id) && (
+                      <s className="mr-2 text-charcoal/50">
+                        <span className="sr-only">Old price </span>
+                        {formatEUR(COURSES[item.id].mainPriceEUR)}
+                      </s>
+                    )}
+                    {formatEUR(item.priceEUR * item.quantity)}
+                  </div>
                 </div>
               ))}
             </div>
@@ -482,7 +508,7 @@ export default function CheckoutPage() {
             <div className="border-t border-charcoal/10 pt-6 space-y-4 mb-6">
               <div className="flex justify-between text-sm text-charcoal/60">
                 <span>Subtotal</span>
-                <span>€{cartTotal.toLocaleString()}</span>
+                <span>{formatEUR(cartTotal)}</span>
               </div>
               {appliedCoupon && (
                 <div className="flex justify-between text-sm text-forest">
@@ -494,19 +520,25 @@ export default function CheckoutPage() {
                 <span>Shipping</span>
                 <span>{deliveryFee ? `€${deliveryFee.toLocaleString()}` : "Calculated next step"}</span>
               </div>}
+              {paypalFee > 0 && (
+                <div className="flex justify-between text-sm text-charcoal">
+                  <span>PayPal fee ({PAYPAL_COURSE_FEE_PERCENT}%)</span>
+                  <span>€{paypalFee.toFixed(2)}</span>
+                </div>
+              )}
             </div>
             
             <div className="border-t border-charcoal/10 pt-6 flex justify-between items-end">
               <span className="text-sm uppercase tracking-widest text-charcoal/60">Total</span>
               <span className="font-serif text-3xl text-charcoal">
                 <span className="text-xs uppercase tracking-widest mr-2 opacity-50">EUR</span>
-                €{(cartTotal + deliveryFee).toLocaleString()}
+                {formatEUR(cartTotal + deliveryFee + (appliedCoupon ? 0 : paypalFee))}
               </span>
             </div>
             {appliedCoupon && (
               <div className="mt-4 flex justify-between items-end border-t border-forest/30 pt-4 text-forest">
                 <span className="text-sm uppercase tracking-widest">Discounted total</span>
-                <span className="font-serif text-2xl">EUR {discountedTotal.toLocaleString()}</span>
+                <span className="font-serif text-2xl">EUR {orderTotal.toLocaleString("en-US", { maximumFractionDigits: 2 })}</span>
               </div>
             )}
           </div>

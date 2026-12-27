@@ -493,7 +493,7 @@ export default function AdminCourseResourcesPage() {
             </h1>
             <p className="mt-1 text-xs text-[#646159]">
               Private Supabase Storage bucket <code className="rounded bg-[#efe9dc] px-1.5 py-0.5">course-materials</code>{" "}
-              for the 108 Harmonium Course. Max {maxSizeMb} MB · PDF only.
+              for Awakening, Level 1. Max {maxSizeMb} MB · PDF only.
             </p>
           </div>
 
@@ -569,7 +569,7 @@ export default function AdminCourseResourcesPage() {
                     onChange={(e) => setCourseId(e.target.value)}
                     className="h-9 w-full rounded-lg border border-[#dfd7c9] bg-[#fcfaf5] px-3 outline-none focus:border-[#9c5a3c]"
                   >
-                    {(payload?.courses.length ? payload.courses : [{ id: "recorded-bhakti-foundation", title: "108 Harmonium Course" }]).map((c) => (
+                    {(payload?.courses.length ? payload.courses : [{ id: "recorded-bhakti-foundation", title: "Awakening" }]).map((c) => (
                       <option key={c.id} value={c.id}>
                         {c.title}
                       </option>

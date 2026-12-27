@@ -3,6 +3,7 @@
 import { useCart } from "@/lib/context/CartContext";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { LEVEL_1_ID, LEVEL_2_ID } from "@/lib/coursePricing";
 
 import { Suspense } from "react";
 
@@ -38,6 +39,11 @@ function CheckoutSuccessContent() {
       setStatus("error");
     }
   }, [searchParams, clearCart]);
+
+  // "1" is how links from before Level 2 named the first course.
+  const courseId = searchParams.get("course") === "1" ? LEVEL_1_ID : searchParams.get("course");
+  const paidCourse = paymentMethod !== "wise" && (courseId === LEVEL_1_ID || courseId === LEVEL_2_ID) ? courseId : null;
+  const courseOnly = Boolean(paidCourse) && searchParams.get("more") !== "1";
 
   const invoiceDownloadUrl =
     consentId && paymentId
@@ -148,12 +154,15 @@ function CheckoutSuccessContent() {
           )}
 
           <div className="flex flex-wrap items-center justify-center gap-4">
-            {searchParams.get("course") === "1" && paymentMethod !== "wise" && (
-              <a href="/student" className="px-8 py-4 bg-[#8e5239] text-ivory uppercase tracking-widest text-xs hover:bg-forest transition-colors">
-                Open your course
+            {paidCourse && (
+              <a
+                href={paidCourse === LEVEL_1_ID ? `/student/courses/${LEVEL_1_ID}/lessons/1.1` : "/student"}
+                className="px-8 py-4 bg-[#8e5239] text-ivory uppercase tracking-widest text-xs hover:bg-forest transition-colors"
+              >
+                {paidCourse === LEVEL_1_ID ? "Open my first lesson" : "Open my courses"}
               </a>
             )}
-            {invoiceDownloadUrl && (
+            {!courseOnly && invoiceDownloadUrl && (
               <a
                 href={invoiceDownloadUrl}
                 className="px-8 py-4 bg-forest text-ivory uppercase tracking-widest text-xs hover:bg-forest/90 transition-colors"
@@ -161,7 +170,7 @@ function CheckoutSuccessContent() {
                 Download PDF Invoice
               </a>
             )}
-            {consentId && paymentId && (
+            {!courseOnly && consentId && paymentId && (
               <button
                 type="button"
                 onClick={handleResendInvoice}
@@ -171,10 +180,15 @@ function CheckoutSuccessContent() {
                 {resendState.loading ? "Sending Email..." : "Resend Invoice Email"}
               </button>
             )}
-            <a href="/" className="px-8 py-4 border border-forest text-forest uppercase tracking-widest text-xs hover:bg-forest/5 transition-colors">
+            {!courseOnly && <a href="/" className="px-8 py-4 border border-forest text-forest uppercase tracking-widest text-xs hover:bg-forest/5 transition-colors">
               Return Home
-            </a>
+            </a>}
           </div>
+          {courseOnly && invoiceDownloadUrl && (
+            <a href={invoiceDownloadUrl} className="mt-6 inline-flex min-h-11 items-center text-sm text-charcoal/70 underline underline-offset-4 hover:text-charcoal">
+              Download your invoice (PDF)
+            </a>
+          )}
         </>
       )}
 

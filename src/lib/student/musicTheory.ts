@@ -68,6 +68,9 @@ export function transposeNote(note: string, semitones: number): ChromaticScale {
   return semitoneToNote(noteToSemitone(note) + semitones);
 }
 
+/** Black keys are written with the sharp sign, as in the lessons: "A#" is shown as "A♯". */
+export const displayChord = (symbol: string) => symbol.replace(/#/g, "♯");
+
 /**
  * Musically transposes chord symbols including quality suffixes and slash basses (e.g. C, Am, Dm7, G/B, Bb).
  */

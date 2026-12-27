@@ -15,9 +15,10 @@ type StoredOrderConsent = {
     payment_provider: string | null;
     payment_reference: string | null;
     order_snapshot: {
-      items: Array<{ id: string; name: string; quantity: number; priceEUR: number }>;
+      items: Array<{ id: string; name: string; quantity: number; priceEUR: number; mainPriceEUR?: number }>;
       deliveryFee: number;
       discount: number;
+      paypalFee?: number;
       couponCode?: string | null;
       referralCode?: string | null;
       invoiceEmailSentAt?: string;
@@ -66,6 +67,7 @@ export function buildOrderDetailsFromConsent(
     couponCode: snapshot.couponCode || undefined,
     discount: snapshot.discount || 0,
     deliveryFee: snapshot.deliveryFee || 0,
+    paypalFee: snapshot.paypalFee || 0,
     paymentId,
     paymentMethod,
     policyVersion: consent.policy_version,

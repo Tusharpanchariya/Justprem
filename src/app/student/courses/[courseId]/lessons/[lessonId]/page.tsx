@@ -1,12 +1,15 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { resolveStudentAccess } from "@/lib/student/studentContext";
 import { buildLessonPlayerViewModel } from "@/lib/student/viewModels";
 import { LessonPlayerClient } from "@/components/student/LessonPlayerClient";
+import { COURSES, LEVEL_1_ID } from "@/lib/coursePricing";
 import { StudentShell } from "@/components/student/StudentShell";
 import { DeviceLimitView } from "@/components/student/DeviceLimitView";
 
 export const dynamic = "force-dynamic";
+export const metadata: Metadata = { title: `${COURSES[LEVEL_1_ID].name} | JustPrem` };
 
 export default async function LessonPlayerPage({
   params,
@@ -52,7 +55,7 @@ export default async function LessonPlayerPage({
       <StudentShell studentName={access.profile.fullName} mode={access.mode}>
         <div className="rounded-xl border border-[var(--jp-border)] bg-[var(--jp-surface)] p-6 text-sm">
           <p className="font-medium text-[var(--jp-ink)]">
-            Active enrollment in the 108 Harmonium Course is required to view this lesson.
+            Active enrollment in the course is required to view this lesson.
           </p>
           <Link
             href="/sound-of-devotion/recorded-foundation"

@@ -166,6 +166,8 @@ function invalidateForMutation(url: string) {
             ? ["/api/student/library"]
             : path.includes("/api/student/studio")
               ? ["/api/student/studio", "/api/student/library", "/api/student/progress"]
+              : path.includes("/api/student/saved-lessons")
+                ? ["/api/student/saved-lessons"]
               : path.includes("/api/student/quizzes")
                 ? ["/api/student/quizzes", "/api/student/progress"]
                 : path.includes("/api/student/lessons/")
@@ -191,7 +193,8 @@ const PAGE_DATA: Record<string, string> = {
   "/student/library": "/api/student/library",
   "/student/profile": "/api/student/profile",
   "/student/settings": "/api/student/settings",
-  "/student/quizzes": "/api/student/settings",
+  "/student/quizzes": "/api/student/dashboard",
+  "/student/saved": "/api/student/dashboard",
   "/student/help": "/api/student/settings",
 };
 

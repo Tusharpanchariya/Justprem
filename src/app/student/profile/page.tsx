@@ -4,7 +4,7 @@ import { FormEvent, useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Upload } from "lucide-react";
 import { StudentShell } from "@/components/student/StudentShell";
-import { lockSavedLessons } from "@/lib/student/savedLessons";
+import { clearSavedLessons } from "@/lib/student/savedLessons";
 import { studentApiFetch } from "@/lib/student/clientDataCache";
 import {
   PortalBanner,
@@ -208,7 +208,7 @@ export default function StudentProfilePage() {
   };
 
   const handleSignOut = async () => {
-    lockSavedLessons();
+    clearSavedLessons();
     await studentApiFetch("/api/auth/logout", { method: "POST" });
     router.push("/auth/login");
     router.refresh();

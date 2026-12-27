@@ -24,7 +24,7 @@ import {
   type ThemePreference,
 } from "@/components/student/StudentShell";
 import { DeviceLimitView, type DeviceSessionItem } from "@/components/student/DeviceLimitView";
-import { lockSavedLessons } from "@/lib/student/savedLessons";
+import { clearSavedLessons } from "@/lib/student/savedLessons";
 import { studentApiFetch } from "@/lib/student/clientDataCache";
 import {
   PortalBadge,
@@ -320,7 +320,7 @@ function SettingsContent() {
   };
 
   const handleLogout = async () => {
-    lockSavedLessons();
+    clearSavedLessons();
     await studentApiFetch("/api/auth/logout", { method: "POST" });
     router.push("/auth/login");
   };
@@ -599,7 +599,7 @@ function SettingsContent() {
                     <div>
                       <h2 className="font-serif text-2xl text-[var(--jp-ink)]">Theme Preference</h2>
                       <p className="mt-1.5 text-sm text-[var(--jp-muted)]">
-                        Applies seamlessly across your Dashboard, Curriculum, Lesson Player, Practice Studio, and Settings.
+                        Applies seamlessly across your Dashboard, Curriculum, Lesson Player, Kirtan Guide, and Settings.
                       </p>
                     </div>
                     <AppearanceSelector current={data?.settings.theme || "light"} />

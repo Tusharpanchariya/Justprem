@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { PRACTICE_STUDIO_ENABLED } from "./src/lib/features";
 
 const supabaseUrl = (
   process.env.NEXT_PUBLIC_SUPABASE_URL || "https://wpaqbwnvblvweclqsnld.supabase.co"
@@ -30,6 +31,18 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
+      // Hidden for now; see src/lib/features.ts.
+      ...(PRACTICE_STUDIO_ENABLED ? [] : [{ source: "/practice-studio", destination: "/sound-of-devotion", permanent: false }]),
+      // Both courses it registered interest for are open now.
+      { source: "/sound-of-devotion/register", destination: "/sound-of-devotion", permanent: false },
+      { source: "/saved-lessons.html", destination: "/student/saved", permanent: false },
+      // The harmonium pages of the lesson PDFs link to the old shop address.
+      ...["justprem.shop", "www.justprem.shop"].map((host) => ({
+        source: "/harmoniums/:path*",
+        has: [{ type: "host" as const, value: host }],
+        destination: "https://justpremstore.shop/harmoniums/:path*",
+        permanent: false,
+      })),
       {
         source: "/harmonium-images/royalerose/:path*",
         destination: `${supabaseUrl}/storage/v1/object/public/harmonium-images/radhaprema/:path*`,

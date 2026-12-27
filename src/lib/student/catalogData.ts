@@ -1,3 +1,6 @@
+import { LEVEL_1_KIRTANS, parseKirtanLine } from "@/data/kirtansLevel1";
+import { COURSES, LEVEL_1_ID } from "@/lib/coursePricing";
+
 export type CourseRecord = {
   id: string;
   slug: string;
@@ -106,6 +109,9 @@ export type KirtanSegment = {
 
 export type KirtanLyricLine = {
   line_order: number;
+  /** Lines with the same number belong together under one label. */
+  section: number;
+  repeat: string;
   stanza_label: string;
   segments: KirtanSegment[];
   phonetic_line: string;
@@ -115,7 +121,11 @@ export type KirtanLyricLine = {
 export type KirtanRecord = {
   id: string;
   slug: string;
+  /** Lesson number, for example "5.02". */
+  number: string;
   title: string;
+  book_title: string;
+  glossary: [word: string, meaning: string][];
   level: string;
   deity_category: string;
   original_key: string;
@@ -137,12 +147,12 @@ export type KirtanRecord = {
 export const COURSE_108_RECORD: CourseRecord = {
   id: "recorded-bhakti-foundation",
   slug: "108-harmonium-course",
-  title: "108 Harmonium Course",
+  title: COURSES[LEVEL_1_ID].name,
   subtitle: "A journey into harmonium, singing and devotional music.",
   description:
     "Understand the basics of music, recognise notes, play simple scales and chords, sing along with your harmonium and play your first kirtans.",
   thumbnail_url: "/course_images/justprem-kirtan.png",
-  price_eur: 108,
+  price_eur: COURSES[LEVEL_1_ID].mainPriceEUR,
   total_modules: 5,
   total_lessons: 29,
 };
@@ -262,7 +272,7 @@ export const FALLBACK_LESSONS: LessonRecord[] = [
     content_markdown:
       "Explore the story behind Just Prem and how harmonium, chanting and kirtan grew from personal devotion into a shared musical sanctuary.",
     practice_instructions:
-      "Reflect on what drew you to the harmonium and set a quiet intention for your 108 Harmonium Course journey.",
+      "Reflect on what drew you to the harmonium and set a quiet intention for your course journey.",
     duration_seconds: 53,
     bunny_library_id: null,
     bunny_video_id: null,
@@ -302,7 +312,7 @@ export const FALLBACK_LESSONS: LessonRecord[] = [
     content_markdown:
       "Nada Yoga teaches that all creation hums with subtle vibration. Chanting mantras aligns your voice, nervous system and attention with stillness.",
     practice_instructions:
-      "Chant a gentle sustained Om for 5 minutes alongside a tanpura drone in C or C# inside Practice Studio.",
+      "Chant a gentle sustained Om for 5 minutes alongside a tanpura drone in C or C# in the Kirtan Guide.",
     duration_seconds: 70,
     bunny_library_id: null,
     bunny_video_id: null,
@@ -574,7 +584,7 @@ export const FALLBACK_LESSONS: LessonRecord[] = [
     content_markdown:
       "Discover why I, IV, V and vi belong naturally together in Major keys, and how i, VI, III and VII frame devotional minor chants.",
     practice_instructions:
-      "Open Practice Studio -> Family Chords and trace the chords inside C Major and A Minor.",
+      "Trace the chords inside C Major and A Minor.",
     duration_seconds: 111,
     bunny_library_id: null,
     bunny_video_id: null,
@@ -882,171 +892,42 @@ export const FALLBACK_QUIZZES: QuizRecord[] = [
   },
 ];
 
-export const FALLBACK_KIRTAN_LIST: KirtanRecord[] = [
-  {
-    id: "om-gan-ganapataye",
-    slug: "om-gan-ganapataye",
-    title: "Om Gan Ganapataye",
+/** Always from the code, not the database, so the guide shows exactly the chords of the book. */
+export const LEVEL_1_KIRTAN_RECORDS: KirtanRecord[] = LEVEL_1_KIRTANS.map((kirtan, index) => {
+  const lines = kirtan.sections.flatMap((section, sectionIndex) => section.lines.map((line) => ({ section, sectionIndex, line })));
+  return {
+    id: kirtan.id,
+    slug: kirtan.id,
+    number: kirtan.number,
+    title: kirtan.title,
+    book_title: kirtan.bookTitle,
     level: "Beginner",
-    deity_category: "Ganesha",
-    original_key: "C Major",
-    learning_key: "C Major",
-    scale_type: "Major",
-    tempo: "72 BPM",
-    description: "Invocation to Lord Ganesha removing inner obstacles before beginning music and devotion.",
-    meaning: "Salutations to the remover of obstacles and guardian of auspicious beginnings.",
+    deity_category: kirtan.deity,
+    original_key: kirtan.originalKey,
+    learning_key: kirtan.originalKey,
+    scale_type: kirtan.originalKey.endsWith("m") ? "Minor" : "Major",
+    tempo: "",
+    description: kirtan.listenFor,
+    meaning: kirtan.glossary.map(([word, meaning]) => `${word}: ${meaning}`).join(" "),
+    glossary: kirtan.glossary,
     cover_image: "/course_images/justprem-kirtan.png",
     audio_url: null,
     bunny_video_id: null,
-    pdf_storage_path: "lessons/5.2/lesson-5-2-kirtan-sheets.pdf",
-    pdf_file_name: "om-gan-ganapataye-sheet.pdf",
-    is_public_preview: true,
-    sort_order: 1,
-    lyrics: [
-      { line_order: 1, stanza_label: "Chorus", segments: [{ chord: "C", text: "Om Gan Ganapataye " }, { chord: "F", text: "Namo Namah" }, { chord: "G", text: " · Sri Siddhi Vinayaka " }, { chord: "C", text: "Namo Namah" }], phonetic_line: "Om Gam Ga-na-pa-ta-ye Na-mo Na-mah", translation_line: "Salutations to Ganesha, bestower of auspiciousness." },
-      { line_order: 2, stanza_label: "Refrain", segments: [{ chord: "Am", text: "Ashta Vinayaka " }, { chord: "F", text: "Namo Namah · " }, { chord: "G", text: "Ganapati Bappa " }, { chord: "C", text: "Morya" }], phonetic_line: "Ash-ta Vi-na-ya-ka Na-mo Na-mah", translation_line: "We bow to the eight sacred forms of Ganesha." },
-    ],
-  },
-  {
-    id: "sita-ram",
-    slug: "sita-ram",
-    title: "Sita Ram Hanuman",
-    level: "Beginner",
-    deity_category: "Rama & Sita",
-    original_key: "C Major",
-    learning_key: "C Major",
-    scale_type: "Major",
-    tempo: "74 BPM",
-    description: "Steady devotional chant balancing heart devotion and courageous service.",
-    meaning: "Honoring the union of sacred grace (Sita) and steadfast dharma (Rama).",
-    cover_image: "/course_images/justprem-kirtan.png",
-    audio_url: null,
-    bunny_video_id: null,
-    pdf_storage_path: "lessons/5.2/lesson-5-2-kirtan-sheets.pdf",
-    pdf_file_name: "sita-ram-hanuman-sheet.pdf",
-    is_public_preview: false,
-    sort_order: 2,
-    lyrics: [
-      { line_order: 1, stanza_label: "Chorus", segments: [{ chord: "C", text: "Sita Ram Sita Ram " }, { chord: "F", text: "Sita Ram Bolo · " }, { chord: "G", text: "Radhe Shyam Radhe Shyam " }, { chord: "C", text: "Radhe Shyam Bolo" }], phonetic_line: "Si-ta Ram Si-ta Ram Bo-lo", translation_line: "Sing the sacred names of Sita-Ram and Radhe-Shyam." },
-    ],
-  },
-  {
-    id: "hare-krishna-foundation",
-    slug: "hare-krishna-mahamantra",
-    title: "Hare Krishna Mahamantra",
-    level: "Beginner",
-    deity_category: "Krishna",
-    original_key: "D Major",
-    learning_key: "C Major",
-    scale_type: "Major",
-    tempo: "76 BPM",
-    description: "Classic four-chord call-and-response kirtan moving smoothly between I, V, vi and IV.",
-    meaning: "Prayer to the supreme source of divine joy and loving service.",
-    cover_image: "/course_images/justprem-kirtan.png",
-    audio_url: null,
-    bunny_video_id: null,
-    pdf_storage_path: "lessons/5.2/lesson-5-2-kirtan-sheets.pdf",
-    pdf_file_name: "hare-krishna-sheet.pdf",
-    is_public_preview: false,
-    sort_order: 3,
-    lyrics: [
-      { line_order: 1, stanza_label: "Mantra Line 1", segments: [{ chord: "C", text: "Hare Krishna Hare Krishna · " }, { chord: "G", text: "Krishna Krishna Hare Hare" }], phonetic_line: "Ha-re Krish-na Ha-re Krish-na", translation_line: "O divine energy and source of bliss, draw me closer." },
-      { line_order: 2, stanza_label: "Mantra Line 2", segments: [{ chord: "Am", text: "Hare Rama Hare Rama · " }, { chord: "F", text: "Rama Rama Hare Hare" }], phonetic_line: "Ha-re Ra-ma Ha-re Ra-ma", translation_line: "Fill the mind and breath with loving remembrance." },
-    ],
-  },
-  {
-    id: "shiva-shambho",
-    slug: "shiva-shambho",
-    title: "Shiva Shambho",
-    level: "Beginner",
-    deity_category: "Shiva",
-    original_key: "A Minor",
-    learning_key: "A Minor",
-    scale_type: "Minor",
-    tempo: "72 BPM",
-    description: "Deep contemplative chant anchored in Natural Minor chords Am, Dm, G and C.",
-    meaning: "Honoring Lord Shiva as the auspicious bringer of peace and transformation.",
-    cover_image: "/course_images/justprem-kirtan.png",
-    audio_url: null,
-    bunny_video_id: null,
-    pdf_storage_path: "lessons/5.2/lesson-5-2-kirtan-sheets.pdf",
-    pdf_file_name: "shiva-shambho-sheet.pdf",
-    is_public_preview: false,
-    sort_order: 4,
-    lyrics: [
-      { line_order: 1, stanza_label: "Chorus", segments: [{ chord: "Am", text: "Jaya Jaya Shiva Shambho · " }, { chord: "Dm", text: "Jaya Jaya Shiva Shambho · " }, { chord: "G", text: "Mahadeva " }, { chord: "C", text: "Shambho" }], phonetic_line: "Ja-ya Ja-ya Shi-va Sham-bho", translation_line: "Victory to the auspicious, peaceful Lord Shiva." },
-    ],
-  },
-  {
-    id: "gurudev-daya-karo",
-    slug: "gurudev-daya-karo",
-    title: "Gurudev",
-    level: "Devotional",
-    deity_category: "Guru Bhakti",
-    original_key: "A Minor",
-    learning_key: "A Minor",
-    scale_type: "Minor",
-    tempo: "68 BPM",
-    description: "Humble prayer of gratitude for spiritual guidance and inner clarity.",
-    meaning: "Prayer asking the inner teacher for compassion and steadiness.",
-    cover_image: "/course_images/justprem-kirtan.png",
-    audio_url: null,
-    bunny_video_id: null,
-    pdf_storage_path: "lessons/5.2/lesson-5-2-kirtan-sheets.pdf",
-    pdf_file_name: "gurudev-sheet.pdf",
-    is_public_preview: false,
-    sort_order: 5,
-    lyrics: [
-      { line_order: 1, stanza_label: "Chorus", segments: [{ chord: "Am", text: "Gurudev Kripa Karo · " }, { chord: "G", text: "Deen Bandhu " }, { chord: "F", text: "Daya Karo " }, { chord: "Am", text: "Gurudev" }], phonetic_line: "Gu-ru-dev Kri-pa Ka-ro", translation_line: "Graceful teacher, shower compassion upon this heart." },
-    ],
-  },
-  {
-    id: "kali-durge",
-    slug: "kali-durge",
-    title: "Kali Durge Namo Namah",
-    level: "Intermediate",
-    deity_category: "Devi",
-    original_key: "D Minor",
-    learning_key: "A Minor",
-    scale_type: "Minor",
-    tempo: "78 BPM",
-    description: "Empowering chant honoring feminine spiritual strength and protection.",
-    meaning: "Repeated salutations to the fierce compassionate Mother.",
-    cover_image: "/course_images/justprem-kirtan.png",
-    audio_url: null,
-    bunny_video_id: null,
-    pdf_storage_path: "lessons/5.2/lesson-5-2-kirtan-sheets.pdf",
-    pdf_file_name: "kali-durge-sheet.pdf",
-    is_public_preview: false,
-    sort_order: 6,
-    lyrics: [
-      { line_order: 1, stanza_label: "Chorus", segments: [{ chord: "Am", text: "Kali Durge Namo Namah · " }, { chord: "G", text: "Kali Durge Namo Namah · " }, { chord: "F", text: "Uma Parvati " }, { chord: "E", text: "Ananda Ma" }], phonetic_line: "Ka-li Dur-ge Na-mo Na-mah", translation_line: "Salutations to Mother Kali and Durga, embodiment of fearless love." },
-    ],
-  },
-  {
-    id: "om-namah-shivaya",
-    slug: "om-namah-shivaya",
-    title: "Om Namah Shivaya",
-    level: "Beginner",
-    deity_category: "Shiva",
-    original_key: "C Major",
-    learning_key: "C Major",
-    scale_type: "Major",
-    tempo: "64 BPM",
-    description: "Five-syllable mantra ideal for beginners building steady left-hand bellows.",
-    meaning: "I bow to the auspicious inner consciousness within all beings.",
-    cover_image: "/course_images/justprem-kirtan.png",
-    audio_url: null,
-    bunny_video_id: null,
-    pdf_storage_path: "lessons/5.2/lesson-5-2-kirtan-sheets.pdf",
-    pdf_file_name: "om-namah-shivaya-sheet.pdf",
-    is_public_preview: true,
-    sort_order: 7,
-    lyrics: [
-      { line_order: 1, stanza_label: "Chorus", segments: [{ chord: "C", text: "Om Namah Shivaya · " }, { chord: "F", text: "Om Namah Shivaya · " }, { chord: "G", text: "Hara Hara Bhole " }, { chord: "C", text: "Namah Shivaya" }], phonetic_line: "Om Na-mah Shi-va-ya", translation_line: "I bow to the silent awareness dwelling within." },
-    ],
-  },
-];
+    pdf_storage_path: null,
+    pdf_file_name: null,
+    is_public_preview: kirtan.id === "ganapati-bappa-morya",
+    sort_order: index + 1,
+    lyrics: lines.map(({ section, sectionIndex, line }, lineIndex) => ({
+      line_order: lineIndex + 1,
+      section: sectionIndex,
+      stanza_label: section.label,
+      repeat: section.repeat,
+      segments: parseKirtanLine(line),
+      phonetic_line: "",
+      translation_line: "",
+    })),
+  };
+});
 
 export const FALLBACK_SCALES = [
   { id: "major-bilawal", name: "Major (Bilawal Thaat)", scale_type: "Major", intervals: [0, 2, 4, 5, 7, 9, 11], swara_pattern: ["Sa", "Re", "Ga", "Ma", "Pa", "Dha", "Ni"], formula: "T – T – S – T – T – T – S", mood: "Bright, peaceful, devotional sunlight", description: "All pure Shuddha swaras. Ideal foundation for uplifting kirtans.", is_public_preview: true, sort_order: 1 },

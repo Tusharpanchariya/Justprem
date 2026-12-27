@@ -4,7 +4,6 @@ import {
   COURSE_108_RECORD,
   FALLBACK_CHORDS,
   FALLBACK_EXERCISES,
-  FALLBACK_KIRTAN_LIST,
   FALLBACK_LESSON_RESOURCES,
   FALLBACK_LESSONS,
   FALLBACK_MODULE_RESOURCES,
@@ -13,11 +12,10 @@ import {
   FALLBACK_QUIZZES,
   FALLBACK_RAGAS,
   FALLBACK_SCALES,
+  LEVEL_1_KIRTAN_RECORDS,
   type CourseModuleRecord,
   type CourseRecord,
   type CourseVideoAssetRecord,
-  type KirtanLyricLine,
-  type KirtanRecord,
   type LessonRecord,
   type QuizQuestionRecord,
   type QuizRecord,
@@ -103,7 +101,8 @@ export const getCachedCourseCatalog = unstable_cache(
     if (isMissingSchemaError(courseRes.error) || isMissingSchemaError(modRes.error) || isMissingSchemaError(lessonRes.error)) {
       dbMigrated = false;
     } else {
-      if (courseRes.data) course = courseRes.data as CourseRecord;
+      // The name lives in the code, so the student area always matches the course page.
+      if (courseRes.data) course = { ...(courseRes.data as CourseRecord), title: COURSE_108_RECORD.title };
       if (modRes.data?.length) modules = modRes.data as CourseModuleRecord[];
       if (lessonRes.data?.length) lessons = lessonRes.data as LessonRecord[];
 
@@ -206,14 +205,14 @@ export const getCachedCourseCatalog = unstable_cache(
 
     return { dbMigrated, course, modules, lessons, moduleResources, lessonResources, lessonVideos, quizzes };
   },
-  ["jp-course-catalog-v1"],
+  ["jp-course-catalog-v2"],
   { revalidate: 120 },
 );
 
 const getCachedStudioCatalog = unstable_cache(
   async () => {
     const admin = createSupabaseAdminClient();
-    let kirtans: KirtanRecord[] = FALLBACK_KIRTAN_LIST;
+    const kirtans = LEVEL_1_KIRTAN_RECORDS;
     let scales = FALLBACK_SCALES;
     let ragas = FALLBACK_RAGAS;
     let chords = FALLBACK_CHORDS;
@@ -224,8 +223,7 @@ const getCachedStudioCatalog = unstable_cache(
       return { kirtans, scales, ragas, chords, progressions, exercises };
     }
 
-    const [kRes, sRes, rRes, cRes, pRes, eRes] = await Promise.all([
-      admin.from("kirtans").select("*, kirtan_lyrics(*)").eq("is_published", true).order("sort_order"),
+    const [sRes, rRes, cRes, pRes, eRes] = await Promise.all([
       admin.from("musical_scales").select("*").order("sort_order"),
       admin.from("ragas").select("*").order("sort_order"),
       admin.from("chord_library").select("*").order("sort_order"),
@@ -233,31 +231,6 @@ const getCachedStudioCatalog = unstable_cache(
       admin.from("practice_exercises").select("*").order("sort_order"),
     ]);
 
-    if (!isMissingSchemaError(kRes.error) && kRes.data?.length) {
-      kirtans = (kRes.data as Array<Record<string, unknown>>).map((row) => ({
-        id: String(row.id),
-        slug: String(row.slug),
-        title: String(row.title),
-        level: String(row.level),
-        deity_category: String(row.deity_category),
-        original_key: String(row.original_key),
-        learning_key: String(row.learning_key),
-        scale_type: (row.scale_type as "Major" | "Minor") || "Major",
-        tempo: String(row.tempo),
-        description: String(row.description || ""),
-        meaning: String(row.meaning || ""),
-        cover_image: String(row.cover_image || "/course_images/justprem-kirtan.png"),
-        audio_url: (row.audio_url as string | null) ?? null,
-        bunny_video_id: (row.bunny_video_id as string | null) ?? null,
-        pdf_storage_path: (row.pdf_storage_path as string | null) ?? null,
-        pdf_file_name: (row.pdf_file_name as string | null) ?? null,
-        is_public_preview: Boolean(row.is_public_preview),
-        sort_order: Number(row.sort_order || 1),
-        lyrics: Array.isArray(row.kirtan_lyrics)
-          ? (row.kirtan_lyrics as KirtanLyricLine[]).sort((a, b) => a.line_order - b.line_order)
-          : [],
-      }));
-    }
     if (!isMissingSchemaError(sRes.error) && sRes.data?.length) scales = sRes.data as typeof FALLBACK_SCALES;
     if (!isMissingSchemaError(rRes.error) && rRes.data?.length) ragas = rRes.data as typeof FALLBACK_RAGAS;
     if (!isMissingSchemaError(cRes.error) && cRes.data?.length) chords = cRes.data as typeof FALLBACK_CHORDS;
@@ -266,7 +239,7 @@ const getCachedStudioCatalog = unstable_cache(
 
     return { kirtans, scales, ragas, chords, progressions, exercises };
   },
-  ["jp-studio-catalog-v1"],
+  ["jp-studio-catalog-v2"],
   { revalidate: 120 },
 );
 
@@ -363,7 +336,7 @@ export async function getQuizWithQuestionsForStudent(quizId: string, includeCorr
 
 export async function getStudentStudioData(userId: string) {
   const admin = createSupabaseAdminClient();
-  const [catalog, favRes, histRes] = await Promise.all([
+  const [catalog, favRes, histRes, chordRes] = await Promise.all([
     getCachedStudioCatalog(),
     admin && userId !== LOCAL_TEST_USER_ID
       ? admin.from("student_favorites").select("item_type, item_id").eq("user_id", userId)
@@ -375,6 +348,9 @@ export async function getStudentStudioData(userId: string) {
           .eq("user_id", userId)
           .order("practiced_at", { ascending: false })
           .limit(30)
+      : Promise.resolve({ data: null, error: null }),
+    admin && userId !== LOCAL_TEST_USER_ID
+      ? admin.from("student_chord_positions").select("kirtan_id, positions").eq("user_id", userId)
       : Promise.resolve({ data: null, error: null }),
   ]);
 
@@ -393,7 +369,13 @@ export async function getStudentStudioData(userId: string) {
       }>)
     : [];
 
-  return { ...catalog, favorites, history };
+  const chordPositions: Record<string, Record<string, number>> = Object.fromEntries(
+    !chordRes.error && chordRes.data
+      ? (chordRes.data as Array<{ kirtan_id: string; positions: Record<string, number> }>).map((row) => [row.kirtan_id, row.positions])
+      : [],
+  );
+
+  return { ...catalog, favorites, history, chordPositions };
 }
 
 export async function getStudentSettingsAndNotifications(userId: string) {
@@ -404,8 +386,8 @@ export async function getStudentSettingsAndNotifications(userId: string) {
       notifications: [
         {
           id: "welcome-108",
-          title: "Welcome to 108 Harmonium Course",
-          body: "Begin with Module 01: The Awakening of Sound or explore Om Gan Ganapataye in Practice Studio.",
+          title: "Welcome to Awakening",
+          body: "Begin with Module 01: The Awakening of Sound or sing along in the Kirtan Guide.",
           category: "course",
           href: "/student/courses/recorded-bhakti-foundation/lessons/1.1",
           is_read: false,

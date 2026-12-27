@@ -1,12 +1,7 @@
-# Lessons saved for offline watching
+# Saved lessons
 
-Enrolled students can save a lesson in the student area and watch it without internet. It is not a file on the device: the video is kept as AES-GCM encrypted 4 MiB pieces in the browser's own storage, with a key the browser does not hand out.
+Students mark a lesson with the bookmark and find it again under Saved lessons (`/student/saved`). Lessons play only inside the website; there is no video download.
 
-- `src/lib/student/savedLessons.ts` saves and removes lessons.
-- `src/app/api/student/lessons/[lessonId]/save/route.ts` checks sign-in and enrolment, and gives the private link and size.
-- `public/student-sw.js` opens the saved page without internet and decrypts the video while it plays.
-- `public/saved-lessons.html` lists and plays the saved lessons.
-
-Signing out locks the saved lessons until the same student signs in again. They are removed when the student opens the dashboard and no longer has the course. A first sign-in always needs internet.
-
-Add a CORS rule to the video bucket (origin `https://justpremstore.shop`, method `GET`, header `Range`) so browsers read the videos directly. Until then the store passes the video on in pieces, which uses the hosting plan's data transfer.
+- `src/lib/student/savedLessons.ts` keeps the marks, and turns lessons that an earlier version stored on the device into marks before removing those copies.
+- `src/app/api/student/saved-lessons/route.ts` stores them in `student_favorites` with the type `lesson` (needs `supabase_level_1_launch.sql`).
+- `public/student-sw.js` only removes the earlier version from browsers that still have it.

@@ -73,7 +73,7 @@ export async function GET(request: Request) {
     {
       id: "first-lesson",
       title: "First Step on the Path",
-      description: "Complete your first 108 Harmonium Course lesson.",
+      description: "Complete your first lesson.",
       achieved: completedLessons >= 1,
     },
     {
@@ -90,7 +90,7 @@ export async function GET(request: Request) {
     },
     {
       id: "course-complete",
-      title: "108 Harmonium Graduate",
+      title: "Awakening Graduate",
       description: "Complete every lesson in the five modules.",
       achieved: completedLessons === totalLessons && totalLessons > 0,
     },

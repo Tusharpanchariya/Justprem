@@ -71,8 +71,6 @@ export const COURSE_META = {
   subtitle: "The Foundations of Sound, Voice, Harmonium & Bhakti Yoga",
   tagline: "A beginner-friendly first step into devotional music.",
   headline: "Understand the basics of music, recognise notes, play simple scales and chords, sing along with your harmonium and play your first kirtans.",
-  priceEUR: 108,
-  priceDisplay: "€108",
   durationWeeks: "Self-Paced · Lifetime Access",
   totalModules: 5,
   totalVideos: "29 Lessons",
@@ -154,6 +152,10 @@ export const COURSE_MODULES: CourseModule[] = [
     { id: "5.11", lessonNumber: "5.11", title: "Hare Krishna", description: "Kirtan chapter 11 in Module 05: learn to play and sing Hare Krishna.", duration: "2:07", type: "song" },
   ] },
 ];
+
+/** The database keeps module names in capitals; the course page has them in normal writing. */
+export const moduleTitle = (mod: { module_number: string; title: string }) =>
+  COURSE_MODULES[Number(mod.module_number) - 1]?.title ?? mod.title;
 
 export const KIRTAN_REPERTOIRE: KirtanSong[] = [
   {
@@ -486,12 +488,15 @@ export const WEEKLY_ROADMAP: WeekPlan[] = [
   },
 ];
 
+/** Every page takes the teacher's name from here, so it is spelled the same everywhere. */
+export const TEACHER_NAME = "Shoorsena Das";
+
 export const INSTRUCTORS: Instructor[] = [
   {
-    name: "Shoorsena Das",
+    name: TEACHER_NAME,
     role: "Bhakti Guide · Harmonium Teacher & Founder",
     image: "/course_images/shoorsena.jpeg",
-    bio: "Shoorasena Das alchemized the seed planted during his own healing journey in the Himalayas into Just Prem. With over a decade of personal kirtan practice, his teaching demystifies music theory into an intuitive, heart-centered spiritual practice.",
+    bio: `${TEACHER_NAME} alchemized the seed planted during his own healing journey in the Himalayas into Just Prem. With over a decade of personal kirtan practice, his teaching demystifies music theory into an intuitive, heart-centered spiritual practice.`,
     credentials: [
       "Over 12 years of Himalayan kirtan & Bhakti mentorship",
       "Founder of Just Prem & Sound of Devotion Academy",

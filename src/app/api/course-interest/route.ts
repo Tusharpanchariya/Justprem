@@ -1,6 +1,10 @@
 import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
-import { COURSE_INTEREST_DETAILS, isCourseComingSoon } from "@/lib/courseAvailability";
+import { acceptsCourseInterest, COURSE_INTEREST_DETAILS } from "@/lib/courseAvailability";
+import { sendCourseRegistrationConfirmationEmail } from "@/lib/courseInterestEmails";
+import { checkRateLimit, getClientIp } from "@/lib/security/rateLimit";
+
+export const runtime = "nodejs";
 
 function database() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -14,7 +18,7 @@ export async function POST(request: Request) {
   try {
     const body = await request.json() as { courseId?: unknown; name?: unknown; email?: unknown; phone?: unknown; company?: unknown };
     if (body.company) return NextResponse.json({ success: true });
-    if (typeof body.courseId !== "string" || !COURSE_INTEREST_DETAILS[body.courseId] || !isCourseComingSoon(body.courseId)) {
+    if (typeof body.courseId !== "string" || !COURSE_INTEREST_DETAILS[body.courseId] || !acceptsCourseInterest(body.courseId)) {
       return NextResponse.json({ error: "This course is not accepting registrations of interest." }, { status: 400 });
     }
     if (typeof body.name !== "string" || typeof body.email !== "string" || (body.phone !== undefined && typeof body.phone !== "string")) {
@@ -27,6 +31,11 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Please enter a valid name, email address and phone number." }, { status: 400 });
     }
 
+    // Every request sends two emails, so one address or visitor cannot ask for many.
+    if (!checkRateLimit(`course-interest:${email}`, 3, 3_600_000).allowed || !checkRateLimit(`course-interest-ip:${getClientIp(request)}`, 10, 3_600_000).allowed) {
+      return NextResponse.json({ error: "Too many registrations. Please try again later." }, { status: 429 });
+    }
+
     const course = COURSE_INTEREST_DETAILS[body.courseId];
     const { error } = await db.from("course_interest_registrations").insert({
       course_id: body.courseId,
@@ -36,14 +45,23 @@ export async function POST(request: Request) {
       phone: phone || null,
     });
     if (error?.code === "23505") return NextResponse.json({ success: true, alreadyRegistered: true });
-    if (error) {
+
+    // The team hears of every request by email, also when the database could not keep it.
+    const mail = await sendCourseRegistrationConfirmationEmail({ fullName: name, email, phone, courseName: course.title }).catch((cause: unknown) => {
+      console.error("Course interest email failed:", cause);
+      return null;
+    });
+    const emailSent = Boolean(mail?.results[0]?.delivered);
+    const teamInformed = Boolean(mail?.results[1]?.delivered);
+    if (error && teamInformed) console.error("Course interest was emailed but not stored:", error);
+    if (error && !teamInformed) {
       console.error("Course interest registration database error:", error);
       if (error.code === "42P01" || error.code === "PGRST205") {
         return NextResponse.json({ error: "Course registration storage is not set up yet. Please contact JustPrem." }, { status: 503 });
       }
       return NextResponse.json({ error: "We could not save your registration. Please try again." }, { status: 500 });
     }
-    return NextResponse.json({ success: true });
+    return NextResponse.json({ success: true, emailSent });
   } catch (error) {
     console.error("Course interest registration failed:", error);
     return NextResponse.json({ error: "We could not save your registration. Please check your connection and try again." }, { status: 500 });

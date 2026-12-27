@@ -18,6 +18,7 @@ import {
   Disc3,
 } from "lucide-react";
 
+import { TANPURA_URL, tanpuraRateForNote } from "@/lib/music/tanpura";
 import { MasterAudioEngine } from "@/lib/music/audio-engine";
 import { TAAL_CATALOG, TaalPattern, TaalVariation } from "@/lib/music/taal-library";
 import {
@@ -33,14 +34,8 @@ import { TaalVisualizer } from "@/components/practice/TaalVisualizer";
 import { ManjiraControls } from "@/components/practice/ManjiraControls";
 import { TablaTuningControl } from "@/components/practice/TablaTuningControl";
 
-const TANPURA_URL = "/sounds/course/recorded-tanpura/course-tanpura-c.mp3";
 const SA_NOTES = ["A", "A#", "B", "C", "C#", "D"] as const;
 type SaNote = (typeof SA_NOTES)[number];
-const SEMITONES_FROM_C: Record<SaNote, number> = { A: -3, "A#": -2, B: -1, C: 0, "C#": 1, D: 2 };
-
-function playbackRateForSa(note: SaNote) {
-  return 2 ** (SEMITONES_FROM_C[note] / 12);
-}
 
 function volumeFromSlider(value: number) {
   return value / 100;
@@ -220,14 +215,14 @@ export function TanpuraMetronome({ harmoniumRoot = "C" }: TanpuraMetronomeProps)
       if (player) {
         player.loop = loopEnabled;
         player.volume = volumeFromSlider(volume);
-        player.playbackRate = playbackRateForSa(sa);
+        player.playbackRate = tanpuraRateForNote(sa);
         await player.play();
       } else {
         const newPlayer = new Audio(TANPURA_URL);
         newPlayer.preload = "none";
         newPlayer.loop = loopEnabled;
         newPlayer.volume = volumeFromSlider(volume);
-        newPlayer.playbackRate = playbackRateForSa(sa);
+        newPlayer.playbackRate = tanpuraRateForNote(sa);
         newPlayer.preservesPitch = false;
         newPlayer.addEventListener("ended", () => {
           setTanpuraPlaying(false);
@@ -254,7 +249,7 @@ export function TanpuraMetronome({ harmoniumRoot = "C" }: TanpuraMetronomeProps)
   useEffect(() => {
     if (!playerRef.current) return;
     playerRef.current.loop = loopEnabled;
-    playerRef.current.playbackRate = playbackRateForSa(sa);
+    playerRef.current.playbackRate = tanpuraRateForNote(sa);
     if (!playerRef.current.paused) {
       setStatus(`Tanpura pitch updated to Sa (${sa})${loopEnabled ? " · Looping" : ""}.`);
     }

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Download, Eye, FileText, Lock, Search } from "lucide-react";
 import { StudentShell } from "@/components/student/StudentShell";
 import { studentApiFetch } from "@/lib/student/clientDataCache";
+import { Level1Resources } from "@/components/student/Level1Resources";
 import { PdfPreviewModal, formatPdfBytes, type PdfPreviewTarget } from "@/components/student/PdfPreviewModal";
 import {
   PortalBadge,
@@ -159,6 +160,8 @@ export default function StudentResourcesPage() {
     0,
   );
 
+  const hasOtherPdfs = Boolean(data?.modules.some((m) => m.resources.length > 0 || (m.lessonResources?.length ?? 0) > 0));
+
   return (
     <StudentShell
       studentName={data?.profile?.fullName || "Student"}
@@ -168,11 +171,10 @@ export default function StudentResourcesPage() {
     >
       <div className="space-y-8">
         <PortalPageHeading
-          eyebrow="Study Guides & Worksheets"
-          title="Course Resources"
-          description="Module workbooks, chord diagrams, and lesson reference PDFs — available whenever you wish to practise away from a screen."
+          title="Resources"
+          description="All the books and PDFs of your course, in one place."
           actions={
-            data?.enrolled ? (
+            data?.enrolled && hasOtherPdfs ? (
               <div className="flex w-full flex-col gap-2.5 sm:w-auto sm:flex-row sm:items-center">
                 <div className="relative min-w-0 flex-1 sm:w-56">
                   <Search className="pointer-events-none absolute left-3 top-3.5 h-4 w-4 text-[var(--jp-muted)]" />
@@ -205,6 +207,8 @@ export default function StudentResourcesPage() {
 
         {notice && <PortalBanner tone="warning">{notice}</PortalBanner>}
 
+        {data?.enrolled && !search && selectedModuleId === "all" && <Level1Resources />}
+
         {loading ? (
           <PortalLoadingSkeleton rows={4} />
         ) : data && !data.enrolled ? (
@@ -226,18 +230,15 @@ export default function StudentResourcesPage() {
               </PortalLinkButton>
             </div>
           </PortalSurface>
-        ) : data && totalVisiblePdfs === 0 ? (
+        ) : !hasOtherPdfs ? null : totalVisiblePdfs === 0 ? (
           <PortalEmptyState
             icon={<FileText className="h-5 w-5" />}
-            title={search ? "No matching PDFs found" : "No course PDFs uploaded yet"}
-            description={
-              search
-                ? "Try clearing your search or selecting All Modules."
-                : "Published study guides and lesson sheets will appear here automatically."
-            }
+            title="No matching PDFs found"
+            description="Try clearing your search or selecting All Modules."
           />
         ) : (
           <div className="space-y-6">
+            <h2 className="font-serif text-2xl text-[var(--jp-ink)]">More study guides</h2>
             {filteredModules.map((mod) => {
               const lessonLookup = new Map(mod.lessons.map((l) => [l.id, l]));
               const modCount = mod.filteredModuleResources.length + mod.filteredLessonResources.length;

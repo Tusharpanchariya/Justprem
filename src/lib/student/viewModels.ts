@@ -63,6 +63,7 @@ export async function buildDashboardViewModel(ctx: AuthorizedContext, courseId =
     dbMigrated: curriculum.dbMigrated,
     profile: ctx.profile,
     enrolled,
+    enrolledCourseIds: ctx.enrolledCourseIds,
     course: curriculum.course,
     summary: {
       totalModules: curriculum.modules.length,
@@ -99,6 +100,9 @@ export async function buildDashboardViewModel(ctx: AuthorizedContext, courseId =
               : ("Not Started" as const),
         resources: enrolled ? modResources : [],
         lessonResources: enrolled ? modLessonResources : [],
+        quizzes: curriculum.quizzes
+          .filter((quiz) => quiz.scope !== "studio" && (quiz.module_id === mod.id || modLessons.some((l) => l.id === quiz.lesson_id)))
+          .map(({ id, title, description, questionCount }) => ({ id, title, description, questionCount })),
         lessons: modLessons.map((lesson) => {
           const prog = progressMap.get(lesson.id);
           const unlocked = lesson.is_preview || enrolled;

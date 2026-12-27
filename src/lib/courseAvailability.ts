@@ -1,25 +1,37 @@
-export type CourseAvailability = "coming_soon" | "published";
+import { LEVEL_1_ID, LEVEL_2_ID, SIX_MONTH_ID } from "@/lib/coursePricing";
+
+/** "interest_only": the course cannot be bought, and its page shows the interest form. */
+export type CourseAvailability = "coming_soon" | "published" | "interest_only";
 
 /**
  * Re-enable the original pages and enrollment by changing a course to "published".
  * Keep this source of truth shared by routes, course cards and registration endpoints.
  */
 export const COURSE_AVAILABILITY: Record<string, CourseAvailability> = {
-  "recorded-bhakti-foundation": "published",
-  "2-months-bhakti-foundation": "coming_soon",
+  [LEVEL_1_ID]: "published",
+  [LEVEL_2_ID]: "published",
+  [SIX_MONTH_ID]: "interest_only",
 };
 
 export const COURSE_INTEREST_DETAILS: Record<string, { title: string; route: string }> = {
-  "recorded-bhakti-foundation": {
-    title: "Just Prem – Sound of Devotion · Level 1 (108 Suro Course)",
+  [LEVEL_1_ID]: {
+    title: "Just Prem – Sound of Devotion · Level 1 · Awakening",
     route: "/sound-of-devotion/recorded-foundation",
   },
-  "2-months-bhakti-foundation": {
-    title: "Just Prem – Sound of Devotion · Level 2 (€850 Course)",
+  [LEVEL_2_ID]: {
+    title: "Just Prem – Sound of Devotion · Level 2 · Bhāva",
     route: "/sound-of-devotion/level-2",
+  },
+  [SIX_MONTH_ID]: {
+    title: "Six-Month Immersion",
+    route: "/sound-of-devotion/six-month-immersion",
   },
 };
 
 export function isCourseComingSoon(courseId: string) {
   return COURSE_AVAILABILITY[courseId] === "coming_soon";
+}
+
+export function acceptsCourseInterest(courseId: string) {
+  return isCourseComingSoon(courseId) || COURSE_AVAILABILITY[courseId] === "interest_only";
 }

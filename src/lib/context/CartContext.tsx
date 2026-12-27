@@ -1,7 +1,8 @@
 "use client";
 
-import { createContext, useContext, useState, useEffect, useCallback, ReactNode } from "react";
-import { COURSE_META } from "@/data/courseData";
+import { createContext, useContext, useState, useEffect, useCallback, useMemo, ReactNode } from "react";
+import { useCourseOffer } from "@/hooks/useCourseOffer";
+import { COURSES, getCoursePrice, isCourseProduct } from "@/lib/coursePricing";
 import { normalizeHarmoniumImageUrl } from "@/lib/media/harmoniumImages";
 
 export type CartItem = {
@@ -28,7 +29,8 @@ interface CartContextType {
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
 export function CartProvider({ children }: { children: ReactNode }) {
-  const [items, setItems] = useState<CartItem[]>([]);
+  const [savedItems, setItems] = useState<CartItem[]>([]);
+  const offerActive = useCourseOffer();
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
 
@@ -52,6 +54,17 @@ export function CartProvider({ children }: { children: ReactNode }) {
     setIsMounted(true);
   }, []);
 
+  // A saved cart may be older than the offer: courses always show today's name and price.
+  const items = useMemo(
+    () =>
+      savedItems.map((item) =>
+        isCourseProduct(item.id)
+          ? { ...item, name: COURSES[item.id].orderName, priceEUR: getCoursePrice(item.id, offerActive).priceEUR, quantity: 1 }
+          : item,
+      ),
+    [savedItems, offerActive],
+  );
+
   useEffect(() => {
     if (isMounted) {
       localStorage.setItem("justprem_cart", JSON.stringify(items));
@@ -62,7 +75,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     setItems((prev) => {
       const existing = prev.find((i) => i.id === newItem.id);
       if (existing) {
-        if (existing.id === COURSE_META.id) return prev;
+        if (isCourseProduct(existing.id)) return prev;
         return prev.map((i) =>
           i.id === newItem.id ? { ...i, quantity: i.quantity + 1 } : i
         );
@@ -78,7 +91,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const updateQuantity = useCallback((id: string, quantity: number) => {
     if (quantity < 1) return removeItem(id);
-    if (id === COURSE_META.id) return;
+    if (isCourseProduct(id)) return;
     setItems((prev) =>
       prev.map((i) => (i.id === id ? { ...i, quantity } : i))
     );

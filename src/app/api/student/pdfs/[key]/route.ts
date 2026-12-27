@@ -1,0 +1,38 @@
+import { LEVEL_1_ID } from "@/lib/coursePricing";
+import { requireStudentApi } from "@/lib/student/apiAuth";
+import { getLevel1PdfLink } from "@/lib/student/level1PdfFiles";
+import { LEVEL_1_PDFS } from "@/lib/student/level1Pdfs";
+
+export const maxDuration = 60;
+
+/**
+ * A Level 1 PDF, only for a signed-in student who bought the course. The address itself opens nothing for others.
+ * The viewer asks for small ranges, so a large book does not have to load as a whole on a phone.
+ */
+export async function GET(request: Request, context: { params: Promise<{ key: string }> }) {
+  const auth = await requireStudentApi(request, { requireCourseId: LEVEL_1_ID });
+  if (!auth.ok) return auth.response;
+
+  const { key } = await context.params;
+  const pdf = LEVEL_1_PDFS.find((item) => item.key === key);
+  const link = pdf && (await getLevel1PdfLink(pdf.key));
+  if (!link) return Response.json({ error: "This PDF is not available yet." }, { status: 404 });
+
+  const range = request.headers.get("range");
+  const file = await fetch(link, { headers: range ? { Range: range } : {}, cache: "no-store", signal: request.signal });
+  if (file.status === 416) return new Response(null, { status: 416 });
+  if (!file.ok || !file.body) return Response.json({ error: "This PDF could not be opened. Please try again." }, { status: 502 });
+
+  const headers = new Headers({
+    "Content-Type": "application/pdf",
+    "Content-Disposition": `${new URL(request.url).searchParams.has("download") ? "attachment" : "inline"}; filename="${pdf.fileName}"`,
+    "Accept-Ranges": "bytes",
+    "Cache-Control": "private, no-store",
+    "X-Content-Type-Options": "nosniff",
+  });
+  for (const name of ["content-length", "content-range"]) {
+    const value = file.headers.get(name);
+    if (value) headers.set(name, value);
+  }
+  return new Response(file.body, { status: file.status, headers });
+}

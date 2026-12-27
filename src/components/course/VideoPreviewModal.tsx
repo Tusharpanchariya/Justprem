@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { X, Play, Pause, Volume2, VolumeX, Maximize2, Sparkles, CheckCircle2, BookOpen, Music, Video } from "lucide-react";
 import { Lesson, CourseModule, COURSE_META } from "@/data/courseData";
+import { CourseAmount } from "@/components/course/CoursePrice";
 
 interface VideoPreviewModalProps {
   lesson: Lesson | null;
@@ -283,7 +284,7 @@ export function VideoPreviewModal({ lesson, module, onClose, onEnrollClick }: Vi
               }}
               className="inline-flex min-h-11 items-center justify-center bg-[#567262] hover:bg-forest text-ivory text-xs uppercase tracking-widest px-6 py-2.5 transition-all shrink-0"
             >
-              Enroll for {COURSE_META.priceDisplay} &nbsp; ↗
+              Enroll for <CourseAmount courseId={COURSE_META.id} /> &nbsp; ↗
             </button>
           </div>
         </div>

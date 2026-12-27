@@ -6,6 +6,8 @@ import { useCart } from "@/lib/context/CartContext";
 import Link from "next/link";
 import Image from "next/image";
 import { getDeliveryFee } from "@/lib/pricing";
+import { CourseOfferNote, CoursePrice } from "@/components/course/CoursePrice";
+import { isCourseProduct } from "@/lib/coursePricing";
 
 export function CartDrawer() {
   const { isCartOpen, setIsCartOpen, items, removeItem, updateQuantity, cartTotal } = useCart();
@@ -78,7 +80,14 @@ export function CartDrawer() {
                               <X className="w-5 h-5" />
                             </button>
                           </div>
-                          <p className="text-xs tracking-widest uppercase text-charcoal/60 mb-2">€{item.priceEUR.toLocaleString()}</p>
+                          {isCourseProduct(item.id) ? (
+                            <div className="mb-2 text-xs tracking-widest text-charcoal/60">
+                              <CoursePrice courseId={item.id} className="text-base text-charcoal" />
+                              <CourseOfferNote className="mt-1 tracking-normal text-[#567262]" />
+                            </div>
+                          ) : (
+                            <p className="text-xs tracking-widest uppercase text-charcoal/60 mb-2">€{item.priceEUR.toLocaleString()}</p>
+                          )}
                         </div>
                         
                         <div className="flex items-center gap-4">
