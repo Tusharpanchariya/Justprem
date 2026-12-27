@@ -1,24 +1,12 @@
-# Student offline video downloads
+# Lessons saved for offline watching
 
-Offline videos are fetched directly from Bunny's Pull Zone and encrypted into browser OPFS storage. The Next.js server authorizes the student and issues a short-lived, path-scoped URL; it does not proxy video bytes. Supabase stores no duplicate video files and no migration is required.
+Enrolled students can save a lesson in the student area and watch it without internet. It is not a file on the device: the video is kept as AES-GCM encrypted 4 MiB pieces in the browser's own storage, with a key the browser does not hand out.
 
-## Bunny configuration
+- `src/lib/student/savedLessons.ts` saves and removes lessons.
+- `src/app/api/student/lessons/[lessonId]/save/route.ts` checks sign-in and enrolment, and gives the private link and size.
+- `public/student-sw.js` opens the saved page without internet and decrypts the video while it plays.
+- `public/saved-lessons.html` lists and plays the saved lessons.
 
-Set these server-only values in local/Vercel environments:
+Signing out locks the saved lessons until the same student signs in again. They are removed when the student opens the dashboard and no longer has the course. A first sign-in always needs internet.
 
-- `BUNNY_STREAM_CDN_HOSTNAME`: the Bunny Pull Zone hostname used by the Stream library.
-- `BUNNY_STREAM_CDN_TOKEN_KEY`: the Pull Zone **Token Authentication Key** from its Security settings. This is separate from `BUNNY_STREAM_TOKEN_KEY`, which signs iframe playback.
-
-Enable MP4 fallback for course videos so Bunny publishes the `play_360p.mp4` rendition. Configure Pull Zone CORS to allow the JustPrem site origins (production and any preview domain used for testing). The browser downloads from Bunny directly; missing CORS headers or an unavailable 360p rendition produces a clear download error.
-
-Never prefix the CDN token key with `NEXT_PUBLIC_` or send it to the browser. Redeploy after adding it to Vercel.
-
-## Student behavior and limits
-
-- Only an authenticated, enrolled student can request a URL for a published, ready lesson video.
-- The browser saves encrypted 4 MiB chunks in OPFS and keeps the non-extractable AES-GCM key in IndexedDB for that browser profile.
-- The profile's Offline Downloads page lists local copies. The service worker caches a small offline library shell; students must open the site online once before navigating to the library offline.
-- Playback decrypts the file into temporary OPFS space, then removes that temporary file when playback closes. Plan for roughly twice the video size to be available during preparation/playback.
-- Copies are device/browser-specific. Clearing site data, changing browser profiles, or using another device removes access to those copies. Encryption at rest is not DRM: someone with control of an unlocked device/browser can inspect or copy media while it is being played.
-
-No Supabase bucket, database migration, or video proxy is used for this feature.
+Add a CORS rule to the video bucket (origin `https://justpremstore.shop`, method `GET`, header `Range`) so browsers read the videos directly. Until then the store passes the video on in pieces, which uses the hosting plan's data transfer.

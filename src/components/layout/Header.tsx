@@ -1,5 +1,6 @@
 "use client";
 
+import { LogoHeart } from "@/components/layout/Logo";
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -42,8 +43,9 @@ export function Header() {
         {/* Logo */}
         <Link
           href="/"
-          className="relative z-50 font-serif text-xl tracking-widest sm:text-2xl"
+          className="relative z-50 inline-flex items-center gap-2.5 font-serif text-xl tracking-widest sm:text-2xl"
         >
+          <LogoHeart className="h-8 sm:h-9" />
           JustPrem
         </Link>
 

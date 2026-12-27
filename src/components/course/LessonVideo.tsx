@@ -41,6 +41,10 @@ export function LessonVideo({
   const video = useRef<HTMLVideoElement>(null);
   const glow = useRef<HTMLCanvasElement>(null);
   const idle = useRef<number>(undefined);
+  // A dropped connection or an expired link is retried from the same second before the student sees an error.
+  const retry = useRef({ count: 0, at: 0 });
+  const retryTimer = useRef<number>(undefined);
+  const lastTime = useRef(0);
   useImperativeHandle(ref, () => video.current as HTMLVideoElement, []);
 
   const [state, setState] = useState<"new" | "playing" | "paused" | "ended" | "failed">("new");
@@ -66,7 +70,10 @@ export function LessonVideo({
     if (!el) return;
     wake();
     if (!el.paused) return el.pause();
-    if (state === "failed") el.load();
+    if (state === "failed") {
+      retry.current = { count: 0, at: lastTime.current };
+      el.load();
+    }
     // A failed start is shown by onError; a refused one leaves the play button in place.
     el.play().catch(() => {});
   };
@@ -89,7 +96,10 @@ export function LessonVideo({
 
   const changeSpeed = () => {
     const next = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length];
-    if (video.current) video.current.playbackRate = next;
+    if (video.current) {
+      video.current.playbackRate = next;
+      video.current.defaultPlaybackRate = next;
+    }
     setSpeed(next);
   };
 
@@ -128,6 +138,7 @@ export function LessonVideo({
     return () => {
       document.removeEventListener("fullscreenchange", onChange);
       window.clearTimeout(idle.current);
+      window.clearTimeout(retryTimer.current);
     };
   }, []);
 
@@ -146,7 +157,6 @@ export function LessonVideo({
   }, [playing]);
 
   const share = (value: number) => (duration ? `${(value / duration) * 100}%` : "0%");
-  const showBar = state !== "new" && state !== "failed" && (!playing || awake);
 
   return (
     <div className="relative isolate">
@@ -157,10 +167,11 @@ export function LessonVideo({
         aria-label={`Video: ${title}`}
         onKeyDown={onKeyDown}
         onPointerMove={wake}
-        className={`jp-player relative overflow-hidden bg-forest ${full ? "h-full w-full" : "aspect-video w-full"} ${
-          playing && !awake ? "cursor-none" : ""
+        className={`jp-player relative overflow-hidden bg-forest ${full ? "h-full w-full" : ""} ${
+          full && playing && !awake ? "cursor-none" : ""
         }`}
       >
+        <div className={`relative ${full ? "h-full" : "aspect-video"}`}>
         <video
           ref={video}
           src={src}
@@ -172,7 +183,7 @@ export function LessonVideo({
           onContextMenu={(event) => event.preventDefault()}
           onClick={(event) => {
             // On a phone the first tap brings the controls back; it does not stop the video.
-            if (playing && !awake && (event.nativeEvent as PointerEvent).pointerType === "touch") return wake();
+            if (full && playing && !awake && (event.nativeEvent as PointerEvent).pointerType === "touch") return wake();
             toggle();
           }}
           onDoubleClick={toggleFull}
@@ -190,16 +201,34 @@ export function LessonVideo({
             setState("ended");
             onEnded?.();
           }}
-          onError={() => {
+          onError={(event) => {
+            const el = event.currentTarget;
+            if (playing && retry.current.count < 3) {
+              retry.current = { count: retry.current.count + 1, at: lastTime.current };
+              setWaiting(true);
+              retryTimer.current = window.setTimeout(() => {
+                el.load();
+                el.play().catch(() => {});
+              }, 700 * retry.current.count);
+              return;
+            }
             setState("failed");
             setWaiting(false);
             onPlayingChange?.(false);
           }}
           onLoadedMetadata={(event) => {
             setDuration(event.currentTarget.duration);
-            onLoadedMetadata?.();
+            if (retry.current.at > 0) {
+              event.currentTarget.currentTime = retry.current.at;
+            } else {
+              onLoadedMetadata?.();
+            }
           }}
-          onTimeUpdate={(event) => setTime(event.currentTarget.currentTime)}
+          onTimeUpdate={({ currentTarget: { currentTime } }) => {
+            setTime(currentTime);
+            // Reloading a broken video reports 0; that is not where the student was.
+            if (currentTime > 0) lastTime.current = currentTime;
+          }}
           onProgress={({ currentTarget: { buffered: ranges } }) =>
             setBuffered(ranges.length ? ranges.end(ranges.length - 1) : 0)
           }
@@ -208,7 +237,10 @@ export function LessonVideo({
             setMuted(event.currentTarget.muted);
           }}
           onWaiting={() => setWaiting(true)}
-          onPlaying={() => setWaiting(false)}
+          onPlaying={() => {
+            setWaiting(false);
+            retry.current = { count: 0, at: 0 };
+          }}
           onCanPlay={() => setWaiting(false)}
           className={`h-full w-full ${full ? "object-contain" : "object-cover"}`}
         />
@@ -236,7 +268,7 @@ export function LessonVideo({
         )}
 
         {state === "ended" && (
-          <div className="jp-player-end absolute inset-0 flex flex-wrap content-center items-center justify-center gap-3 px-4 pb-14">
+          <div className="jp-player-end absolute inset-0 flex flex-wrap content-center items-center justify-center gap-3 px-4">
             <button
               type="button"
               onClick={toggle}
@@ -249,10 +281,17 @@ export function LessonVideo({
           </div>
         )}
 
+        </div>
+
+        {/* Under the picture, so subtitles stay readable; over it only in full screen. */}
         <div
-          className={`jp-player-bar absolute inset-x-0 bottom-0 px-3 pb-1 pt-14 transition-opacity duration-300 has-[:focus-visible]:opacity-100 sm:px-5 sm:pb-2 ${
-            showBar ? "opacity-100" : "pointer-events-none opacity-0"
-          } ${state === "new" || state === "failed" ? "invisible" : ""}`}
+          className={`jp-player-bar px-3 pb-1 pt-1.5 sm:px-5 ${
+            full
+              ? `absolute inset-x-0 bottom-0 transition-opacity duration-300 has-[:focus-visible]:opacity-100 ${
+                  !playing || awake ? "opacity-100" : "pointer-events-none opacity-0"
+                }`
+              : ""
+          }`}
         >
           <input
             type="range"

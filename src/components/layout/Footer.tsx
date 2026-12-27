@@ -1,3 +1,4 @@
+import { LogoHeart } from "@/components/layout/Logo";
 import Link from "next/link";
 
 export function Footer() {
@@ -7,7 +8,8 @@ export function Footer() {
         <div className="flex flex-col md:flex-row items-center justify-between gap-8 md:gap-12">
           {/* Left: Brand & Business Name */}
           <div className="flex flex-col items-center md:items-start text-center md:text-left">
-            <Link href="/" className="font-serif text-2xl tracking-widest text-white mb-2">
+            <Link href="/" className="mb-2 inline-flex items-center gap-3 font-serif text-2xl tracking-widest text-white">
+              <LogoHeart className="h-10" />
               JustPrem
             </Link>
             <p className="text-xs text-neutral-400 font-light max-w-sm leading-relaxed">

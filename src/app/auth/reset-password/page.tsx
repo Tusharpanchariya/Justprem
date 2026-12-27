@@ -1,5 +1,6 @@
 "use client";
 
+import { LogoHeart } from "@/components/layout/Logo";
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 
@@ -42,6 +43,7 @@ export default function ResetPasswordPage() {
   return (
     <main className="min-h-screen bg-ivory px-6 pb-24 pt-32 text-charcoal">
       <div className="mx-auto max-w-md border border-charcoal/15 bg-white/70 p-8 shadow-sm">
+        <LogoHeart className="mb-4 h-12 text-[#567262]" />
         <p className="text-[10px] uppercase tracking-[0.22em] text-[#ad684d]">JustPrem Academy</p>
         <h1 className="mt-2 font-serif text-3xl text-charcoal">Set New Password</h1>
 

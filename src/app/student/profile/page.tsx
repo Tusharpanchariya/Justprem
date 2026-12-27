@@ -4,6 +4,7 @@ import { FormEvent, useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Upload } from "lucide-react";
 import { StudentShell } from "@/components/student/StudentShell";
+import { lockSavedLessons } from "@/lib/student/savedLessons";
 import { studentApiFetch } from "@/lib/student/clientDataCache";
 import {
   PortalBanner,
@@ -54,9 +55,9 @@ export default function StudentProfilePage() {
 
   const loadProfile = useCallback(async (signal?: AbortSignal) => {
     try {
-      const response = await studentApiFetch("/api/student/profile", { signal }, { ttlMs: 45_000 });
+      const response = await studentApiFetch("/api/student/profile", { signal });
       if (response.status === 401) {
-        const previewRes = await studentApiFetch("/api/student/settings", { signal }, { ttlMs: 45_000 });
+        const previewRes = await studentApiFetch("/api/student/settings", { signal });
         if (previewRes.ok) {
           const previewJson = await previewRes.json();
           if (previewJson.mode === "local_preview" && previewJson.profile) {
@@ -207,7 +208,7 @@ export default function StudentProfilePage() {
   };
 
   const handleSignOut = async () => {
-    window.localStorage.removeItem("jp-offline-owner-scope");
+    lockSavedLessons();
     await studentApiFetch("/api/auth/logout", { method: "POST" });
     router.push("/auth/login");
     router.refresh();

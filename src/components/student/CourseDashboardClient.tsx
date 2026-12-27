@@ -1,15 +1,17 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { CheckCircle2, Download, Lock, Play } from "lucide-react";
 import {
   StudentShell,
   type NotificationItem,
   type ThemePreference,
 } from "@/components/student/StudentShell";
-import { PortalLinkButton, PortalProgress } from "@/components/student/PortalUI";
+import { SaveLessonButton } from "@/components/student/SaveLessonButton";
+import { openSavedLessons } from "@/lib/student/savedLessons";
 import { COURSE_META, COURSE_MODULES } from "@/data/courseData";
 
 export type DashboardData = {
@@ -88,12 +90,17 @@ const moduleTitle = (mod: DashboardData["modules"][number]) =>
 /** The whole course on one screen: what is next, the five modules, and the chosen module's lessons. */
 export function CourseDashboardClient({ initialData: data }: { initialData: DashboardData }) {
   const nextId = data.summary.continueLessonId;
+  const asked = Number(useSearchParams().get("module"));
   const [moduleId, setModuleId] = useState(
-    () => (data.modules.find((mod) => mod.lessons.some((lesson) => lesson.id === nextId)) ?? data.modules[0])?.id,
+    () => (data.modules.find((mod) => Number(mod.module_number) === asked) ?? data.modules.find((mod) => mod.lessons.some((lesson) => lesson.id === nextId)) ?? data.modules[0])?.id,
   );
   const [downloadNotice, setDownloadNotice] = useState("");
   const current = data.modules.find((mod) => mod.id === moduleId) ?? data.modules[0];
   const lessonHref = (id: string) => `/student/courses/${data.course.id}/lessons/${id}`;
+
+  useEffect(() => {
+    void openSavedLessons(data.profile.id, data.enrolled);
+  }, [data.profile.id, data.enrolled]);
 
   const downloadPdf = async (resourceId: string, fromModuleId: string) => {
     setDownloadNotice("");
@@ -127,53 +134,80 @@ export function CourseDashboardClient({ initialData: data }: { initialData: Dash
       initialTheme={data.settings.theme || "light"}
       pageContext="My course"
     >
-      <div className="flex h-full min-h-[27rem] flex-col gap-4 lg:gap-5">
-        <section aria-label="Continue" className="flex shrink-0 flex-col gap-4 sm:flex-row sm:items-center sm:gap-6">
-          <div className="relative hidden aspect-video w-44 shrink-0 overflow-hidden sm:block">
+      <div className="flex h-full min-h-[34rem] flex-col gap-4 lg:gap-5">
+        <section
+          aria-label="Continue"
+          className="flex shrink-0 flex-col overflow-hidden bg-gradient-to-br from-[#31594D] via-[#2A493F] to-[#1C2F29] text-[#F7F5EF] lg:flex-row-reverse"
+        >
+          <Link
+            href={nextId ? lessonHref(nextId) : ENROLL_URL}
+            prefetch={false}
+            tabIndex={-1}
+            aria-hidden="true"
+            className="group relative block h-[22dvh] shrink-0 overflow-hidden lg:aspect-video lg:h-[clamp(14rem,36dvh,24rem)]"
+          >
             <Image
               src="/course_images/108-harmonium-course-poster.jpg"
               alt=""
               fill
               priority
-              sizes="176px"
-              className="object-cover"
+              sizes="(min-width: 1024px) 683px, 100vw"
+              className="object-cover transition-transform duration-700 group-hover:scale-[1.03]"
             />
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="text-sm text-[var(--jp-copper-ink)]">
-              {!data.enrolled ? "Lesson one is free" : nextId ? "Up next" : "Course complete"}
-            </p>
-            <h1 className="mt-0.5 font-serif text-2xl leading-tight text-[var(--jp-ink)] lg:text-3xl">
-              {data.enrolled ? data.summary.continueLessonTitle ?? data.course.title : data.course.title}
-            </h1>
+            <span className="jp-player-play absolute left-1/2 top-1/2 flex h-14 w-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full transition-transform duration-300 group-hover:scale-110 lg:h-[4.5rem] lg:w-[4.5rem]">
+              <Play className="ml-1 h-6 w-6 fill-current" />
+            </span>
+          </Link>
+          <div className="flex min-w-0 flex-1 flex-col justify-center gap-4 p-4 sm:p-6 lg:p-9">
+            <div>
+              <p className="text-base text-[#EFC9A4]">
+                {!data.enrolled ? "Lesson one is free" : nextId ? "Up next" : "Course complete"}
+              </p>
+              <h1 className="mt-1 font-serif text-2xl leading-tight lg:text-[2.1rem]">
+                {data.enrolled ? data.summary.continueLessonTitle ?? data.course.title : data.course.title}
+              </h1>
+            </div>
             {data.enrolled ? (
-              <div className="mt-3 flex max-w-lg items-center gap-4">
-                <div className="flex-1">
-                  <PortalProgress value={data.summary.progressPercent} label="Course progress" />
+              <div className="flex max-w-md items-center gap-4">
+                <div
+                  role="progressbar"
+                  aria-label="Course progress"
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={data.summary.progressPercent}
+                  className="h-1.5 flex-1 rounded-full bg-white/20"
+                >
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-[#F0B27F] to-[#D6864D]"
+                    style={{ width: `${data.summary.progressPercent}%` }}
+                  />
                 </div>
-                <p className="shrink-0 text-sm text-[var(--jp-muted)]">
+                <p className="shrink-0 text-sm text-white/85">
                   {data.summary.completedLessons} of {data.summary.totalLessons} lessons
                 </p>
               </div>
             ) : (
-              <p className="mt-2 text-base text-[var(--jp-muted)]">
+              <p className="text-base text-white/85">
                 All {data.summary.totalLessons} lessons for {COURSE_META.priceDisplay}, paid once.
               </p>
             )}
+            {(!data.enrolled || nextId) && (
+              <Link
+                href={data.enrolled && nextId ? lessonHref(nextId) : ENROLL_URL}
+                className="inline-flex min-h-11 items-center justify-center gap-2 self-start bg-[#F0B27F] px-6 text-base font-medium text-[#1C2F29] transition-colors hover:bg-[#F7F5EF]"
+              >
+                {data.enrolled && <Play aria-hidden="true" className="h-4 w-4 fill-current" />}
+                {!data.enrolled
+                  ? "Get the course"
+                  : data.summary.completedLessons + data.summary.inProgressLessons === 0
+                    ? "Start course"
+                    : "Continue"}
+              </Link>
+            )}
           </div>
-          {data.enrolled ? (
-            nextId && (
-              <PortalLinkButton href={lessonHref(nextId)}>
-                <Play aria-hidden="true" className="h-4 w-4 fill-current" />
-                {data.summary.completedLessons + data.summary.inProgressLessons === 0 ? "Start course" : "Continue"}
-              </PortalLinkButton>
-            )
-          ) : (
-            <PortalLinkButton href={ENROLL_URL}>Get the course</PortalLinkButton>
-          )}
         </section>
 
-        <div className="grid min-h-0 flex-1 grid-rows-[auto_minmax(0,1fr)] gap-3 border-t border-[var(--jp-border)] pt-4 lg:grid-cols-[19rem_minmax(0,1fr)] lg:grid-rows-1 lg:gap-10 lg:pt-5">
+        <div className="grid min-h-0 flex-1 grid-rows-[auto_minmax(0,1fr)] gap-3 lg:grid-cols-[19rem_minmax(0,1fr)] lg:grid-rows-1 lg:gap-10">
           <nav aria-label="Modules" className="flex gap-2 overflow-x-auto lg:flex-col lg:gap-1 lg:overflow-y-auto">
             {data.modules.map((mod) => {
               const active = mod.id === current?.id;
@@ -227,11 +261,11 @@ export function CourseDashboardClient({ initialData: data }: { initialData: Dash
                   const locked = lesson.status === "Locked";
                   const Icon = locked ? Lock : lesson.status === "Completed" ? CheckCircle2 : Play;
                   return (
-                    <li key={lesson.id}>
+                    <li key={lesson.id} className="flex items-center transition-colors hover:bg-[var(--jp-surface)]">
                       <Link
                         href={locked ? ENROLL_URL : lessonHref(lesson.id)}
                         prefetch={false}
-                        className={`flex min-h-11 items-center gap-4 px-2 py-2 transition-colors hover:bg-[var(--jp-surface)] ${
+                        className={`flex min-h-11 min-w-0 flex-1 items-center gap-4 px-2 py-2 ${
                           locked ? "text-[var(--jp-muted)]" : "text-[var(--jp-ink)]"
                         }`}
                       >
@@ -253,6 +287,7 @@ export function CourseDashboardClient({ initialData: data }: { initialData: Dash
                           </span>
                         )}
                       </Link>
+                      {data.enrolled && <SaveLessonButton compact lessonId={lesson.id} title={lesson.title} />}
                     </li>
                   );
                 })}

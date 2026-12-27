@@ -24,6 +24,7 @@ import {
   type ThemePreference,
 } from "@/components/student/StudentShell";
 import { DeviceLimitView, type DeviceSessionItem } from "@/components/student/DeviceLimitView";
+import { lockSavedLessons } from "@/lib/student/savedLessons";
 import { studentApiFetch } from "@/lib/student/clientDataCache";
 import {
   PortalBadge,
@@ -147,7 +148,7 @@ function SettingsContent() {
   const loadAll = useCallback(async (signal?: AbortSignal) => {
     try {
       const [settingsRes, devicesRes] = await Promise.all([
-        studentApiFetch("/api/student/settings", { signal }, { ttlMs: 45_000 }),
+        studentApiFetch("/api/student/settings", { signal }),
         studentApiFetch("/api/student/devices", { signal }, { ttlMs: 5_000 }),
       ]);
       setErrorMsg("");
@@ -319,7 +320,7 @@ function SettingsContent() {
   };
 
   const handleLogout = async () => {
-    window.localStorage.removeItem("jp-offline-owner-scope");
+    lockSavedLessons();
     await studentApiFetch("/api/auth/logout", { method: "POST" });
     router.push("/auth/login");
   };

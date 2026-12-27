@@ -383,7 +383,8 @@ button, a, input, select, textarea {
   from { box-shadow: 0 0 0 0 rgb(214 134 77 / 0.55); }
   70%, to { box-shadow: 0 0 0 1.75rem rgb(214 134 77 / 0); }
 }
-.jp-player-bar { background: linear-gradient(to top, rgb(10 26 21 / 0.92), rgb(10 26 21 / 0.55) 55%, transparent); }
+.jp-player-bar { background: linear-gradient(90deg, #0a1a15, #243a33 55%, #3f2a1f); }
+:fullscreen .jp-player-bar { background: rgb(10 26 21 / 0.82); }
 .jp-player-end { background: linear-gradient(135deg, rgb(142 82 57 / 0.78), rgb(10 26 21 / 0.82)); }
 .jp-player-wait {
   width: 3.5rem;
@@ -444,4 +445,14 @@ button, a, input, select, textarea {
 @keyframes jp-playing { from { transform: scaleY(0.25); } to { transform: scaleY(1); } }
 @media (prefers-reduced-motion: reduce) {
   .jp-player-play, .jp-playing i { animation: none; }
+}
+
+/* Logo */
+.jp-logo-heart {
+  display: inline-block;
+  flex-shrink: 0;
+  aspect-ratio: 523 / 451;
+  background: currentColor;
+  -webkit-mask: url("/logo-heart.webp") center / contain no-repeat;
+  mask: url("/logo-heart.webp") center / contain no-repeat;
 }

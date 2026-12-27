@@ -9,9 +9,18 @@ export async function GET(request: Request) {
   const { ctx } = auth;
 
   const courseId = "recorded-bhakti-foundation";
-  const [curriculum, studio] = await Promise.all([
+  const admin = createSupabaseAdminClient();
+  const [curriculum, studio, attempts] = await Promise.all([
     getCourseCurriculumData(courseId, ctx.userId),
     getStudentStudioData(ctx.userId),
+    admin && ctx.userId !== LOCAL_TEST_USER_ID
+      ? admin
+          .from("quiz_attempts")
+          .select("id, quiz_id, score_percent, passed, submitted_at")
+          .eq("user_id", ctx.userId)
+          .order("submitted_at", { ascending: false })
+          .limit(25)
+      : { data: null },
   ]);
 
   const progressMap = new Map(curriculum.progressList.map((p) => [p.lesson_id, p]));
@@ -38,24 +47,13 @@ export async function GET(request: Request) {
     };
   });
 
-  let quizAttempts: Array<{
+  const quizAttempts = (attempts.data ?? []) as Array<{
     id: string;
     quiz_id: string;
     score_percent: number;
     passed: boolean;
     submitted_at: string;
-  }> = [];
-
-  const admin = createSupabaseAdminClient();
-  if (admin && ctx.userId !== LOCAL_TEST_USER_ID) {
-    const { data } = await admin
-      .from("quiz_attempts")
-      .select("id, quiz_id, score_percent, passed, submitted_at")
-      .eq("user_id", ctx.userId)
-      .order("submitted_at", { ascending: false })
-      .limit(25);
-    if (data) quizAttempts = data as typeof quizAttempts;
-  }
+  }>;
 
   const recentLessons = curriculum.progressList
     .slice()
@@ -93,7 +91,7 @@ export async function GET(request: Request) {
     {
       id: "course-complete",
       title: "108 Harmonium Graduate",
-      description: "Complete all 21 lessons across the 5 modules.",
+      description: "Complete every lesson in the five modules.",
       achieved: completedLessons === totalLessons && totalLessons > 0,
     },
   ];

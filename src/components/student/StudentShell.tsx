@@ -1,12 +1,15 @@
 "use client";
 
+import { LogoHeart } from "@/components/layout/Logo";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { clearStudentApiCache, studentApiFetch } from "@/lib/student/clientDataCache";
+import { lockSavedLessons } from "@/lib/student/savedLessons";
+import { clearStudentApiCache, studentApiFetch, warmStudentPage } from "@/lib/student/clientDataCache";
 import {
   BookOpen,
   Bookmark,
+  CloudDownload,
   Compass,
   Music,
   PlayCircle,
@@ -85,6 +88,7 @@ const PRIMARY_NAV_ITEMS = [
   { label: "Resources", href: "/student/resources", icon: FolderOpen, matchExact: false },
   { label: "My Progress", href: "/student/progress", icon: TrendingUp, matchExact: false },
   { label: "Quizzes", href: "/student/quizzes", icon: CheckSquare, matchExact: false },
+  { label: "Saved lessons", href: "/saved-lessons.html", icon: CloudDownload, matchExact: false },
 ] as const;
 
 const ACCOUNT_NAV_ITEMS = [
@@ -253,7 +257,7 @@ function StudentShellFrame({
   }, [currentMode]);
 
   const handleLogout = async () => {
-    window.localStorage.removeItem("jp-offline-owner-scope");
+    lockSavedLessons();
     clearStudentApiCache();
     await studentApiFetch("/api/auth/logout", { method: "POST" });
     router.push("/auth/login");
@@ -261,8 +265,8 @@ function StudentShellFrame({
   };
 
   useEffect(() => {
-    // Offline downloads are switched off: remove what earlier visits saved on this device.
-    void navigator.serviceWorker?.getRegistrations().then((all) => all.forEach((one) => void one.unregister())).catch(() => {});
+    // Opens saved lessons without internet. The lines below clear what the earlier version of this feature stored.
+    void navigator.serviceWorker?.register("/student-sw.js").catch(() => {});
     void window.caches?.delete("justprem-offline-shell-v1").catch(() => {});
     window.indexedDB?.deleteDatabase("justprem-offline-media");
     void navigator.storage?.getDirectory?.().then((dir) => dir.removeEntry("jp-offline-media-v1", { recursive: true })).catch(() => {});
@@ -276,6 +280,24 @@ function StudentShellFrame({
     };
     window.addEventListener("storage", handleSessionStorageChange);
     return () => window.removeEventListener("storage", handleSessionStorageChange);
+  }, []);
+
+  useEffect(() => {
+    // Once the open page has settled, load the other pages' data one at a time, so they open without waiting.
+    if ((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) return;
+    let stopped = false;
+    const timer = window.setTimeout(async () => {
+      for (const { href } of [...PRIMARY_NAV_ITEMS, ...ACCOUNT_NAV_ITEMS]) {
+        if (stopped) return;
+        await warmStudentPage(href);
+      }
+    }, 1200);
+    return () => {
+      stopped = true;
+      window.clearTimeout(timer);
+      // A purchase made outside the student area must show on the next visit.
+      clearStudentApiCache();
+    };
   }, []);
 
   const markRead = async (id: string) => {
@@ -386,11 +408,14 @@ function StudentShellFrame({
 
     const sharedProps = {
       onClick: isMobile ? () => setMobileMenuOpen(false) : undefined,
+      onPointerEnter: () => void warmStudentPage(item.href),
       title: !isMobile ? item.label : undefined,
       "aria-current": active ? ("page" as const) : undefined,
       className,
     };
 
+    // The saved page also works without internet, so it is a plain page outside the app.
+    if (item.href.endsWith(".html")) return <a key={item.href} href={item.href} {...sharedProps}>{contents}</a>;
     return <Link key={item.href} href={item.href} {...sharedProps}>{contents}</Link>;
   };
 
@@ -429,18 +454,18 @@ function StudentShellFrame({
                 <Link
                   href="/"
                   className={`overflow-hidden transition-opacity ${
-                    collapsed ? "mx-auto w-8 text-center" : "mx-auto w-8 text-center lg:mx-0 lg:w-auto lg:flex-1 lg:text-left"
+                    collapsed ? "mx-auto" : "mx-auto flex items-center gap-2.5 lg:mx-0 lg:flex-1"
                   }`}
                 >
-                  <span className={`font-serif text-xl text-white ${collapsed ? "inline" : "inline lg:hidden"}`}>
-                    JP
-                  </span>
-                  {!collapsed && (
+                  <LogoHeart className="h-7 text-[#EFC9A4] lg:h-8" />
+                  {collapsed ? (
+                    <span className="sr-only">JustPrem</span>
+                  ) : (
                     <div className="hidden lg:block">
                       <span className="block font-serif text-xl leading-none tracking-wide text-white">
                         JustPrem
                       </span>
-                      <span className="mt-1 block text-[10px] uppercase tracking-[0.22em] text-[#D7AC84]">
+                      <span className="mt-1 block whitespace-nowrap text-[11px] text-[#D7AC84]">
                         Sound of Devotion
                       </span>
                     </div>
@@ -681,7 +706,8 @@ function StudentShellFrame({
             >
               <div>
                 <div className="flex h-12 items-center justify-between border-b border-white/10 pb-3">
-                  <div>
+                  <LogoHeart className="mr-2.5 h-8 text-[#EFC9A4]" />
+                  <div className="flex-1">
                     <span className="font-serif text-xl text-white">JustPrem</span>
                     <span className="block text-[10px] uppercase tracking-[0.2em] text-[#D7AC84]">
                       Sound of Devotion

@@ -74,6 +74,8 @@ function waitForPending(entry: PendingEntry, signal?: AbortSignal) {
       signal.removeEventListener("abort", handleAbort);
       entry.subscribers = Math.max(0, entry.subscribers - 1);
       if (wasAborted && entry.subscribers === 0 && !entry.hasNonAbortableSubscriber && !entry.settled) {
+        // Drop it first, so a page opening right now starts a fresh request instead of joining a cancelled one.
+        for (const [key, pending] of pendingRequests) if (pending === entry) pendingRequests.delete(key);
         entry.controller.abort();
       }
     };
@@ -159,7 +161,7 @@ function invalidateForMutation(url: string) {
       : path.includes("/api/student/devices")
         ? ["/api/student/devices", "/api/student/settings"]
         : path.includes("/api/student/profile")
-          ? ["/api/student/profile", "/api/student/settings"]
+          ? ["/api/student/"]
           : path.includes("/api/student/library")
             ? ["/api/student/library"]
             : path.includes("/api/student/studio")
@@ -179,6 +181,29 @@ function invalidateForMutation(url: string) {
   for (const key of responseCache.keys()) {
     if (prefixes.some((prefix) => key.includes(prefix))) responseCache.delete(key);
   }
+}
+
+const PAGE_DATA: Record<string, string> = {
+  "/student": "/api/student/dashboard",
+  "/student/resources": "/api/student/dashboard",
+  "/student/progress": "/api/student/progress",
+  "/student/kirtan-guide": "/api/student/studio",
+  "/student/library": "/api/student/library",
+  "/student/profile": "/api/student/profile",
+  "/student/settings": "/api/student/settings",
+  "/student/quizzes": "/api/student/settings",
+  "/student/help": "/api/student/settings",
+};
+
+/** Data already loaded for a page, or null. */
+export function cachedStudentPage<T>(href: string): T | null {
+  const entry = responseCache.get(PAGE_DATA[href] ?? "");
+  return entry && entry.expiresAt > Date.now() ? (JSON.parse(entry.body) as T) : null;
+}
+
+/** Load a page's data before it is opened. Already cached data costs nothing. */
+export async function warmStudentPage(href: string) {
+  if (PAGE_DATA[href]) await studentApiFetch(PAGE_DATA[href]).catch(() => {});
 }
 
 /**
@@ -204,7 +229,7 @@ export async function studentApiFetch(
   }
 
   const key = url;
-  const ttlMs = options.ttlMs ?? 20_000;
+  const ttlMs = options.ttlMs ?? 300_000;
   pruneExpiredEntries();
   if (!options.force) {
     const cached = responseCache.get(key);

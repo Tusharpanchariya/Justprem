@@ -73,11 +73,12 @@ export async function GET(request: Request) {
   const admin = createSupabaseAdminClient();
   if (!admin) return NextResponse.json({ error: "Library storage is not configured on the server." }, { status: 503 });
 
-  const [songsRes, listsRes, favoritesRes, kirtansRes] = await Promise.all([
+  const [songsRes, listsRes, favoritesRes, kirtansRes, itemsRes] = await Promise.all([
     admin.from("student_library_songs").select("id,title,song_kind,source_kirtan_id,musical_key,lyrics,melody_notes,chord_cues,tags,notes,source_url,created_at,updated_at").eq("user_id", ctx.userId).is("archived_at", null).order("updated_at", { ascending: false }).limit(100),
     admin.from("student_library_setlists").select("id,title,created_at,updated_at").eq("user_id", ctx.userId).order("updated_at", { ascending: false }).limit(50),
     admin.from("student_favorites").select("item_type,item_id").eq("user_id", ctx.userId).eq("item_type", "kirtan").limit(100),
     admin.from("kirtans").select("id,title,slug,learning_key,cover_image,is_public_preview,is_published").eq("is_published", true).order("sort_order", { ascending: true }).limit(100),
+    admin.from("student_library_setlist_items").select("id,setlist_id,song_id,sort_order").eq("user_id", ctx.userId).order("sort_order", { ascending: true }).order("created_at", { ascending: true }),
   ]);
 
   if (songsRes.error || listsRes.error) {
@@ -86,10 +87,6 @@ export async function GET(request: Request) {
   }
 
   const setlists = listsRes.data ?? [];
-  const setlistIds = setlists.map((list) => list.id);
-  const itemsRes = setlistIds.length
-    ? await admin.from("student_library_setlist_items").select("id,setlist_id,song_id,sort_order").eq("user_id", ctx.userId).in("setlist_id", setlistIds).order("sort_order", { ascending: true }).order("created_at", { ascending: true })
-    : { data: [], error: null };
   if (itemsRes.error) {
     console.error("Unable to load student setlist items.", itemsRes.error);
     return NextResponse.json({ error: "Could not load your setlists. Please retry." }, { status: 503 });

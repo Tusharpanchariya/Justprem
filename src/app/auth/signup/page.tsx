@@ -1,5 +1,6 @@
 "use client";
 
+import { LogoHeart } from "@/components/layout/Logo";
 import { FormEvent, Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -135,6 +136,7 @@ function SignupContent() {
   return (
     <main className="min-h-screen bg-ivory px-4 pb-10 pt-24 text-charcoal sm:px-6 sm:pt-28">
       <div className="mx-auto max-w-md border border-charcoal/15 bg-white/70 p-5 shadow-sm sm:p-8">
+        <LogoHeart className="mb-4 h-12 text-[#567262]" />
         <p className="text-xs uppercase tracking-[0.22em] text-[#ad684d]">JustPrem Academy · Step {step === "details" ? "1" : step === "otp" ? "2" : "3"} of 3</p>
         <h1 className="mt-2 font-serif text-3xl text-charcoal">Create Student Account</h1>
 

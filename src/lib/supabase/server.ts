@@ -48,24 +48,35 @@ export function createSupabaseAdminClient() {
   });
 }
 
-export async function getAuthenticatedStudent() {
+/** The signed-in user and their roles. `loadRelated` runs alongside; its result is dropped if the user is not confirmed. */
+export async function getAuthenticatedStudent<T = null>(
+  loadRelated?: (userId: string, supabase: Awaited<ReturnType<typeof createSupabaseServerClient>>) => Promise<T>,
+) {
   const supabase = await createSupabaseServerClient();
-  const {
-    data: { user },
-    error,
-  } = await supabase.auth.getUser();
+  const { data: session } = await supabase.auth.getClaims();
+  const userId = session?.claims.sub;
+  if (!userId) return { supabase, user: null, roles: [] as string[], related: null };
 
-  if (error || !user) {
-    return { supabase, user: null, roles: [] as string[] };
+  // Confirm the user with Supabase while the reads run, instead of before them.
+  const [
+    {
+      data: { user },
+      error,
+    },
+    { data: roleRows },
+    related,
+  ] = await Promise.all([
+    supabase.auth.getUser(),
+    supabase.from("user_roles").select("role").eq("user_id", userId),
+    loadRelated ? loadRelated(userId, supabase) : null,
+  ]);
+
+  if (error || !user || user.id !== userId) {
+    return { supabase, user: null, roles: [] as string[], related: null };
   }
-
-  const { data: roleRows } = await supabase
-    .from("user_roles")
-    .select("role")
-    .eq("user_id", user.id);
 
   const roles = (roleRows ?? []).map((row) => row.role as string);
 
-  return { supabase, user, roles };
+  return { supabase, user, roles, related };
 }
 

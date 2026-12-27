@@ -1,9 +1,16 @@
+import { requireStudentApi } from "@/lib/student/apiAuth";
+import { getCachedCourseCatalog } from "@/lib/student/studentRepository";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+
+const COURSE_ID = "recorded-bhakti-foundation";
+const NO_STORE = { "Cache-Control": "no-store" };
+const failed = (status: number) => new Response("The video could not be opened", { status, headers: NO_STORE });
+
 /**
- * Redirects to a short-lived private link for one lesson file, for example "01.02".
+ * A short-lived private link for one lesson file, for example "01.02".
  * The storage function checks the student's own sign-in and enrolment; only lesson 01.01 opens without a token.
  */
-export async function redirectToLessonVideo(file: string, accessToken?: string) {
-  const headers = { "Cache-Control": "no-store" };
+async function getLessonLink(file: string, accessToken?: string): Promise<string | Response> {
   try {
     const response = await fetch(
       `${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/lesson-video?id=${encodeURIComponent(file)}`,
@@ -17,9 +24,32 @@ export async function redirectToLessonVideo(file: string, accessToken?: string) 
       },
     );
     const { src } = (await response.json()) as { src?: string };
-    if (response.ok && src) return new Response(null, { status: 302, headers: { ...headers, Location: src } });
-    return new Response("The video could not be opened", { status: response.ok ? 503 : response.status, headers });
+    return response.ok && src ? src : failed(response.ok ? 503 : response.status);
   } catch {
-    return new Response("The video could not be opened", { status: 503, headers });
+    return failed(503);
   }
+}
+
+export async function redirectToLessonVideo(file: string, accessToken?: string) {
+  const link = await getLessonLink(file, accessToken);
+  return typeof link === "string" ? new Response(null, { status: 302, headers: { ...NO_STORE, Location: link } }) : link;
+}
+
+/** The private link of a lesson for the signed-in student, or the response that refuses it. */
+export async function getStudentLessonLink(request: Request, lessonId: string, options?: { enrolledOnly?: boolean }) {
+  const auth = await requireStudentApi(request);
+  if (!auth.ok) return auth.response;
+
+  const lesson = (await getCachedCourseCatalog(COURSE_ID)).lessons.find((item) => item.id === lessonId);
+  if (!lesson) return new Response("Lesson not found", { status: 404 });
+  if ((options?.enrolledOnly || !lesson.is_preview) && !auth.ctx.isEnrolledInCourse(COURSE_ID)) {
+    return new Response("This lesson opens with the course", { status: 403 });
+  }
+
+  // "5.10" is stored as 05.10.mp4
+  const file = lesson.lesson_number.split(".").map((part) => part.padStart(2, "0")).join(".");
+  const supabase = await createSupabaseServerClient();
+  const { data } = await supabase.auth.getSession();
+  const link = await getLessonLink(file, data.session?.access_token);
+  return typeof link === "string" ? { link, lesson, userId: auth.ctx.userId } : link;
 }
