@@ -10,7 +10,7 @@ type RegistrationStep = "details" | "otp" | "password";
 function SignupContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const nextPath = sanitizeNextPath(searchParams.get("next"), "/sound-of-devotion/recorded-foundation");
+  const nextPath = sanitizeNextPath(searchParams.get("next"), "/student");
   const courseId = searchParams.get("course");
 
   const [step, setStep] = useState<RegistrationStep>("details");
@@ -133,18 +133,18 @@ function SignupContent() {
   };
 
   return (
-    <main className="min-h-screen bg-ivory px-4 pb-16 pt-24 text-charcoal sm:px-6 sm:pb-24 sm:pt-32">
+    <main className="min-h-screen bg-ivory px-4 pb-10 pt-24 text-charcoal sm:px-6 sm:pt-28">
       <div className="mx-auto max-w-md border border-charcoal/15 bg-white/70 p-5 shadow-sm sm:p-8">
-        <p className="text-[10px] uppercase tracking-[0.22em] text-[#ad684d]">JustPrem Academy · Step {step === "details" ? "1" : step === "otp" ? "2" : "3"} of 3</p>
+        <p className="text-xs uppercase tracking-[0.22em] text-[#ad684d]">JustPrem Academy · Step {step === "details" ? "1" : step === "otp" ? "2" : "3"} of 3</p>
         <h1 className="mt-2 font-serif text-3xl text-charcoal">Create Student Account</h1>
 
         {error && (
-          <p role="alert" className="mt-4 border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-800">
+          <p role="alert" className="mt-4 border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-800">
             {error}
           </p>
         )}
         {notice && (
-          <p role="status" className="mt-4 border border-[#567262]/30 bg-[#567262]/10 px-3.5 py-2.5 text-xs text-forest">
+          <p role="status" className="mt-4 border border-[#567262]/30 bg-[#567262]/10 px-3.5 py-2.5 text-sm text-forest">
             {notice}
           </p>
         )}
@@ -155,7 +155,7 @@ function SignupContent() {
               type="button"
               disabled={googleLoading || loading}
               onClick={() => void handleGoogleSignup()}
-              className="mt-6 flex min-h-11 w-full items-center justify-center gap-2 border border-charcoal/25 bg-white px-4 py-2.5 text-xs font-medium uppercase tracking-widest text-charcoal transition-colors hover:border-charcoal disabled:opacity-60"
+              className="mt-6 flex min-h-11 w-full items-center justify-center gap-2 border border-charcoal/25 bg-white px-4 py-2.5 text-sm font-medium uppercase tracking-widest text-charcoal transition-colors hover:border-charcoal disabled:opacity-60"
             >
               {googleLoading ? "Redirecting to Google…" : "Continue with Google"}
             </button>
@@ -168,7 +168,7 @@ function SignupContent() {
 
             <form onSubmit={(e) => void sendOtp(e)} className="space-y-4">
               <div>
-                <label htmlFor="signup-name" className="mb-1 block text-xs uppercase tracking-wider text-charcoal/70">
+                <label htmlFor="signup-name" className="mb-1 block text-sm uppercase tracking-wider text-charcoal/70">
                   Full Name
                 </label>
                 <input
@@ -183,7 +183,7 @@ function SignupContent() {
               </div>
 
               <div>
-                <label htmlFor="signup-email" className="mb-1 block text-xs uppercase tracking-wider text-charcoal/70">
+                <label htmlFor="signup-email" className="mb-1 block text-sm uppercase tracking-wider text-charcoal/70">
                   Email Address
                 </label>
                 <input
@@ -200,7 +200,7 @@ function SignupContent() {
               <button
                 type="submit"
                 disabled={loading || googleLoading}
-                className="min-h-11 w-full bg-[#567262] px-5 py-3 text-xs uppercase tracking-[0.18em] text-ivory transition-colors hover:bg-forest disabled:opacity-60"
+                className="min-h-11 w-full bg-[#567262] px-5 py-3 text-sm uppercase tracking-[0.18em] text-ivory transition-colors hover:bg-forest disabled:opacity-60"
               >
                 {loading ? "Sending Verification Code…" : "Send Verification Code"}
               </button>
@@ -210,11 +210,11 @@ function SignupContent() {
 
         {step === "otp" && (
           <form onSubmit={(e) => void handleVerifyOtp(e)} className="mt-6 space-y-4">
-            <p className="text-xs text-charcoal/75">
+            <p className="text-sm text-charcoal/75">
               Enter the numeric verification code sent to <strong>{email}</strong>.
             </p>
             <div>
-              <label htmlFor="signup-otp" className="mb-1 block text-xs uppercase tracking-wider text-charcoal/70">
+              <label htmlFor="signup-otp" className="mb-1 block text-sm uppercase tracking-wider text-charcoal/70">
                 Email Verification Code (OTP)
               </label>
               <input
@@ -233,12 +233,12 @@ function SignupContent() {
             <button
               type="submit"
               disabled={loading || otp.length < 6}
-              className="min-h-11 w-full bg-[#567262] px-5 py-3 text-xs uppercase tracking-[0.18em] text-ivory transition-colors hover:bg-forest disabled:opacity-60"
+              className="min-h-11 w-full bg-[#567262] px-5 py-3 text-sm uppercase tracking-[0.18em] text-ivory transition-colors hover:bg-forest disabled:opacity-60"
             >
               {loading ? "Verifying Code…" : "Verify Email Code"}
             </button>
 
-            <div className="flex items-center justify-between pt-2 text-xs">
+            <div className="flex items-center justify-between pt-2 text-sm">
               <button
                 type="button"
                 disabled={cooldown > 0 || loading}
@@ -256,11 +256,11 @@ function SignupContent() {
 
         {step === "password" && (
           <form onSubmit={(e) => void handleSetPassword(e)} className="mt-6 space-y-4">
-            <p className="text-xs text-charcoal/75">
+            <p className="text-sm text-charcoal/75">
               Your email is verified. Create a password (min 8 chars, uppercase, lowercase, and a number).
             </p>
             <div>
-              <label htmlFor="create-password" className="mb-1 block text-xs uppercase tracking-wider text-charcoal/70">
+              <label htmlFor="create-password" className="mb-1 block text-sm uppercase tracking-wider text-charcoal/70">
                 Create Password
               </label>
               <input
@@ -275,7 +275,7 @@ function SignupContent() {
             </div>
 
             <div>
-              <label htmlFor="confirm-password" className="mb-1 block text-xs uppercase tracking-wider text-charcoal/70">
+              <label htmlFor="confirm-password" className="mb-1 block text-sm uppercase tracking-wider text-charcoal/70">
                 Confirm Password
               </label>
               <input
@@ -292,14 +292,14 @@ function SignupContent() {
             <button
               type="submit"
               disabled={loading}
-              className="min-h-11 w-full bg-[#567262] px-5 py-3 text-xs uppercase tracking-[0.18em] text-ivory transition-colors hover:bg-forest disabled:opacity-60"
+              className="min-h-11 w-full bg-[#567262] px-5 py-3 text-sm uppercase tracking-[0.18em] text-ivory transition-colors hover:bg-forest disabled:opacity-60"
             >
               {loading ? "Completing Registration…" : "Save Password & Continue"}
             </button>
           </form>
         )}
 
-        <p className="mt-6 border-t border-charcoal/10 pt-5 text-center text-xs text-charcoal/70">
+        <p className="mt-6 border-t border-charcoal/10 pt-5 text-center text-sm text-charcoal/70">
           Already have a student account?{" "}
           <Link href={loginHref} className="font-medium text-[#567262] underline underline-offset-4">
             Sign In

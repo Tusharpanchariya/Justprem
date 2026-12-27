@@ -8,7 +8,7 @@ import { sanitizeNextPath } from "@/lib/auth/validation";
 function LoginContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const nextPath = sanitizeNextPath(searchParams.get("next"), "/sound-of-devotion/recorded-foundation");
+  const nextPath = sanitizeNextPath(searchParams.get("next"), "/student");
   const courseId = searchParams.get("course");
   const initialError = searchParams.get("error") || "";
 
@@ -72,16 +72,16 @@ function LoginContent() {
   };
 
   return (
-    <main className="min-h-screen bg-ivory px-4 pb-16 pt-24 text-charcoal sm:px-6 sm:pb-24 sm:pt-32">
+    <main className="min-h-screen bg-ivory px-4 pb-10 pt-24 text-charcoal sm:px-6 sm:pt-28">
       <div className="mx-auto max-w-md border border-charcoal/15 bg-white/70 p-5 shadow-sm sm:p-8">
-        <p className="text-[10px] uppercase tracking-[0.22em] text-[#ad684d]">JustPrem Academy</p>
+        <p className="text-xs uppercase tracking-[0.22em] text-[#ad684d]">JustPrem Academy</p>
         <h1 className="mt-2 font-serif text-3xl text-charcoal">Student Sign In</h1>
-        <p className="mt-2 text-xs leading-relaxed text-charcoal/70">
-          Sign in to continue your course enrollment and access your student profile.
+        <p className="mt-2 text-sm leading-relaxed text-charcoal/70">
+          Sign in to open your lessons or buy the course.
         </p>
 
         {error && (
-          <p role="alert" className="mt-5 border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-800">
+          <p role="alert" className="mt-5 border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-800">
             {error}
           </p>
         )}
@@ -90,7 +90,7 @@ function LoginContent() {
           type="button"
           disabled={googleLoading || loading}
           onClick={() => void handleGoogleLogin()}
-          className="mt-6 flex min-h-11 w-full items-center justify-center gap-2 border border-charcoal/25 bg-white px-4 py-2.5 text-xs font-medium uppercase tracking-widest text-charcoal transition-colors hover:border-charcoal disabled:opacity-60"
+          className="mt-6 flex min-h-11 w-full items-center justify-center gap-2 border border-charcoal/25 bg-white px-4 py-2.5 text-sm font-medium uppercase tracking-widest text-charcoal transition-colors hover:border-charcoal disabled:opacity-60"
         >
           {googleLoading ? "Redirecting to Google…" : "Continue with Google"}
         </button>
@@ -103,7 +103,7 @@ function LoginContent() {
 
         <form onSubmit={handleLogin} className="space-y-4">
           <div>
-            <label htmlFor="login-email" className="mb-1 block text-xs uppercase tracking-wider text-charcoal/70">
+            <label htmlFor="login-email" className="mb-1 block text-sm uppercase tracking-wider text-charcoal/70">
               Email Address
             </label>
             <input
@@ -120,10 +120,10 @@ function LoginContent() {
 
           <div>
             <div className="mb-1 flex items-center justify-between">
-              <label htmlFor="login-password" className="block text-xs uppercase tracking-wider text-charcoal/70">
+              <label htmlFor="login-password" className="block text-sm uppercase tracking-wider text-charcoal/70">
                 Password
               </label>
-              <Link href={forgotHref} className="text-xs text-[#ad684d] hover:underline">
+              <Link href={forgotHref} className="text-sm text-[#ad684d] hover:underline">
                 Forgot password?
               </Link>
             </div>
@@ -142,13 +142,13 @@ function LoginContent() {
           <button
             type="submit"
             disabled={loading || googleLoading}
-            className="min-h-11 w-full bg-[#567262] px-5 py-3 text-xs uppercase tracking-[0.18em] text-ivory transition-colors hover:bg-forest disabled:opacity-60"
+            className="min-h-11 w-full bg-[#567262] px-5 py-3 text-sm uppercase tracking-[0.18em] text-ivory transition-colors hover:bg-forest disabled:opacity-60"
           >
             {loading ? "Signing In…" : "Sign In"}
           </button>
         </form>
 
-        <p className="mt-6 border-t border-charcoal/10 pt-5 text-center text-xs text-charcoal/70">
+        <p className="mt-6 border-t border-charcoal/10 pt-5 text-center text-sm text-charcoal/70">
           New to JustPrem Academy?{" "}
           <Link href={signupHref} className="font-medium text-[#567262] underline underline-offset-4">
             Create Student Account

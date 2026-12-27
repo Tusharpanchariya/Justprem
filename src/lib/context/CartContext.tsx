@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useState, useEffect, useCallback, ReactNode } from "react";
+import { COURSE_META } from "@/data/courseData";
 import { normalizeHarmoniumImageUrl } from "@/lib/media/harmoniumImages";
 
 export type CartItem = {
@@ -61,6 +62,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     setItems((prev) => {
       const existing = prev.find((i) => i.id === newItem.id);
       if (existing) {
+        if (existing.id === COURSE_META.id) return prev;
         return prev.map((i) =>
           i.id === newItem.id ? { ...i, quantity: i.quantity + 1 } : i
         );
@@ -76,6 +78,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const updateQuantity = useCallback((id: string, quantity: number) => {
     if (quantity < 1) return removeItem(id);
+    if (id === COURSE_META.id) return;
     setItems((prev) =>
       prev.map((i) => (i.id === id ? { ...i, quantity } : i))
     );

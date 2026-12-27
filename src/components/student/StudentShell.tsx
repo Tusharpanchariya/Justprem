@@ -160,6 +160,7 @@ function StudentShellFrame({
   const currentHeaderSubtitle = routeConfig.headerSubtitle ?? "Continue your musical journey with devotion.";
   const currentPageContext = routeConfig.pageContext;
   const currentFullBleed = routeConfig.fullBleed ?? false;
+  const oneScreen = pathname === "/student";
   const configureRoute = useCallback((nextConfig: StudentShellRouteConfig) => {
     setRouteConfig(nextConfig);
   }, []);
@@ -418,7 +419,7 @@ function StudentShellFrame({
     >
       <div
         data-jp-theme={resolvedTheme}
-        className="jp-student-portal min-h-screen transition-colors duration-200"
+        className={`jp-student-portal transition-colors duration-200 ${oneScreen ? "h-dvh overflow-hidden" : "min-h-screen"}`}
       >
         <a
           href="#student-main"
@@ -427,10 +428,10 @@ function StudentShellFrame({
           Skip to main content
         </a>
 
-        <div className="flex min-h-screen w-full">
+        <div className={`flex w-full ${oneScreen ? "h-full" : "min-h-screen"}`}>
           {/* Tablet Compact Rail (md) & Desktop Collapsible Sidebar (lg+) */}
           <aside
-            className={`hidden shrink-0 flex-col justify-between border-r border-white/10 bg-[var(--jp-sidebar)] text-[var(--jp-sidebar-text)] transition-[width] duration-200 md:flex ${
+            className={`sticky top-0 hidden h-dvh shrink-0 flex-col justify-between overflow-y-auto border-r border-white/10 bg-[var(--jp-sidebar)] text-[var(--jp-sidebar-text)] transition-[width] duration-200 md:flex ${
               collapsed ? "md:w-[74px]" : "md:w-[74px] lg:w-[248px]"
             }`}
           >
@@ -662,6 +663,8 @@ function StudentShellFrame({
               className={
                 currentFullBleed
                   ? "flex-1"
+                  : oneScreen
+                    ? "mx-auto min-h-0 w-full max-w-6xl flex-1 overflow-y-auto px-4 py-4 sm:px-6 lg:px-10 lg:py-6"
                   : "mx-auto w-full max-w-6xl flex-1 px-4 py-5 sm:px-6 sm:py-7 lg:px-10 lg:py-9"
               }
             >

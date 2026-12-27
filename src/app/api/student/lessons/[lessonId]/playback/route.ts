@@ -133,7 +133,7 @@ export async function POST(
     bunnyLibraryId: readyVideo?.bunny_library_id ?? lesson.bunny_library_id,
     bunnyVideoId: readyVideo?.bunny_video_id ?? lesson.bunny_video_id,
     thumbnailUrl: readyVideo?.thumbnail_url ?? null,
-    previewVideoUrl: lesson.preview_video_url,
+    previewVideoUrl: lesson.preview_video_url || `/api/student/lessons/${encodeURIComponent(lessonId)}/video`,
     startAtSeconds: savedPositionSeconds,
   });
 

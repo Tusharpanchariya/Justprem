@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu, X, ShoppingBag } from "lucide-react";
+import { Menu, X, ShoppingBag, User } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useCart } from "@/lib/context/CartContext";
 
@@ -65,6 +65,9 @@ export function Header() {
           <button className="text-sm tracking-wider uppercase hover:opacity-70 transition-opacity">
             EN
           </button>
+          <Link href="/student" prefetch={false} aria-label="Student sign in and my course" className="inline-flex min-h-11 items-center hover:opacity-70 transition-opacity">
+            <User className="w-5 h-5" strokeWidth={1.5} />
+          </Link>
           <button 
             onClick={() => setIsCartOpen(true)}
             className="hover:opacity-70 transition-opacity relative"
@@ -80,6 +83,9 @@ export function Header() {
 
         {/* Mobile Toggle */}
         <div className="flex md:hidden items-center space-x-4 relative z-50">
+          <Link href="/student" prefetch={false} aria-label="Student sign in and my course" className="inline-flex min-h-11 items-center hover:opacity-70 transition-opacity">
+            <User className="w-5 h-5" strokeWidth={1.5} />
+          </Link>
           <button 
             onClick={() => setIsCartOpen(true)}
             className="hover:opacity-70 transition-opacity relative"

@@ -154,7 +154,7 @@ function assembleLessonViewPayload(params: {
     bunnyLibraryId: primaryVideo?.bunny_library_id ?? lesson.bunny_library_id,
     bunnyVideoId: primaryVideo?.bunny_video_id ?? lesson.bunny_video_id,
     thumbnailUrl: primaryVideo?.thumbnail_url ?? null,
-    previewVideoUrl: lesson.preview_video_url,
+    previewVideoUrl: lesson.preview_video_url || `/api/student/lessons/${encodeURIComponent(lesson.id)}/video`,
     startAtSeconds: progress?.last_position_seconds ?? 0,
   });
 
