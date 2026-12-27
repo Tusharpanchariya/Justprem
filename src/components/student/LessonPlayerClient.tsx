@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { StudentShell, type NotificationItem, type ThemePreference } from "@/components/student/StudentShell";
 import { PdfPreviewModal, formatPdfBytes, type PdfPreviewTarget } from "@/components/student/PdfPreviewModal";
+import { lessonThumb } from "@/components/learning/LessonThumb";
 import { SaveLessonButton } from "@/components/student/SaveLessonButton";
 import { LessonVideo } from "@/components/course/LessonVideo";
 import { BunnyLessonPlayer } from "@/components/student/BunnyLessonPlayer";
@@ -478,6 +479,7 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
                     ref={videoRef}
                     src={current.playback.directVideoUrl}
                     title={current.lesson.title}
+                    poster={lessonThumb(current.lesson.lesson_number)}
                     onLoadedMetadata={() => {
                       if (videoRef.current && current.progress.last_position_seconds > 2) {
                         videoRef.current.currentTime = current.progress.last_position_seconds;

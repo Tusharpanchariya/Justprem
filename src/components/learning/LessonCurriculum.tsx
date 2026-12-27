@@ -1,5 +1,6 @@
 "use client";
 
+import { LessonThumb } from "@/components/learning/LessonThumb";
 import { memo } from "react";
 import {
   CheckCircle2,
@@ -144,6 +145,10 @@ export const LessonCurriculum = memo(function LessonCurriculum({
                             }`}
                           />
                         )}
+
+                        <span className="relative aspect-video w-24 shrink-0 overflow-hidden bg-[#1C2F29]">
+                          <LessonThumb number={l.lesson_number} sizes="96px" />
+                        </span>
 
                         <div className="min-w-0 flex-1">
                           <p className="text-[13px] leading-snug text-[var(--jp-ink)]">
