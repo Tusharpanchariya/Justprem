@@ -20,7 +20,6 @@ import {
   Bell,
   Menu,
   X,
-  HardDriveDownload,
   PanelLeftClose,
   PanelLeftOpen,
 } from "lucide-react";
@@ -90,7 +89,6 @@ const PRIMARY_NAV_ITEMS = [
 
 const ACCOUNT_NAV_ITEMS = [
   { label: "Profile", href: "/student/profile", icon: User, matchExact: false },
-  { label: "Offline Downloads", href: "/student/offline-downloads", icon: HardDriveDownload, matchExact: false },
   { label: "Settings", href: "/student/settings", icon: Settings, matchExact: false },
   { label: "Help & Support", href: "/student/help", icon: HelpCircle, matchExact: false },
 ] as const;
@@ -263,10 +261,11 @@ function StudentShellFrame({
   };
 
   useEffect(() => {
-    if (!("serviceWorker" in navigator)) return;
-    void navigator.serviceWorker.register("/offline-sw.js", { scope: "/" }).catch(() => {
-      // Offline downloads still work from this page; the service worker only adds offline navigation.
-    });
+    // Offline downloads are switched off: remove what earlier visits saved on this device.
+    void navigator.serviceWorker?.getRegistrations().then((all) => all.forEach((one) => void one.unregister())).catch(() => {});
+    void window.caches?.delete("justprem-offline-shell-v1").catch(() => {});
+    window.indexedDB?.deleteDatabase("justprem-offline-media");
+    void navigator.storage?.getDirectory?.().then((dir) => dir.removeEntry("jp-offline-media-v1", { recursive: true })).catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -392,17 +391,7 @@ function StudentShellFrame({
       className,
     };
 
-    // A full navigation lets the service worker show the static offline library
-    // when the app shell cannot reach the network.
-    const handleClick = (event: React.MouseEvent<HTMLAnchorElement>) => {
-      if (isMobile) setMobileMenuOpen(false);
-      // Keep offline fallback support while using App Router navigation whenever connected.
-      if (item.href === "/student/offline-downloads" && !navigator.onLine) {
-        event.preventDefault();
-        window.location.assign(item.href);
-      }
-    };
-    return <Link key={item.href} href={item.href} {...sharedProps} onClick={handleClick}>{contents}</Link>;
+    return <Link key={item.href} href={item.href} {...sharedProps}>{contents}</Link>;
   };
 
   return (

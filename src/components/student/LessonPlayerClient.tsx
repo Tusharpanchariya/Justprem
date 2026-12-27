@@ -23,7 +23,6 @@ import {
 import { StudentShell, type NotificationItem, type ThemePreference } from "@/components/student/StudentShell";
 import { PdfPreviewModal, formatPdfBytes, type PdfPreviewTarget } from "@/components/student/PdfPreviewModal";
 import { BunnyLessonPlayer } from "@/components/student/BunnyLessonPlayer";
-import { OfflineDownloadControl } from "@/components/student/OfflineDownloadControl";
 import {
   PortalBadge,
   PortalBanner,
@@ -543,6 +542,7 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
                     preload="metadata"
                     controlsList="nodownload"
                     disablePictureInPicture
+                    onContextMenu={(event) => event.preventDefault()}
                     onLoadedMetadata={() => {
                       if (videoRef.current && current.progress.last_position_seconds > 2) {
                         videoRef.current.currentTime = current.progress.last_position_seconds;
@@ -594,14 +594,6 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
                 </button>
               )}
             </section>
-
-            <OfflineDownloadControl
-              courseId={initialData.course.id}
-              lessonId={current.lesson.id}
-              lessonNumber={displayLessonNumber}
-              videoRecordId={selectedVideoId}
-              title={displayLessonTitle}
-            />
 
             {/* Multi-part video selector when a lesson has multiple ready video assets */}
             {current.lessonVideos && current.lessonVideos.length > 1 && (

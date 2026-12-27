@@ -40,6 +40,7 @@ export default function WatchPage() {
               playsInline
               controls={state === "started"}
               controlsList="nodownload"
+              onContextMenu={(event) => event.preventDefault()}
               onError={() => setState("failed")}
               aria-label={LESSON.title}
               className="h-full w-full object-cover"
