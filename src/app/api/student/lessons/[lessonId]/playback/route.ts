@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import { jsonWithDeviceCookie, requireStudentApi } from "@/lib/student/apiAuth";
-import { getPlaybackDetails } from "@/lib/student/bunnyStream";
+import { lessonPlayback } from "@/lib/student/bunnyStream";
 import { LOCAL_TEST_USER_ID } from "@/lib/student/localTestMode";
 import { authorizeAndTrackPlayback } from "@/lib/video/playbackSecurity";
 
@@ -10,7 +10,6 @@ export const runtime = "nodejs";
 
 const playbackReqSchema = z.object({
   courseId: z.string().trim().min(2).max(100).default("recorded-bhakti-foundation"),
-  videoId: z.string().uuid().optional(),
   action: z.enum(["authorize", "heartbeat", "takeover"]).default("authorize"),
 });
 
@@ -19,8 +18,7 @@ const playbackReqSchema = z.object({
  * - Authenticates student & active device session
  * - Enforces course enrollment (or free preview lesson flag)
  * - Detects simultaneous playback across distinct devices & enforces takeover control
- * - Verifies video belongs to the requested course & lesson and is BOTH is_published=true AND processing_status='ready'
- * - Returns short-lived tokenized Bunny Stream embed URL (never raw API keys or permanent tokens)
+ * - Returns the address of the lesson's private file, which checks sign-in and enrolment again
  */
 export async function POST(
   request: Request,
@@ -43,7 +41,7 @@ export async function POST(
     return NextResponse.json({ error: "Invalid playback request." }, { status: 400 });
   }
 
-  const { courseId, videoId, action } = parsed.data;
+  const { courseId, action } = parsed.data;
   const admin = createSupabaseAdminClient();
   if (!admin) {
     return NextResponse.json({ error: "Database service unavailable." }, { status: 503 });
@@ -51,7 +49,7 @@ export async function POST(
 
   const { data: lesson } = await admin
     .from("lessons")
-    .select("id, course_id, title, is_preview, bunny_library_id, bunny_video_id, preview_video_url, duration_seconds")
+    .select("id, course_id, title, is_preview, duration_seconds")
     .eq("id", lessonId)
     .eq("course_id", courseId)
     .maybeSingle();
@@ -93,24 +91,6 @@ export async function POST(
     return jsonWithDeviceCookie(ctx, { ok: true, active: true });
   }
 
-  let videoQuery = admin
-    .from("course_videos")
-    .select("*")
-    .eq("course_id", courseId)
-    .eq("lesson_id", lessonId)
-    .eq("is_published", true)
-    .eq("processing_status", "ready")
-    .order("display_order", { ascending: true })
-    .order("created_at", { ascending: false })
-    .limit(1);
-
-  if (videoId) {
-    videoQuery = videoQuery.eq("id", videoId);
-  }
-
-  const { data: videoRows } = await videoQuery;
-  const readyVideo = videoRows?.[0] ?? null;
-
   let savedPositionSeconds = 0;
   if (ctx.userId !== LOCAL_TEST_USER_ID) {
     const { data: prog } = await admin
@@ -122,39 +102,13 @@ export async function POST(
     savedPositionSeconds = prog?.last_position_seconds ?? 0;
   }
 
-  if (videoId && !readyVideo) {
-    return NextResponse.json(
-      { error: "Requested video is either unavailable or not yet published/ready." },
-      { status: 404 },
-    );
-  }
-
-  const playback = getPlaybackDetails({
-    bunnyLibraryId: readyVideo?.bunny_library_id ?? lesson.bunny_library_id,
-    bunnyVideoId: readyVideo?.bunny_video_id ?? lesson.bunny_video_id,
-    thumbnailUrl: readyVideo?.thumbnail_url ?? null,
-    previewVideoUrl: lesson.preview_video_url || `/api/student/lessons/${encodeURIComponent(lessonId)}/video`,
-    startAtSeconds: savedPositionSeconds,
-  });
-
-  if (playback.mode === "unconfigured") {
-    return NextResponse.json(
-      {
-        error: "Lesson video is currently unavailable or still processing.",
-        code: "VIDEO_NOT_READY",
-        playback,
-      },
-      { status: 404 },
-    );
-  }
-
   return jsonWithDeviceCookie(ctx, {
     lessonId,
     courseId,
-    videoRecordId: readyVideo?.id ?? null,
-    videoTitle: readyVideo?.video_title ?? lesson.title,
-    durationSeconds: readyVideo?.video_duration_seconds ?? lesson.duration_seconds ?? 0,
+    videoRecordId: null,
+    videoTitle: lesson.title,
+    durationSeconds: lesson.duration_seconds ?? 0,
     lastPositionSeconds: savedPositionSeconds,
-    playback,
+    playback: lessonPlayback(lessonId),
   });
 }

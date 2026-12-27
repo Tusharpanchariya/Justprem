@@ -1,4 +1,4 @@
-import { buildProtectedLessonPlayback } from "@/lib/student/bunnyStream";
+import { lessonPlayback } from "@/lib/student/bunnyStream";
 import {
   getCachedCourseCatalog,
   getCourseCurriculumData,
@@ -147,16 +147,7 @@ function assembleLessonViewPayload(params: {
     (q) => q.lesson_id === lesson.id || (mod && q.module_id === mod.id && q.scope === "module"),
   );
 
-  const lessonVideos = catalog.lessonVideos.filter((v) => v.lesson_id === lesson.id);
-  const primaryVideo = lessonVideos[0] ?? null;
-
-  const playback = buildProtectedLessonPlayback({
-    bunnyLibraryId: primaryVideo?.bunny_library_id ?? lesson.bunny_library_id,
-    bunnyVideoId: primaryVideo?.bunny_video_id ?? lesson.bunny_video_id,
-    thumbnailUrl: primaryVideo?.thumbnail_url ?? null,
-    previewVideoUrl: lesson.preview_video_url || `/api/student/lessons/${encodeURIComponent(lesson.id)}/video`,
-    startAtSeconds: progress?.last_position_seconds ?? 0,
-  });
+  const playback = lessonPlayback(lesson.id);
 
   const prevLesson = lessonIndex > 0 ? catalog.lessons[lessonIndex - 1] : null;
   const nextLesson =
@@ -183,13 +174,7 @@ function assembleLessonViewPayload(params: {
       duration_seconds: lesson.duration_seconds,
     },
     playback,
-    lessonVideos: lessonVideos.map((v) => ({
-      id: v.id,
-      video_title: v.video_title,
-      description: v.description,
-      duration_seconds: v.video_duration_seconds,
-      thumbnail_url: v.thumbnail_url,
-    })),
+    lessonVideos: [],
     lessonResources,
     moduleResources,
     quizzes: lessonQuizzes,

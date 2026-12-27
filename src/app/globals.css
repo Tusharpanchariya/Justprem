@@ -362,3 +362,86 @@ button, a, input, select, textarea {
     display: none !important;
   }
 }
+
+/* Lesson player */
+.jp-player-glow {
+  position: absolute;
+  z-index: -1;
+  inset: -0.75rem;
+  width: calc(100% + 1.5rem);
+  height: calc(100% + 1.5rem);
+  background: linear-gradient(115deg, #d6864d, #dba9a0 38%, #dbe5df 62%, #567262);
+  filter: blur(28px) saturate(1.7);
+  opacity: 0.6;
+  pointer-events: none;
+}
+.jp-player-play {
+  background: linear-gradient(135deg, #d6864d, #ad684d 60%, #8e5239);
+  animation: jp-player-pulse 2.8s ease-out infinite;
+}
+@keyframes jp-player-pulse {
+  from { box-shadow: 0 0 0 0 rgb(214 134 77 / 0.55); }
+  70%, to { box-shadow: 0 0 0 1.75rem rgb(214 134 77 / 0); }
+}
+.jp-player-bar { background: linear-gradient(to top, rgb(10 26 21 / 0.92), rgb(10 26 21 / 0.55) 55%, transparent); }
+.jp-player-end { background: linear-gradient(135deg, rgb(142 82 57 / 0.78), rgb(10 26 21 / 0.82)); }
+.jp-player-wait {
+  width: 3.5rem;
+  height: 3.5rem;
+  margin: -1.75rem;
+  border: 3px solid rgb(247 245 239 / 0.25);
+  border-top-color: #d6864d;
+  border-radius: 999px;
+  animation: spin 0.9s linear infinite;
+}
+.jp-player input.jp-seek {
+  --track: 4px;
+  height: 1.5rem;
+  min-height: 0;
+  border: 0;
+  background: transparent;
+  appearance: none;
+  cursor: pointer;
+}
+.jp-player input.jp-seek--time:hover { --track: 7px; }
+.jp-player input.jp-seek:focus-visible { outline: 2px solid #f0b27f; outline-offset: 0; }
+.jp-player input.jp-seek::-webkit-slider-runnable-track {
+  height: var(--track);
+  border-radius: 999px;
+  background:
+    linear-gradient(90deg, #f0b27f, #d6864d) 0 / var(--at) 100% no-repeat,
+    linear-gradient(#dbe5df80, #dbe5df80) 0 / var(--ready) 100% no-repeat,
+    rgb(247 245 239 / 0.28);
+}
+.jp-player input.jp-seek::-moz-range-track {
+  height: var(--track);
+  border-radius: 999px;
+  background:
+    linear-gradient(90deg, #f0b27f, #d6864d) 0 / var(--at) 100% no-repeat,
+    linear-gradient(#dbe5df80, #dbe5df80) 0 / var(--ready) 100% no-repeat,
+    rgb(247 245 239 / 0.28);
+}
+.jp-player input.jp-seek::-webkit-slider-thumb {
+  width: 15px;
+  height: 15px;
+  margin-top: calc((var(--track) - 15px) / 2);
+  border-radius: 999px;
+  border: 3px solid #f7f5ef;
+  background: #d6864d;
+  appearance: none;
+}
+.jp-player input.jp-seek::-moz-range-thumb {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  border: 3px solid #f7f5ef;
+  background: #d6864d;
+}
+.jp-playing { display: inline-flex; align-items: flex-end; gap: 2px; height: 14px; }
+.jp-playing i { width: 3px; height: 100%; background: currentColor; transform-origin: bottom; animation: jp-playing 0.9s ease-in-out infinite alternate; }
+.jp-playing i:nth-child(2) { animation-delay: -0.5s; }
+.jp-playing i:nth-child(3) { animation-delay: -0.25s; }
+@keyframes jp-playing { from { transform: scaleY(0.25); } to { transform: scaleY(1); } }
+@media (prefers-reduced-motion: reduce) {
+  .jp-player-play, .jp-playing i { animation: none; }
+}

@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { StudentShell, type NotificationItem, type ThemePreference } from "@/components/student/StudentShell";
 import { PdfPreviewModal, formatPdfBytes, type PdfPreviewTarget } from "@/components/student/PdfPreviewModal";
+import { LessonVideo } from "@/components/course/LessonVideo";
 import { BunnyLessonPlayer } from "@/components/student/BunnyLessonPlayer";
 import {
   PortalBadge,
@@ -154,28 +155,6 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
   const selectedVideoId = selectedVideoSelection.lessonId === current.lesson.id
     ? selectedVideoSelection.videoId ?? current.lessonVideos?.[0]?.id ?? null
     : current.lessonVideos?.[0]?.id ?? null;
-
-  // Warm DNS/TLS connections to Bunny Stream embed & CDN once when entering lesson workspace
-  useEffect(() => {
-    const hosts = [
-      "https://iframe.mediadelivery.net",
-      "https://assets.mediadelivery.net",
-    ];
-    const added: HTMLLinkElement[] = [];
-    for (const href of hosts) {
-      if (!document.querySelector(`link[rel="preconnect"][href="${href}"]`)) {
-        const link = document.createElement("link");
-        link.rel = "preconnect";
-        link.href = href;
-        link.crossOrigin = "anonymous";
-        document.head.appendChild(link);
-        added.push(link);
-      }
-    }
-    return () => {
-      added.forEach((l) => l.remove());
-    };
-  }, []);
 
   // Auto-expand active module whenever lesson switches
   useEffect(() => {
@@ -535,14 +514,11 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
                       <Loader2 className="h-6 w-6 animate-spin text-[#E4C29F]" />
                     </div>
                   )}
-                  <video
+                  <LessonVideo
+                    key={current.lesson.id}
                     ref={videoRef}
                     src={current.playback.directVideoUrl}
-                    controls
-                    preload="metadata"
-                    controlsList="nodownload"
-                    disablePictureInPicture
-                    onContextMenu={(event) => event.preventDefault()}
+                    title={current.lesson.title}
                     onLoadedMetadata={() => {
                       if (videoRef.current && current.progress.last_position_seconds > 2) {
                         videoRef.current.currentTime = current.progress.last_position_seconds;
@@ -562,7 +538,6 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
                     onEnded={() =>
                       void saveProgress(current.lesson.id, { status: "completed", force: true })
                     }
-                    className="h-full w-full bg-black"
                   />
                 </div>
               ) : (
@@ -575,7 +550,7 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
                   ) : (
                     <>
                       <Video className="h-10 w-10 text-[#E4C29F]" />
-                      <p className="mt-3 font-serif text-xl">Bunny Stream Video Slot Ready</p>
+                      <p className="mt-3 font-serif text-xl">This video is not available yet</p>
                       <p className="mt-2 max-w-md text-xs leading-relaxed text-white/70">
                         {current.playback.protection.drmSupportedNote}
                       </p>
