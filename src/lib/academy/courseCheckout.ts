@@ -1,3 +1,4 @@
+import { COURSES, LEVEL_1_ID } from "@/lib/coursePricing";
 export const DIGITAL_POLICY_VERSION = "digital-2026-12-28";
 export const DIGITAL_TERMS =
   "I agree to personal access to the digital content in this order on up to two devices. I request immediate access. I will not share my login or redistribute the materials.";
@@ -7,16 +8,21 @@ export const paymentDefaults = {
   wiseUrl: "https://wise.com/pay/r/lw_kgbTJn2OdBuk",
 };
 export type CourseMethod = "razorpay" | "upi" | "wise" | "paypal";
+/** The UPI and PayPal prices in the settings belong to the offer. Once the offer has ended, both go back to the main price. */
 export function courseQuote(
   settings: typeof paymentDefaults,
   method: string,
   base: number,
   discount: number,
 ) {
+  const { mainPriceEUR, offerPriceEUR } = COURSES[LEVEL_1_ID];
+  const offerEnded = base >= mainPriceEUR;
   const subtotal =
     method === "upi"
-      ? settings.upiINR
-      : method === "paypal"
+      ? offerEnded
+        ? Math.round((settings.upiINR * mainPriceEUR) / offerPriceEUR)
+        : settings.upiINR
+      : method === "paypal" && !offerEnded
         ? settings.paypalEUR
         : base;
   const reduction =

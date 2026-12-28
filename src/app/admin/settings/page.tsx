@@ -44,7 +44,7 @@ function SettingsForm({ start, busy, onSave }: { start: AcademySettings; busy: b
         <h2 className="font-serif text-2xl">Level 1 checkout</h2>
         <label className="block">UPI price in rupees<input required className={ADMIN_FIELD} type="number" min="1" value={settings.upiINR||""} onChange={e=>setSettings({...settings,upiINR:Number(e.target.value)})}/></label>
         <label className="block">PayPal price in euros<input required className={ADMIN_FIELD} type="number" min="0.01" step="0.01" value={settings.paypalEUR||""} onChange={e=>setSettings({...settings,paypalEUR:Number(e.target.value)})}/></label>
-        <p>Keep PayPal at €54 pending approval. No surcharge is added.</p>
+        <p>These are the prices during the offer. When it ends, UPI and PayPal go back to the main price by themselves.</p>
         <label className="block">Wise payment link<input required className={ADMIN_FIELD} type="url" value={settings.wiseUrl} onChange={e=>setSettings({...settings,wiseUrl:e.target.value})}/></label>
         <label className="block">New student alerts · separate addresses with commas<input required className={ADMIN_FIELD} value={recipients} onChange={e=>setRecipients(e.target.value)}/></label>
       </section>
