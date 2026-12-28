@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, Play } from "lucide-react";
 import {Journey} from "@/components/student/Journey";
+import { ThisWeek } from "@/components/student/ThisWeek";
 import { StudentShell } from "@/components/student/StudentShell";
 import { studentApiFetch } from "@/lib/student/clientDataCache";
 import { PortalBanner, PortalLoadingSkeleton, PortalProgress } from "@/components/student/PortalUI";
@@ -62,6 +63,7 @@ export default function StudentProgressPage() {
   const [data, setData] = useState<ProgressPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [loves, newLoves] = useState(0);
 
   const load = useCallback(async (signal?: AbortSignal) => {
     try {
@@ -105,7 +107,7 @@ export default function StudentProgressPage() {
         <PortalBanner tone="danger">{error}</PortalBanner>
       ) : data ? (
         <div className="space-y-8">
-          {data.enrolled&&<Journey/>}
+          {data.enrolled&&<><ThisWeek onLoves={()=>newLoves((n)=>n+1)}/><Journey key={loves}/></>}
           <header>
             <h1 className="font-serif text-3xl leading-tight text-[var(--jp-ink)]">My progress</h1>
             <div className="mt-4 flex max-w-2xl items-center gap-5">

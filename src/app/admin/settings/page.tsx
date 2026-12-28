@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ADMIN_BUTTON, ADMIN_CARD, ADMIN_FIELD, AdminPage } from "@/components/admin/AdminPage";
 import { useAdminData } from "@/hooks/useAdminData";
 import { courseLabel } from "@/lib/academy/courseHome";
+import { LEVEL_1_ID } from "@/lib/coursePricing";
 import type { AcademySettings, CourseSettings } from "@/lib/academySettings";
 
 type NumberKey = { [Key in keyof CourseSettings]: CourseSettings[Key] extends number ? Key : never }[keyof CourseSettings];
@@ -13,6 +14,8 @@ const NUMBERS: [NumberKey, string][] = [
   ["lovesPerLesson", "Loves for a lesson"],
   ["lovesPerModule", "Loves for closing a module"],
   ["lovesForKirtan", "Loves for the kirtan"],
+  ["weekDays", "Practice days for the weekly loves"],
+  ["lovesPerWeek", "Loves for a practice week"],
   ["lovesPerEuro", "Loves for €1"],
   ["giftMonths", "Months to use the gift"],
 ];
@@ -54,11 +57,12 @@ function SettingsForm({ start, busy, onSave }: { start: AcademySettings; busy: b
           <div className="mt-4 space-y-4">
             <Switch label="Lessons open in order" note="The next lesson opens when the one before it is watched. In Students you can open all lessons for one person." on={course.lessonsInOrder} onChange={toggle(id, "lessonsInOrder")} />
             <Switch label="Loves become a gift" note="After a teacher has completed the course, once for each person." on={course.giftOn} onChange={toggle(id, "giftOn")} />
+            {id === LEVEL_1_ID && <Switch label="Practice week" note="Students press I practised today in My Progress. Enough days in one week give extra loves, once a week." on={course.weekOn} onChange={toggle(id, "weekOn")} />}
           </div>
           <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-            {NUMBERS.map(([key, label]) => (
+            {NUMBERS.filter(([key]) => id === LEVEL_1_ID || !["weekDays", "lovesPerWeek"].includes(key)).map(([key, label]) => (
               <label key={key} className="flex flex-col justify-end text-sm font-medium">{label}
-                <input required type="number" min={key === "lovesPerEuro" || key === "giftMonths" ? 1 : 0} max={key === "giftMonths" ? 60 : 1000} value={Number.isNaN(course[key]) ? "" : course[key]} onChange={(event) => change(id, { [key]: event.target.valueAsNumber })} className={ADMIN_FIELD} />
+                <input required type="number" min={["lovesPerEuro", "giftMonths", "weekDays"].includes(key) ? 1 : 0} max={key === "weekDays" ? 7 : key === "giftMonths" ? 60 : 1000} value={Number.isNaN(course[key]) ? "" : course[key]} onChange={(event) => change(id, { [key]: event.target.valueAsNumber })} className={ADMIN_FIELD} />
               </label>
             ))}
           </div>
