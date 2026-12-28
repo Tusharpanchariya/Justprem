@@ -1,3 +1,4 @@
+import { welcomeRegisteredStudent } from "@/lib/auth/accountWelcome";
 import { NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { setPasswordSchema } from "@/lib/auth/validation";
@@ -55,6 +56,13 @@ export async function POST(request: Request) {
     }
 
     await ensureStudentProfileAndRole(supabase, updated.user, fullName);
+
+    if (user.email && !existingMeta.password_set && !user.app_metadata?.made_by && user.app_metadata?.provider === "email") {
+      const name = fullName || (typeof existingMeta.full_name === "string" ? existingMeta.full_name : undefined);
+      await welcomeRegisteredStudent(user.id, user.email, name).catch((error) => {
+        console.error("Account activated, welcome notification failed", error);
+      });
+    }
 
     return NextResponse.json({
       success: true,

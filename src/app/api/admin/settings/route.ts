@@ -16,7 +16,7 @@ export async function POST(request: Request) {
   const guard = await requireAdminApi(request);
   if (!guard.ok) return guard.response;
   const parsed = academySettingsSchema.safeParse(await request.json().catch(() => null));
-  if (!parsed.success) return NextResponse.json({ error: "One of the numbers is too small or too large." }, { status: 400 });
+  if (!parsed.success) return NextResponse.json({ error: "Check the prices, Wise link, addresses and course settings." }, { status: 400 });
   return (await saveAcademySettings(parsed.data))
     ? NextResponse.json({ ok: true })
     : NextResponse.json({ error: "The settings could not be saved. Has the new SQL file been run?" }, { status: 503 });

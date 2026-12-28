@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ADMIN_BUTTON, ADMIN_CARD, ADMIN_FIELD, ADMIN_LIGHT, AdminPage, adminDate } from "@/components/admin/AdminPage";
 import { useAdminData } from "@/hooks/useAdminData";
 import { courseLabel } from "@/lib/academy/courseHome";
@@ -8,10 +8,10 @@ import { ACCESS_REASONS, SOURCE_LABELS } from "@/lib/academy/reasons";
 import { COURSES, formatEUR, LEVEL_1_ID } from "@/lib/coursePricing";
 
 type StudentRow = {
-  userId: string; name: string; email: string; courseId: string; source: keyof typeof SOURCE_LABELS; price: number | null; reason: string | null;
+  enrollmentId: string; paidINR?: number; userId: string; name: string; email: string; courseId: string; source: keyof typeof SOURCE_LABELS; price: number | null; reason: string | null;
   status: "active" | "sent" | "open" | "closed"; since: string; allLessonsOpen: boolean;
 };
-type Transfer = { id: string; email: string; name: string; total: number; items: string; createdAt: string };
+type Transfer = {reported:boolean; id: string; email: string; name: string; total: number; items: string; createdAt: string };
 type Data = { students: StudentRow[]; paidWaiting: number; transfers: Transfer[] };
 
 const STATUS = { active: "Active", sent: "Email sent", open: "Open", closed: "Closed" };
@@ -26,6 +26,14 @@ export default function AdminStudentsPage() {
   const [search, setSearch] = useState("");
   const [source, setSource] = useState("");
   const [shown, setShown] = useState(PAGE);
+
+  useEffect(() => {
+    if (!data || !/^#(student|order)-/.test(location.hash)) return;
+    const row = document.getElementById(location.hash.slice(1));
+    row?.scrollIntoView({block:"center"});
+    const decline = new URLSearchParams(location.search).get("decision") === "decline";
+    row?.querySelectorAll("button")[decline ? 1 : 0]?.focus({preventScroll:true});
+  }, [data]);
 
   const emails = useMemo(() => [...new Set(form.emails.split(/[\s,;]+/).map((email) => email.trim().toLowerCase()).filter(Boolean))], [form.emails]);
   const rows = useMemo(() => {
@@ -96,11 +104,14 @@ export default function AdminStudentsPage() {
           <h2 className="font-serif text-2xl">Waiting for a bank transfer</h2>
           <ul className="mt-3 divide-y divide-[#dfe3db]">
             {data?.transfers.map((order) => (
-              <li key={order.id} className="flex flex-wrap items-center gap-x-6 gap-y-2 py-3 text-sm">
+              <li key={order.id} id={"order-"+order.id} className="scroll-mt-32 target:bg-amber-50 flex flex-wrap items-center gap-x-6 gap-y-2 py-3 text-sm">
                 <span className="min-w-0 flex-1 basis-56"><strong className="font-medium">{order.name || order.email}</strong><br />{order.email}</span>
                 <span className="basis-56">{order.items}</span>
                 <span>{formatEUR(order.total)}, {adminDate(order.createdAt)}</span>
-                <button type="button" disabled={busy} className={ADMIN_LIGHT} onClick={() => window.confirm(`Has the money from ${order.email} arrived?`) && void send({ action: "transfer", orderId: order.id })}>The money is here</button>
+                {order.reported?<div className="flex flex-wrap gap-2"><span className="w-full break-all">{order.id}</span>
+                <button className={ADMIN_BUTTON} disabled={busy} onClick={()=>window.confirm("Confirm Wise payment for "+order.email+"?")&&void send({action:"review_wise",orderId:order.id,received:true})}>Money received</button>
+                <button className={ADMIN_LIGHT} disabled={busy} onClick={()=>window.confirm("Close Level 1 access for "+order.email+"? Their progress will be kept.")&&void send({action:"review_wise",orderId:order.id,received:false})}>Not received, close the course</button></div>:
+                <button type="button" disabled={busy} className={ADMIN_LIGHT} onClick={() => window.confirm(`Has the money from ${order.email} arrived?`) && void send({ action: "transfer", orderId: order.id })}>The money is here</button>}
               </li>
             ))}
           </ul>
@@ -121,10 +132,10 @@ export default function AdminStudentsPage() {
         <p className="mt-3 text-sm text-[#5b645e]">{rows.length} {rows.length === 1 ? "entry" : "entries"}</p>
         <ul className="mt-2 divide-y divide-[#dfe3db] border-y border-[#dfe3db] bg-white">
           {rows.slice(0, shown).map((row) => (
-            <li key={`${row.userId}:${row.courseId}`} className="grid gap-x-6 gap-y-1 px-4 py-3 text-sm lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,1fr)_7rem_auto] lg:items-center">
+            <li key={`${row.userId}:${row.courseId}`} id={"student-"+row.enrollmentId} className="target:bg-amber-50 grid gap-x-6 gap-y-1 px-4 py-3 text-sm lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,1fr)_7rem_auto] lg:items-center">
               <span className="min-w-0 break-words"><strong className="font-medium">{row.email}</strong>{row.name && row.name !== row.email && <><br />{row.name}</>}</span>
               <span>{courseLabel(row.courseId)}</span>
-              <span>{SOURCE_LABELS[row.source] ?? row.source}{row.price ? ` ${formatEUR(row.price)}` : ""}{row.reason && <><br /><span className="text-[#5b645e]">{row.reason}</span></>}</span>
+              <span>{SOURCE_LABELS[row.source] ?? row.source}{row.paidINR ? ` ₹${row.paidINR.toLocaleString("en-IN")}` : row.price ? ` ${formatEUR(row.price)}` : ""}{row.reason && <><br /><span className="text-[#5b645e]">{row.reason}</span></>}</span>
               <span>{STATUS[row.status]}<br /><span className="text-[#5b645e]">{adminDate(row.since)}</span></span>
               <span className="flex flex-wrap gap-x-4">
                 {row.status === "closed" ? (

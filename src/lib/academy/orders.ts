@@ -30,7 +30,7 @@ export type OpenedCourse = { courseId: string; userId: string; isNew: boolean; a
 export async function openOrder(admin: SupabaseClient, orderId: string, giftWithHarmonium = true): Promise<OpenedCourse[]> {
   const { data } = await admin.from("checkout_orders").select(ORDER).eq("id", orderId).maybeSingle();
   const order = data as OrderRow | null;
-  if (!order || order.payment_status !== "paid") return [];
+  if (!order || !["paid","wise_review"].includes(order.payment_status)) return [];
   const snapshot = order.order_snapshot;
 
   const opened: OpenedCourse[] = [];
@@ -78,6 +78,12 @@ export async function fulfilPayment({ consentId, provider, reference }: Payment)
 
   let emailSent = false;
   let emailError: string | null = null;
+  if (admin && (!opened.length || opened[0].courseId === LEVEL_1_ID)) {
+    const {data:row}=await admin.from("checkout_orders").select("order_snapshot").eq("id",orderId).single();
+    if (row?.order_snapshot?.items?.length === 1 && row.order_snapshot.items[0].id === LEVEL_1_ID) {
+      return { orderId, opened, emailSent: opened[0]?.emailSent ?? false, emailError };
+    }
+  }
   if (provider !== "loves") {
     try {
       await sendOrderConfirmationOnce({ consentId: String(consentId), paymentId: reference, paymentMethod: provider });
@@ -92,7 +98,7 @@ export async function fulfilPayment({ consentId, provider, reference }: Payment)
 
 /** A bank transfer has arrived: the team says so in admin. */
 export async function confirmBankTransfer(admin: SupabaseClient, orderId: string) {
-  const { error } = await admin.from("checkout_orders").update({ payment_status: "paid" }).eq("id", orderId).eq("payment_provider", "wise").eq("payment_status", "awaiting_payment");
+  const { error } = await admin.from("checkout_orders").update({ payment_status: "paid" }).eq("id", orderId).eq("payment_provider", "wise").eq("payment_status", "awaiting_payment").select("id").single();
   if (error) throw new Error("The order could not be saved as paid.");
   return openOrder(admin, orderId);
 }
@@ -118,7 +124,7 @@ const hasCourse = (order: Pick<OrderRow, "order_snapshot">) => (order.order_snap
 
 /** Paid orders that were never opened. `since` also includes harmonium orders from that moment on. */
 export async function openWaitingOrders(admin: SupabaseClient, { since, limit = 25 }: { since?: Date; limit?: number } = {}) {
-  let query = admin.from("checkout_orders").select(ORDER).eq("payment_status", "paid").is("opened_at", null).order("created_at");
+  let query = admin.from("checkout_orders").select(ORDER).in("payment_status", ["paid", "wise_review"]).is("opened_at", null).order("created_at");
   if (since) query = query.gte("created_at", since.toISOString());
   const { data, error } = await query.limit(1000);
   if (error) throw new Error("The orders could not be loaded. Has the new SQL file been run?");
@@ -140,8 +146,8 @@ export async function openWaitingOrders(admin: SupabaseClient, { since, limit = 
 /** For the Students page: how many earlier orders wait, and which bank transfers have not arrived. */
 export async function waitingOrders(admin: SupabaseClient) {
   const [{ data: paid }, { data: transfers }] = await Promise.all([
-    admin.from("checkout_orders").select("order_snapshot").eq("payment_status", "paid").is("opened_at", null).limit(1000),
-    admin.from("checkout_orders").select("id,customer_email,customer_name,order_total,order_snapshot,created_at").eq("payment_provider", "wise").eq("payment_status", "awaiting_payment").order("created_at", { ascending: false }).limit(200),
+    admin.from("checkout_orders").select("order_snapshot").in("payment_status", ["paid", "wise_review"]).is("opened_at", null).limit(1000),
+    admin.from("checkout_orders").select("id,customer_email,customer_name,order_total,order_snapshot,created_at,payment_status").eq("payment_provider", "wise").in("payment_status", ["awaiting_payment","wise_review"]).order("created_at", { ascending: false }).limit(200),
   ]);
   return {
     paidWaiting: ((paid ?? []) as Pick<OrderRow, "order_snapshot">[]).filter(hasCourse).length,
@@ -149,6 +155,7 @@ export async function waitingOrders(admin: SupabaseClient) {
       id: order.id as string,
       email: order.customer_email as string,
       name: (order.customer_name as string | null) ?? "",
+      reported: order.payment_status==="wise_review",
       total: Number(order.order_total),
       items: ((order.order_snapshot as OrderSnapshot).items ?? []).map((item) => item.name).join(", "),
       createdAt: order.created_at as string,

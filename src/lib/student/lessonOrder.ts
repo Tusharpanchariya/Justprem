@@ -49,7 +49,8 @@ export function addPlayed(known: PlayedRanges, reported: PlayedRanges, secondsSi
 /** The browser knows the exact length of the file. The catalogue only guards against a made-up short one. */
 export function isPlayedToTheEnd(ranges: PlayedRanges, catalogueSeconds: number, reportedSeconds: number) {
   const length = reportedSeconds > 0 && reportedSeconds >= catalogueSeconds * 0.5 ? reportedSeconds : catalogueSeconds;
-  return length > 0 && playedSeconds(ranges) >= Math.floor(length * FINISHED_SHARE);
+  const withinVideo = mergeRanges(ranges.map(([start, end]) => [Math.max(0, start), Math.min(length, end)]));
+  return length > 0 && playedSeconds(withinVideo) >= Math.ceil(length * FINISHED_SHARE);
 }
 
 /**

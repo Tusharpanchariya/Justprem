@@ -86,6 +86,8 @@ export type QuizQuestionRecord = {
   options: string[];
   correct_options: number[];
   explanation: string;
+  source_text?: string;
+  lesson_id?: string | null;
   sort_order: number;
 };
 
@@ -808,7 +810,7 @@ export const FALLBACK_CHORDS = [
 
 export const FALLBACK_PROGRESSIONS = [
   { id: "prog-1-4-5-1", name: "Devotional Foundation (I – IV – V – I)", scale_quality: "Major", roman_formula: "I – IV – V – I", default_key: "C", chords: ["C", "F", "G", "C"], bpm_suggestion: 72, song_examples: ["Om Namah Shivaya", "Sita Ram Hanuman"], description: "The simplest harmonic cycle for beginner kirtan accompaniment." },
-  { id: "prog-1-5-6-4", name: "Sacred Circle (I – V – vi – IV)", scale_quality: "Major", roman_formula: "I – V – vi – IV", default_key: "C", chords: ["C", "G", "Am", "F"], bpm_suggestion: 76, song_examples: ["Hare Krishna Mahamantra", "Om Gan Ganapataye"], description: "Beloved four-chord kirtan cycle blending joy and heartfelt longing." },
+  { id: "prog-1-5-6-4", name: "Sacred Circle (I – V – vi – IV)", scale_quality: "Major", roman_formula: "I – V – vi – IV", default_key: "C", chords: ["C", "G", "Am", "F"], bpm_suggestion: 76, song_examples: ["Hare Krishna Mahamantra", "Om Gan Ganpataye"], description: "Beloved four-chord kirtan cycle blending joy and heartfelt longing." },
   { id: "prog-minor-1-7-6-5", name: "Bhakti Minor Descent (i – VII – VI – V)", scale_quality: "Minor", roman_formula: "i – VII – VI – V", default_key: "A", chords: ["Am", "G", "F", "E"], bpm_suggestion: 68, song_examples: ["Kali Durge", "Gurudev"], description: "Expressive descending minor loop finishing on a bright V chord." },
   { id: "prog-minor-1-4-7-3", name: "Meditative Flow (i – iv – VII – III)", scale_quality: "Minor", roman_formula: "i – iv – VII – III", default_key: "A", chords: ["Am", "Dm", "G", "C"], bpm_suggestion: 72, song_examples: ["Shiva Shambho"], description: "Smooth circle movement from Am through Dm to G and C." },
 ];
@@ -817,5 +819,5 @@ export const FALLBACK_EXERCISES = [
   { id: "ex-sargam-mirror", title: "Shuddha Sargam Mirror Walk", category: "vocal_sargam", difficulty: "Beginner", instructions: "Play Sa Re Ga Ma Pa Dha Ni Sa ascending and descending at 72 BPM while singing each swara cleanly.", recommended_key: "C", recommended_bpm: 72, duration_minutes: 8, is_public_preview: true },
   { id: "ex-abcd-chords", title: "Module 04 Four-Chord Pivot (A, B, C, D)", category: "chord_switching", difficulty: "Beginner", instructions: "Hold each major and minor chord for 4 slow beats, releasing tension before moving fingers.", recommended_key: "C", recommended_bpm: 66, duration_minutes: 10, is_public_preview: false },
   { id: "ex-bellows-breath", title: "Four-Beat Smooth Bellows Continuity", category: "bellows_rhythm", difficulty: "Beginner", instructions: "Hold C Major triad softly without audible gaps when switching bellows direction every 4 beats.", recommended_key: "C", recommended_bpm: 60, duration_minutes: 6, is_public_preview: true },
-  { id: "ex-om-gan-flow", title: "Om Gan Ganapataye Transition Drill", category: "kirtan_flow", difficulty: "Beginner", instructions: "Practise moving cleanly between C, F, G and Am with a 72 BPM metronome click.", recommended_key: "C", recommended_bpm: 72, duration_minutes: 12, is_public_preview: false },
+  { id: "ex-om-gan-flow", title: "Om Gan Ganpataye Transition Drill", category: "kirtan_flow", difficulty: "Beginner", instructions: "Practise moving cleanly between C, F, G and Am with a 72 BPM metronome click.", recommended_key: "C", recommended_bpm: 72, duration_minutes: 12, is_public_preview: false },
 ];

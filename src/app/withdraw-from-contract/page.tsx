@@ -13,7 +13,7 @@ export default function WithdrawFromContractPage() {
       const response = await fetch("/api/withdraw-from-contract", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(form) });
       const result = await response.json() as { success?: boolean; reference?: string; receivedAt?: string; acknowledgementSent?: boolean; error?: string };
       if (!response.ok || !result.success) throw new Error(result.error || "Your notice could not be submitted.");
-      setStatus(`Your withdrawal statement was received at ${result.receivedAt ? new Date(result.receivedAt).toISOString() : "the date shown in your email"} (UTC). Reference: ${result.reference}.${result.acknowledgementSent ? " A receipt has been emailed to you." : " We could not email the receipt; please contact justprem108@gmail.com and quote this reference."}`);
+      setStatus(`Your withdrawal statement was received at ${result.receivedAt ? new Date(result.receivedAt).toISOString() : "the date shown in your email"} (UTC). Reference: ${result.reference}.${result.acknowledgementSent ? " A receipt has been emailed to you." : " We could not email the receipt; please contact connect@justprem.in and quote this reference."}`);
     } catch (caught) { setError(caught instanceof Error ? caught.message : "Your notice could not be submitted."); }
     finally { setBusy(false); }
   }
@@ -31,7 +31,7 @@ export default function WithdrawFromContractPage() {
       {error && <p role="alert" className="text-sm text-red-800">{error}</p>}
       {status && <p role="status" className="border border-forest/20 bg-sage/20 p-4 text-sm leading-6 text-forest">{status}</p>}
       <button disabled={busy} className="w-full bg-forest px-6 py-4 text-xs uppercase tracking-widest text-ivory transition-colors hover:bg-forest/90 disabled:opacity-50">{busy ? "Submitting…" : "Submit withdrawal statement"}</button>
-      <p className="text-xs leading-5 text-charcoal/60">A durable receipt will be sent to the email address you provide. Questions: <a className="underline" href="mailto:justprem108@gmail.com">justprem108@gmail.com</a>.</p>
+      <p className="text-xs leading-5 text-charcoal/60">A durable receipt will be sent to the email address you provide. Questions: <a className="underline" href="mailto:connect@justprem.in">connect@justprem.in</a>.</p>
     </form>
   </div></main>;
 }

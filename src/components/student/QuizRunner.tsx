@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { CheckCircle2, XCircle, RotateCcw, HelpCircle } from "lucide-react";
+import { CheckCircle2, RotateCcw, HelpCircle } from "lucide-react";
 import {
   PortalBadge,
   PortalBanner,
@@ -32,6 +32,8 @@ type FeedbackItem = {
   chosenOptions: number[];
   correctOptions: number[];
   explanation: string;
+  source?: string;
+  lesson?: string;
 };
 
 export function QuizRunner({
@@ -54,6 +56,7 @@ export function QuizRunner({
   } | null>(null);
   const [attempts, setAttempts] = useState<QuizAttemptSummary[]>([]);
   const [activeIndex, setActiveIndex] = useState(0);
+  const [checked,check]=useState<FeedbackItem>();
   const [answers, setAnswers] = useState<Record<string, number[]>>({});
   const [result, setResult] = useState<{
     scorePercent: number;
@@ -81,7 +84,7 @@ export function QuizRunner({
       setQuiz(data.quiz);
       setAttempts(data.attempts ?? []);
       setActiveIndex(0);
-      setAnswers({});
+      setAnswers({}); check(undefined);
       setResult(null);
     } catch (cause) {
       if (signal?.aborted || (cause instanceof DOMException && cause.name === "AbortError")) return;
@@ -101,6 +104,7 @@ export function QuizRunner({
 
   const selectOption = (q: QuizQuestionClient, optionIndex: number) => {
     if (result) return;
+    check(undefined);
     setAnswers((prev) => {
       if (q.question_type === "multiple_select") {
         const current = prev[q.id] ?? [];
@@ -155,7 +159,7 @@ export function QuizRunner({
       <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--jp-border)] pb-5">
         <div>
           <p className="jp-page-eyebrow">
-            Knowledge Check · Passing Score {quiz.passing_score}%
+            Knowledge Check
           </p>
           <h2 className="mt-1 font-serif text-2xl text-[var(--jp-ink)]">{quiz.title}</h2>
           {quiz.description && (
@@ -166,7 +170,7 @@ export function QuizRunner({
           <div className="flex flex-col items-start gap-1 text-xs sm:items-end">
             <PortalBadge variant={attempts[0].passed ? "sage" : "copper"}>
               Last score: <span className="jp-notation">{attempts[0].score_percent}%</span> ·{" "}
-              {attempts[0].passed ? "Passed" : "Needs review"}
+              Previous result
             </PortalBadge>
             <span className="text-[var(--jp-muted)]">{attempts.length} previous attempt(s)</span>
           </div>
@@ -250,6 +254,14 @@ export function QuizRunner({
             </div>
           </div>
 
+          <PortalButton variant="secondary" disabled={!answers[currentQuestion.id]?.length} onClick={async()=>{
+            try{
+              const res=await fetch("/api/student/quizzes/"+quizId,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({answers:{[currentQuestion.id]:answers[currentQuestion.id]},checkOnly:true})});
+              if(!res.ok)throw Error();
+              check((await res.json()).feedback[0]);
+            }catch{setError("Could not check this answer. Please retry.")}
+          }}>Check answer</PortalButton>
+          {checked?.questionId===currentQuestion.id&&<div role="status">{checked.isCorrect?"Yes. ":"Not quite. Read this, and try once more. "}{checked.explanation} {checked.source} {checked.lesson&&<a className="underline" href={"/student/courses/recorded-bhakti-foundation/lessons/"+checked.lesson}>Watch lesson</a>}</div>}
           <div className="flex flex-col gap-3 border-t border-[var(--jp-border)] pt-5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
             <div className="grid grid-cols-2 gap-2 sm:flex">
               <PortalButton
@@ -288,7 +300,7 @@ export function QuizRunner({
             <span className="font-semibold">
               Score: <span className="jp-notation">{result.scorePercent}%</span> ({result.correctCount}/
               {result.totalQuestions} correct) ·{" "}
-              {result.passed ? "Passed" : `Passing threshold is ${result.passingScore}%`}
+              You can practise again at any time.
             </span>
           </PortalBanner>
 
@@ -302,7 +314,7 @@ export function QuizRunner({
                     {item.isCorrect ? (
                       <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[var(--jp-accent-ink)]" />
                     ) : (
-                      <XCircle className="mt-0.5 h-5 w-5 shrink-0 text-[var(--jp-copper-ink)]" />
+                      <HelpCircle className="h-5 w-5 shrink-0"/>
                     )}
                     <div className="min-w-0">
                       <p className="font-semibold text-[var(--jp-ink)]">
@@ -310,8 +322,9 @@ export function QuizRunner({
                         {q.prompt}
                       </p>
                       <p className="mt-1 text-xs text-[var(--jp-muted)]">
-                        Correct answer: {item.correctOptions.map((o) => q.options[o]).join(", ")}
+                        {!item.isCorrect&&"Not quite. Read this, and try once more. "}Correct answer: {item.correctOptions.map((o) => q.options[o]).join(", ")}
                       </p>
+                      {item.source&&<p>{item.source}</p>}
                       {item.explanation && (
                         <p className="mt-2 flex items-start gap-1.5 text-xs leading-relaxed text-[var(--jp-ink)]">
                           <HelpCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--jp-copper-ink)]" />
@@ -330,7 +343,7 @@ export function QuizRunner({
               variant="secondary"
               onClick={() => {
                 setResult(null);
-                setAnswers({});
+                setAnswers({}); check(undefined);
                 setActiveIndex(0);
               }}
             >

@@ -23,6 +23,8 @@ import { PdfPreviewModal, formatPdfBytes, type PdfPreviewTarget } from "@/compon
 import { lessonThumb } from "@/components/learning/LessonThumb";
 import { SaveLessonButton } from "@/components/student/SaveLessonButton";
 import { LessonVideo } from "@/components/course/LessonVideo";
+import {Journey} from "./Journey";
+import { Journal } from "./Journal";
 import { useLevel1Pdfs } from "@/hooks/useLevel1Pdfs";
 import { PRACTICE_STUDIO_ENABLED } from "@/lib/features";
 import { WAITING_TEXT } from "@/lib/student/lessonOrder";
@@ -69,7 +71,7 @@ export type LessonPlayerData = {
   outline: OutlineModuleItem[];
 } & SwitchLessonPayload;
 
-type BelowTab = "overview" | "lesson-pdf" | "curriculum" | "resources" | "quiz";
+type BelowTab = "ask" | "notes" | "overview" | "lesson-pdf" | "curriculum" | "resources" | "quiz";
 
 export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerData }) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -92,7 +94,8 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
 
   const [justFinishedId, setJustFinishedId] = useState<string | null>(null);
 
-  const onSaved = useCallback((lessonId: string, { status, justFinished }: { status: LessonProgressStatus; justFinished: boolean }) => {
+  const [lessonLoves, setLessonLoves] = useState<number>();
+  const onSaved = useCallback((lessonId: string, { status, justFinished, loves }: { status: LessonProgressStatus; justFinished: boolean; loves?: number }) => {
     setOutline((prev) => {
       const ids = prev.flatMap((mod) => mod.lessons.map((l) => l.id));
       const opened = status === "completed" ? ids[ids.indexOf(lessonId) + 1] : null;
@@ -104,7 +107,7 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
         }),
       }));
     });
-    if (justFinished) setJustFinishedId(lessonId);
+    if (justFinished) { setJustFinishedId(lessonId); setLessonLoves(loves); }
   }, []);
 
   const saveProgress = useVideoProgress({ courseId: initialData.course.id, onSaved });
@@ -181,6 +184,8 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
     const lessons = outline.flatMap((mod) => mod.lessons);
     return lessons[lessons.findIndex((lesson) => lesson.id === current.lesson.id) + 1] ?? null;
   }, [outline, current.lesson.id]);
+
+  const moduleEnd = finished && nextLesson?.id.split(".")[0] !== current.lesson.id.split(".")[0];
 
   const requestAuthorizedPlayback = useCallback(
     async (
@@ -323,7 +328,7 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
 
   const formatMins = (secs: number) => (secs ? `${Math.max(1, Math.round(secs / 60))}m` : "");
   const totalPdfs = current.lessonResources.length + current.moduleResources.length;
-  const { available: availablePdfs } = useLevel1Pdfs();
+  const { available: availablePdfs, enrolled } = useLevel1Pdfs();
   const lessonPdfs = (LESSON_PDF_LINKS[current.lesson.id] ?? []).filter((link) => availablePdfs.has(link.key));
 
   return (
@@ -431,7 +436,11 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
                     title={current.lesson.title}
                     poster={lessonThumb(current.lesson.id)}
                     onLoadedMetadata={() => {
-                      if (videoRef.current && current.progress.last_position_seconds > 2) {
+                      if(new URLSearchParams(window.location.search).has("notes"))setActiveTab("notes");
+                      const timestamp = new URLSearchParams(window.location.search).get("t");
+                      if(videoRef.current && timestamp && Number.isFinite(Number(timestamp))) {
+                        videoRef.current.currentTime=Math.max(0,Number(timestamp));
+                      } else if (videoRef.current && current.progress.last_position_seconds > 2) {
                         videoRef.current.currentTime = current.progress.last_position_seconds;
                       }
                     }}
@@ -475,7 +484,7 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
                     size="sm"
                     onClick={() => void requestAuthorizedPlayback(vid.id)}
                   >
-                    Part {idx + 1}: {vid.video_title}
+                    Part {idx + 1}: {current.lesson.id.startsWith("5.") ? current.lesson.title : vid.video_title}
                   </PortalButton>
                 ))}
               </div>
@@ -553,10 +562,21 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
 
             {justFinishedId === current.lesson.id && (
               <PortalBanner tone="success" icon={<CheckCircle2 aria-hidden="true" className="h-4 w-4 text-[var(--jp-accent-ink)]" />}>
+                {Boolean(lessonLoves) && <p>{lessonLoves === 10 ? "Ten" : lessonLoves} loves for you. Thank you for staying with it.</p>}
+                <button className="block underline" onClick={()=>setActiveTab("notes")}>What do you want to remember from this lesson?</button>
+                {enrolled && moduleEnd && (
+                  <>
+                    <button className="block underline" onClick={() => setActiveTab("ask")}>
+                      You have finished {current.module?.title}. What did you love most? Was anything not clear?
+                    </button>
+                    <a href="/student/progress" className="block underline">Close this module with practice</a>
+                  </>
+                )}
                 {nextLesson ? "Beautiful. Your next lesson is open." : "Beautiful. You have seen every lesson."}
               </PortalBanner>
             )}
 
+            {enrolled&&(!nextLesson||current.lesson.id==="2.7"&&finished)&&<Journey key={justFinishedId} reviewOnly/>}
             <SaveLessonButton lessonId={current.lesson.id} title={current.lesson.title} />
 
             {/* Tabbed Learning Workspace (Overview / Curriculum on <xl / Resources / Quiz) */}
@@ -567,6 +587,8 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
                 onChange={setActiveTab}
                 tabs={[
                   { id: "overview", label: "Overview" },
+                  {id:"notes",label:"My notes"},
+                  ...(enrolled?[{id:"ask" as const,label:"Ask & Share"}]:[]),
                   ...(lessonPdfs.length > 0 ? [{ id: "lesson-pdf" as const, label: "Lesson PDF" }] : []),
                   {
                     id: "curriculum",
@@ -581,6 +603,21 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
               />
 
               <div className="pt-5 sm:pt-6">
+                {(activeTab === "notes" || (activeTab === "ask" && enrolled)) && (
+                  <Journal
+                    key={current.lesson.id + activeTab}
+                    lesson={current.lesson.id}
+                    ask={activeTab === "ask"}
+                    position={() => Math.floor(videoRef.current?.currentTime ?? 0)}
+                    seek={(seconds) => {
+                      const video = videoRef.current;
+                      if (!video) return;
+                      video.currentTime = seconds;
+                      void video.play().catch(() => {});
+                    }}
+                    moduleEnd={moduleEnd}
+                  />
+                )}
                 {activeTab === "curriculum" && (
                   <div className={outlineOpen ? "xl:hidden" : undefined}>
                     <LessonCurriculum

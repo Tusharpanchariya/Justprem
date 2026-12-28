@@ -3,7 +3,7 @@
 //   node --env-file=.env.local scripts/upload-level-1-pdfs.mjs "D:\Lesson-PDFs"            shows what it would do
 //   node --env-file=.env.local scripts/upload-level-1-pdfs.mjs "D:\Lesson-PDFs" --upload   uploads
 //
-// Unzip Lesson-PDFs.zip and put both books in the same folder first. Needs Node 22.18 or newer.
+// Point at the extracted Lesson PDFs folder. Books are optional. Use Node 22.18 or newer.
 // Lesson PDFs are recognised by the number at the start of their name, kirtans by number and name, the books by their name.
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, join } from "node:path";
@@ -12,6 +12,7 @@ import { LEVEL_1_LESSON_PDFS, LEVEL_1_PDF_FOLDER, LEVEL_1_PDFS } from "../src/li
 const BUCKET = "course-materials";
 const MAX_MB = 50;
 const folder = process.argv[2];
+const verify = process.argv.includes("--verify");
 const upload = process.argv.includes("--upload");
 if (!folder || folder.startsWith("--")) {
   console.error("Give the folder with the PDFs.");
@@ -25,7 +26,7 @@ const kirtans = LEVEL_1_LESSON_PDFS.filter((pdf) => pdf.moduleId === "module-5")
 /** "2.1-2.7 …" is the one PDF for all of module 2. A kirtan is found by its name, because its number changed. */
 function keyFor(name) {
   if (/level[ _-]?1[ _-]with[ _-]kirtans/i.test(name)) return "study-book";
-  if (/^for the guys|handbook|play[ _-]?sing[ _-]?prem|level[ _-]?one[ _-]?book/i.test(name)) return /woman|women|girl|lady|ladies/i.test(name) ? "handbook-woman" : "handbook";
+  if (/^for the guys|handbook|play[ _-]?sing[ _-]?prem|level[ _-]?one[ _-]?book/i.test(name)) return /woman|women|girl|lady|ladies|cover[ _-]?1\b/i.test(name) ? "handbook-woman" : "handbook";
   const number = /^(\d)[._](\d{1,2})(?!\d)/.exec(name);
   if (!number) return null;
   if (number[1] === "5") return kirtans.find((pdf) => plain(name).includes(plain(pdf.title)) && pdf.title.startsWith(`5.${Number(number[2])} `))?.key ?? "?";
@@ -58,11 +59,12 @@ for (const path of files) {
 }
 for (const pdf of LEVEL_1_PDFS) if (!found.has(pdf.key)) console.log(`?  Missing: ${pdf.title}`);
 
-if (!upload) {
+if (!upload && !verify) {
   console.log("\nNothing was uploaded. Add --upload to upload the files marked ok.");
   process.exit(problems ? 1 : 0);
 }
 
+if (problems || !found.size) throw new Error("Resolve file selection issues before accessing storage.");
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const secret = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 if (!url || !secret) {
@@ -70,10 +72,28 @@ if (!url || !secret) {
   process.exit(1);
 }
 const { createClient } = await import("@supabase/supabase-js");
-const storage = createClient(url, secret, { auth: { persistSession: false } }).storage.from(BUCKET);
+const client = createClient(url, secret, { auth: { persistSession: false } });
+const { data: bucket, error: bucketError } = await client.storage.getBucket(BUCKET);
+if (bucketError || bucket?.public !== false) throw new Error("A private course-materials bucket is required.");
+const storage = client.storage.from(BUCKET);
 for (const [key, path] of found) {
-  const { error } = await storage.upload(`${LEVEL_1_PDF_FOLDER}/${key}.pdf`, readFileSync(path), { contentType: "application/pdf", upsert: true });
-  if (error) problem(`${key}: ${error.message}`);
-  else console.log(`Uploaded ${key}`);
+  const object = `${LEVEL_1_PDF_FOLDER}/${key}.pdf`;
+  const bytes = readFileSync(path);
+  if (!bytes.subarray(0, 5).equals(Buffer.from("%PDF-"))) {
+    problem(`${key}: invalid PDF header`);
+    continue;
+  }
+  if (!verify) {
+    const { error } = await storage.upload(object, bytes, { contentType: "application/pdf", upsert: false });
+    if (error && !/already exists|duplicate/i.test(error.message) && String(error.statusCode) !== "409") {
+      problem(`${key}: ${error.message}`);
+      continue;
+    }
+    console.log(error ? "Preserved " + object : "Uploaded " + object);
+  }
+  const { data, error } = await storage.download(object);
+  if (error || !data) problem(`${object}: download failed`);
+  else if (!bytes.equals(Buffer.from(await data.arrayBuffer()))) problem(`${object}: contents differ. Existing file left untouched.`);
+  else console.log("Verified " + object);
 }
 process.exit(problems ? 1 : 0);

@@ -7,6 +7,11 @@ const supabaseUrl = (
 const supabaseHostname = new URL(supabaseUrl).hostname;
 
 const nextConfig: NextConfig = {
+  outputFileTracingIncludes: {
+    "/api/student/certificate": ["./src/assets/certificate/*"],
+    "/api/student/notebook": ["./src/assets/certificate/text.ttf"],
+  },
+  serverExternalPackages: ["pdfkit"],
   typescript: {
     ignoreBuildErrors: true,
   },

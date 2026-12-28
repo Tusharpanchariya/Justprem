@@ -2,6 +2,7 @@ import { createHash, randomBytes } from "crypto";
 import type { NextResponse } from "next/server";
 import type { EmailOtpType, SupabaseClient } from "@supabase/supabase-js";
 import { courseHome } from "@/lib/academy/courseHome";
+import { enrollmentDetails, notifyTeam } from "./studentNotice";
 import { welcomeEmail } from "@/lib/academy/welcomeEmail";
 import { ensureStudentProfileAndRole, lookupAuthUserStatusByEmail } from "@/lib/auth/accountGuards";
 import { sendTransactionalEmails } from "@/lib/mailer";
@@ -58,7 +59,7 @@ export async function sendWelcome(admin: SupabaseClient, userId: string, courseI
   const now = new Date();
   const mine = () => admin.from("course_enrollments").update({ welcome_claimed_at: now.toISOString() }).eq("user_id", userId).eq("course_id", courseId).eq("status", "active");
   const claim = again ? mine() : mine().is("welcome_sent_at", null).or(`welcome_claimed_at.is.null,welcome_claimed_at.lt.${new Date(now.getTime() - CLAIM_MS).toISOString()}`);
-  const { data: claimed, error } = await claim.select("id").maybeSingle();
+  const { data: claimed, error } = await claim.select("id,order_id,source").maybeSingle();
   if (error || !claimed) return false;
 
   try {
@@ -67,7 +68,9 @@ export async function sendWelcome(admin: SupabaseClient, userId: string, courseI
     // Without a name, the profile holds the first part of the email.
     const name = person.full_name === person.email.split("@")[0] ? null : person.full_name;
     const link = await createAccessLink(admin, userId, courseId);
-    const mail = await sendTransactionalEmails([welcomeEmail({ to: person.email, name, courseId, link })]);
+    const details=await enrollmentDetails(admin,claimed.order_id,claimed.source);
+    const mail = await sendTransactionalEmails([welcomeEmail({ to: person.email, name, courseId, link,details })]);
+    if(!again)await notifyTeam(admin,claimed.id,courseId,name||person.email,person.email,details).catch(error=>console.error("Team notification error",error));
     if (!mail.ok) throw new Error("The welcome email was not delivered.");
     await admin.from("course_enrollments").update({ welcome_sent_at: new Date().toISOString() }).eq("id", claimed.id);
     return true;
@@ -114,10 +117,11 @@ export async function grantCourse(admin: SupabaseClient, grant: Grant) {
     return { userId, isNew, already: true, emailSent: sameOrder && (await sendWelcome(admin, userId, grant.courseId)) };
   }
 
-  const { error } = await admin.from("course_enrollments").upsert(
-    { user_id: userId, course_id: grant.courseId, status: "active", enrolled_at: new Date().toISOString(), welcome_sent_at: null, welcome_claimed_at: null, ...how },
-    { onConflict: "user_id,course_id" },
-  );
+  const values = { user_id: userId, course_id: grant.courseId, status: "active", enrolled_at: new Date().toISOString(), welcome_sent_at: null, welcome_claimed_at: null, ...how };
+  // An overlapping webhook must never reset a welcome claim made by the browser.
+  const { error } = current
+    ? await admin.from("course_enrollments").update(values).eq("user_id",userId).eq("course_id",grant.courseId).neq("status","active")
+    : await admin.from("course_enrollments").upsert(values,{onConflict:"user_id,course_id",ignoreDuplicates:true});
   if (error) throw new Error(`The course could not be opened: ${error.message}`);
   return { userId, isNew, already: false, emailSent: await sendWelcome(admin, userId, grant.courseId) };
 }

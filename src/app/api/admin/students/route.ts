@@ -17,12 +17,13 @@ const actionSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("give"), emails: z.array(z.string().trim().toLowerCase().max(254)).min(1).max(20), courseId, reason: z.enum(Object.keys(ACCESS_REASONS) as [string, ...string[]]), note: z.string().trim().max(300).default("") }),
   z.object({ action: z.enum(["resend", "remove", "reopen", "clear_devices"]), userId: z.uuid(), courseId }),
   z.object({ action: z.literal("all_lessons"), userId: z.uuid(), courseId, open: z.boolean() }),
+  z.object({action:z.literal("review_wise"),orderId:z.uuid(),received:z.boolean()}),
   z.object({ action: z.literal("transfer"), orderId: z.uuid() }),
   z.object({ action: z.literal("open_paid") }),
 ]);
 
 type EnrolmentRow = {
-  user_id: string; course_id: string; status: string; source: AccessSource | null; reason: string | null; order_id: string | null;
+  id: string; user_id: string; course_id: string; status: string; source: AccessSource | null; reason: string | null; order_id: string | null;
   enrolled_at: string; welcome_sent_at: string | null; signed_in_at: string | null; all_lessons_open: boolean;
 };
 
@@ -35,7 +36,7 @@ async function inParts<T>(ids: string[], read: (part: string[]) => PromiseLike<{
 async function listStudents(admin: SupabaseClient) {
   const { data, error } = await admin
     .from("course_enrollments")
-    .select("user_id,course_id,status,source,reason,order_id,enrolled_at,welcome_sent_at,signed_in_at,all_lessons_open")
+    .select("id,user_id,course_id,status,source,reason,order_id,enrolled_at,welcome_sent_at,signed_in_at,all_lessons_open")
     .order("enrolled_at", { ascending: false })
     .limit(5000);
   if (error) return null;
@@ -43,13 +44,16 @@ async function listStudents(admin: SupabaseClient) {
   const orderIds = [...new Set(rows.flatMap((row) => (row.order_id && row.source === "paid" ? [row.order_id] : [])))];
   const [people, orders, devices] = await Promise.all([
     studentPeople(admin, rows.map((row) => row.user_id)),
-    inParts(orderIds, (part) => admin.from("checkout_orders").select("id,order_snapshot").in("id", part)),
+    inParts(orderIds, (part) => admin.from("checkout_orders").select("id,order_snapshot,currency,order_total").in("id", part)),
     inParts([...new Set(rows.map((row) => row.user_id))], (part) => admin.from("user_device_sessions").select("user_id").in("user_id", part)),
   ]);
+  const rupees = new Map(orders.filter(order => order.currency === "INR").map(order => [order.id as string, Number(order.order_total)]));
   const prices = new Map(orders.map((order) => [order.id as string, (order.order_snapshot as OrderSnapshot | null)?.items ?? []]));
   // A device means that the student has signed in, in whatever way.
   const seen = new Set(devices.map((device) => device.user_id as string));
   return rows.map((row) => ({
+    enrollmentId: row.id,
+    paidINR: rupees.get(row.order_id ?? ""),
     userId: row.user_id,
     ...(people.get(row.user_id) ?? { name: "", email: "" }),
     courseId: row.course_id,
@@ -99,6 +103,12 @@ export async function POST(request: Request) {
       const emails = [...new Set(input.emails)];
       for (let start = 0; start < emails.length; start += 5) results.push(...(await Promise.all(emails.slice(start, start + 5).map(give))));
       return NextResponse.json({ results, notice: "" });
+    }
+    if(input.action==="review_wise"){
+      if(guard.adminIdentity.authMethod!=="supabase_admin")return NextResponse.json({error:"Sign in as an administrator to review Wise transfers."},{status:403});
+      const {data,error}=await admin.rpc("review_course_transfer",{p_order:input.orderId,p_received:input.received});
+      if(error||!data)return NextResponse.json({error:"This order is no longer awaiting review. Refresh and check its status."},{status:409});
+      return NextResponse.json({notice:input.received?"Payment confirmed.":"Course closed. Progress retained."});
     }
     if (input.action === "transfer") {
       const opened = await confirmBankTransfer(admin, input.orderId);

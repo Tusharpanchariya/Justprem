@@ -54,7 +54,7 @@ export async function GET(
       description: quiz.description,
       scope: quiz.scope,
       passing_score: quiz.passing_score,
-      allow_retake: quiz.allow_retake,
+      allow_retake: quiz.scope !== 'studio' || quiz.allow_retake,
       questions: quiz.questions.map((q) => ({
         id: q.id,
         question_type: q.question_type,
@@ -86,7 +86,7 @@ export async function POST(
   }
 
   const admin = createSupabaseAdminClient();
-  if (!quiz.allow_retake && admin && ctx.userId !== LOCAL_TEST_USER_ID) {
+  if (quiz.scope === "studio" && !quiz.allow_retake && admin && ctx.userId !== LOCAL_TEST_USER_ID) {
     const { count } = await admin
       .from("quiz_attempts")
       .select("id", { count: "exact", head: true })
@@ -97,7 +97,7 @@ export async function POST(
     }
   }
 
-  const body = await request.json();
+  const body = await request.json().catch(()=>null);
   const parsed = submitQuizSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json({ error: "Invalid quiz submission." }, { status: 400 });
@@ -118,16 +118,17 @@ export async function POST(
       isCorrect,
       chosenOptions: chosen,
       correctOptions: expected,
-      explanation: question.explanation,
+      explanation: question.explanation, source:question.source_text,lesson:question.lesson_id,
     };
   });
 
   const totalQuestions = quiz.questions.length;
+  if(body.checkOnly===true)return jsonWithDeviceCookie(ctx,{feedback:feedback.filter(item=>item.chosenOptions.length>0)});
   const scorePercent = totalQuestions > 0 ? Math.round((correctCount / totalQuestions) * 100) : 0;
   const passed = scorePercent >= quiz.passing_score;
 
   if (admin && ctx.userId !== LOCAL_TEST_USER_ID) {
-    await admin.from("quiz_attempts").insert({
+    const {error}=await admin.from("quiz_attempts").insert({
       user_id: ctx.userId,
       quiz_id: quizId,
       answers: submitted,
@@ -137,6 +138,7 @@ export async function POST(
       passed,
       feedback,
     });
+    if(error)return NextResponse.json({error:'Could not save the attempt.'},{status:500});
   }
 
   return jsonWithDeviceCookie(ctx, {

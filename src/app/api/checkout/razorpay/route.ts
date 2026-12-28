@@ -10,7 +10,7 @@ export async function POST(request: Request) {
   try {
     const { consentId: acceptedId } = (await request.json()) as { consentId?: string };
     const { consentId, total, snapshot } = await requirePayableOrder(acceptedId, "razorpay");
-    const currency = (process.env.RAZORPAY_CURRENCY || "EUR").toUpperCase();
+    const currency = snapshot.currency ?? (process.env.RAZORPAY_CURRENCY || "EUR").toUpperCase();
 
     if (!/^[A-Z]{3}$/.test(currency)) {
       throw new Error("RAZORPAY_CURRENCY must be a three-letter currency code.");
