@@ -3,13 +3,14 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
 import Link from "next/link";
-import { mockHarmoniums } from "@/lib/data/mockProducts";
+import { useHarmoniums } from "@/hooks/useLivePrices";
 import { Filter } from "lucide-react";
 import { getCardImageUrl } from "@/lib/media/harmoniumImages";
 
 const collectionFilters = ["All", "Upcoming", "Retreat"];
 
 export default function HarmoniumsPage() {
+  const harmoniums = useHarmoniums();
   const [activeFilter, setActiveFilter] = useState("All");
 
   return (
@@ -77,7 +78,7 @@ export default function HarmoniumsPage() {
           </div>
           
           <div className="grid grid-cols-2 lg:grid-cols-3 gap-4 md:gap-8">
-            {mockHarmoniums
+            {harmoniums
               .filter(h => activeFilter === "All" || h.categories.includes(activeFilter))
             .map((product, idx) => (
             <motion.div

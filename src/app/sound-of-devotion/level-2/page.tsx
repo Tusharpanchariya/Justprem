@@ -34,7 +34,7 @@ export default function SoundOfDevotionLevel2Page() {
 
           <div className="bg-[#567262] p-8 text-ivory shadow-[12px_12px_0_#e4ddce] md:p-12">
             <p className="font-serif text-5xl text-[#efd09a] md:text-6xl"><CoursePrice courseId={LEVEL_2_ID} oldClassName="text-3xl text-ivory/70" /></p>
-            <CourseOfferNote className="mt-3 text-sm text-[#efd09a]" />
+            <CourseOfferNote courseId={LEVEL_2_ID} className="mt-3 text-sm text-[#efd09a]" />
             <p className="mt-5 inline-flex w-fit items-center border border-[#efd09a]/40 bg-white/10 px-4 py-3 text-[11px] font-bold uppercase tracking-[.16em] text-[#efd09a]">{course.status}</p>
             <ul className="my-8 space-y-3 border-t border-white/20 pt-8 text-base leading-7 text-ivory/90">
               {course.details.map((detail) => <li key={detail}>{detail}</li>)}

@@ -6,7 +6,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { LogoHeart } from "@/components/layout/Logo";
 import { COURSE_OPEN_TEXT } from "@/lib/academy/courseHome";
 import { useCart } from "@/lib/context/CartContext";
-import { COURSES, getCoursePrice } from "@/lib/coursePricing";
+import { COURSES } from "@/lib/coursePricing";
+import { getCoursePrice } from "@/lib/livePrices";
 import { getHarmoniumImageUrl } from "@/lib/media/harmoniumImages";
 
 const FIELD = "mt-1 w-full border border-charcoal/20 bg-ivory/60 px-3.5 py-2.5 text-base focus:border-[#567262] focus:outline-none";

@@ -54,23 +54,28 @@ export const viewport: Viewport = {
   themeColor: "#F7F7F3",
 };
 
+import { LivePricesProvider } from "@/hooks/useLivePrices";
 import { CartProvider } from "@/lib/context/CartContext";
+import { getPagePrices } from "@/lib/livePricesServer";
 import { SiteChrome } from "@/components/layout/SiteChrome";
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const prices = await getPagePrices();
   return (
     <html
       lang="en"
       className={`${inter.variable} ${tenorSans.variable} ${bodoniModa.variable} ${sourceSans.variable} ${dmSerif.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col font-sans bg-ivory text-charcoal">
-        <CartProvider>
-          <SiteChrome>{children}</SiteChrome>
-        </CartProvider>
+        <LivePricesProvider {...prices}>
+          <CartProvider>
+            <SiteChrome>{children}</SiteChrome>
+          </CartProvider>
+        </LivePricesProvider>
       </body>
     </html>
   );

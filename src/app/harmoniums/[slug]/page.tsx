@@ -4,14 +4,14 @@ import { use, useState } from "react";
 import Image from "next/image";
 import { notFound, useRouter } from "next/navigation";
 import { motion } from "framer-motion";
-import { mockHarmoniums } from "@/lib/data/mockProducts";
+import { useHarmoniums } from "@/hooks/useLivePrices";
 import { useCart } from "@/lib/context/CartContext";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { AURA_MINI_FINISHES, AuraFinishPreview } from "@/components/harmoniums/AuraFinishPreview";
 
 export default function HarmoniumDetailPage({ params }: { params: Promise<{ slug: string }> }) {
   const resolvedParams = use(params);
-  const product = mockHarmoniums.find(
+  const product = useHarmoniums().find(
     (h) =>
       h.slug === resolvedParams.slug ||
       (resolvedParams.slug.toLowerCase().startsWith("matangi(") && h.slug === "matangi") ||
@@ -153,7 +153,7 @@ export default function HarmoniumDetailPage({ params }: { params: Promise<{ slug
             <span className="text-2xl font-medium text-charcoal">
               €{product.priceEUR.toLocaleString()}
             </span>
-            {product.originalPriceEUR && (
+            {product.originalPriceEUR && product.originalPriceEUR > product.priceEUR && (
               <span className="text-lg line-through text-charcoal/60 mb-[2px]">
                 €{product.originalPriceEUR.toLocaleString()}
               </span>

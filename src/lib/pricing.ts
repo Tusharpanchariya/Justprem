@@ -1,3 +1,4 @@
+import { mockHarmoniums } from "@/lib/data/mockProducts";
 import { isCourseProduct, PAYPAL_COURSE_FEE_ENABLED, PAYPAL_COURSE_FEE_PERCENT } from "@/lib/coursePricing";
 
 export type PricedCartItem = {
@@ -19,9 +20,12 @@ export type OrderDiscount = {
 
 export const DELIVERY_FEE_EUR = 200;
 
-/** A single EUR 200 delivery fee applies when the order contains a EUR 650 harmonium. */
+/** The EUR 650 harmoniums of the shop. Delivery stays with the instrument, also when the owner changes its price. */
+const DELIVERY_IDS = new Set<string>(mockHarmoniums.filter(({ priceEUR }) => priceEUR === 650).map(({ id }) => id));
+
+/** One EUR 200 delivery fee for an order with one of them. */
 export function getDeliveryFee(items: PricedCartItem[]) {
-  return items.some((item) => item.priceEUR === 650 && item.quantity > 0) ? DELIVERY_FEE_EUR : 0;
+  return items.some((item) => item.id && DELIVERY_IDS.has(item.id) && item.quantity > 0) ? DELIVERY_FEE_EUR : 0;
 }
 
 const toCents = (amount: number) => Math.round(amount * 100) / 100;

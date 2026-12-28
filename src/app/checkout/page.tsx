@@ -10,9 +10,10 @@ import { PayPalButton, type OpenedPayment } from "@/components/commerce/PayPalBu
 import { getDialCode, LocationFields, PhoneCountryField } from "@/components/commerce/LocationFields";
 import Link from "next/link";
 import { CourseOfferNote } from "@/components/course/CoursePrice";
-import { useCourseOffer } from "@/hooks/useCourseOffer";
+import { useCoursePrice, useLivePrices } from "@/hooks/useLivePrices";
+import { getCoursePrice } from "@/lib/livePrices";
 import { courseQuote, displayPrice, DIGITAL_POLICY_VERSION, DIGITAL_TERMS, paymentDefaults, type CourseMethod } from "@/lib/academy/courseCheckout";
-import { LEVEL_1_ID, COURSES, formatEUR, isCourseProduct, PAYPAL_COURSE_FEE_PERCENT } from "@/lib/coursePricing";
+import { LEVEL_1_ID, formatEUR, isCourseProduct, PAYPAL_COURSE_FEE_PERCENT } from "@/lib/coursePricing";
 import { getDeliveryFee, getPayPalFee, type OrderDiscount } from "@/lib/pricing";
 import { LovesLine } from "@/components/commerce/LovesLine";
 import { PurchaseTermsAgreement } from "@/components/commerce/PurchaseTermsAgreement";
@@ -46,7 +47,8 @@ export default function CheckoutPage() {
   const [pendingAccess, setPendingAccess] = useState<"" | "paid" | "wise">("");
   useEffect(()=>{fetch("/api/checkout/course-settings").then(r=>r.ok?r.json():null).then(data=>{if(data)configure(data)}).catch(()=>{});},[]);
   const router = useRouter();
-  const offerActive = useCourseOffer();
+  const { prices, now } = useLivePrices();
+  const { offerActive } = useCoursePrice(LEVEL_1_ID);
   const courseIds = items.map((item) => item.id).filter(isCourseProduct);
   const courseKey = courseIds.join(",");
   const hasCourse = courseIds.length > 0;
@@ -80,7 +82,7 @@ export default function CheckoutPage() {
   const foundation=courseOnly&&items.length===1&&courseKey===LEVEL_1_ID;
   const indian=foundation&&countryCode==="IN";
   const paymentMethod=chosenMethod==="upi"&&!indian?"razorpay":chosenMethod??(indian?"upi":"razorpay");
-  const quoteFor=(method:string)=>courseQuote(settings,method,cartTotal,appliedCoupon?.discount??0);
+  const quoteFor=(method:string)=>courseQuote(settings,method,cartTotal,appliedCoupon?.discount??0,offerActive);
   const quote=foundation?quoteFor(paymentMethod):null;
   const currency=quote?.currency??"EUR";
   const methods:CourseMethod[]=indian?["upi","razorpay","wise","paypal"]:["razorpay","wise","paypal"];
@@ -599,14 +601,14 @@ export default function CheckoutPage() {
                     </div>
                     <div>
                       <h3 className="font-serif text-charcoal">{item.name}</h3>
-                      {isCourseProduct(item.id) && COURSES[item.id].offerPriceEUR < COURSES[item.id].mainPriceEUR && <CourseOfferNote className="mt-1 text-xs text-[#567262]" />}
+                      {isCourseProduct(item.id) && <CourseOfferNote courseId={item.id} className="mt-1 text-xs text-[#567262]" />}
                     </div>
                   </div>
                   <div className="shrink-0 pl-3 text-right text-sm tracking-widest">
-                    {!foundation && offerActive && isCourseProduct(item.id) && COURSES[item.id].offerPriceEUR < COURSES[item.id].mainPriceEUR && (
+                    {!foundation && isCourseProduct(item.id) && getCoursePrice(item.id, prices, now).offerActive && (
                       <s className="mr-2 text-charcoal/50">
                         <span className="sr-only">Old price </span>
-                        {formatEUR(COURSES[item.id].mainPriceEUR)}
+                        {formatEUR(getCoursePrice(item.id, prices, now).mainPriceEUR)}
                       </s>
                     )}
                     {displayPrice(quote?.subtotal??item.priceEUR * item.quantity,currency)}

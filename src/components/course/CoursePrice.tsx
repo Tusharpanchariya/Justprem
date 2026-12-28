@@ -1,7 +1,7 @@
 "use client";
 
-import { useCourseOffer } from "@/hooks/useCourseOffer";
-import { COURSE_OFFER, formatEUR, getCoursePrice } from "@/lib/coursePricing";
+import { useCoursePrice } from "@/hooks/useLivePrices";
+import { formatEUR } from "@/lib/coursePricing";
 
 /** The old price crossed out beside the current one; only the main price once the offer is over. */
 export function CoursePrice({
@@ -13,7 +13,7 @@ export function CoursePrice({
   oldClassName?: string;
   className?: string;
 }) {
-  const { mainPriceEUR, priceEUR, offerActive } = getCoursePrice(courseId, useCourseOffer());
+  const { mainPriceEUR, priceEUR, offerActive } = useCoursePrice(courseId);
   return (
     <>
       {offerActive && (
@@ -31,15 +31,18 @@ export function CoursePrice({
 
 /** Only the amount to pay, for buttons. */
 export function CourseAmount({ courseId }: { courseId: string }) {
-  return <>{formatEUR(getCoursePrice(courseId, useCourseOffer()).priceEUR)}</>;
+  return <>{formatEUR(useCoursePrice(courseId).priceEUR)}</>;
 }
 
 /** "Half price until 10 January", or nothing after the offer. */
-export function CourseOfferNote({ className = "" }: { className?: string }) {
-  return useCourseOffer() ? <p className={className}>Half price until {COURSE_OFFER.endsLabel}</p> : null;
+export function CourseOfferNote({ courseId, className = "" }: { courseId: string; className?: string }) {
+  const { offerActive, offerPriceEUR, mainPriceEUR, endsLabel } = useCoursePrice(courseId);
+  if (!offerActive) return null;
+  return <p className={className}>{offerPriceEUR * 2 === mainPriceEUR ? "Half price" : "Special price"}{endsLabel && ` until ${endsLabel}`}</p>;
 }
 
 /** " until 10 January" inside a sentence, or nothing after the offer. */
-export function CourseOfferUntil() {
-  return useCourseOffer() ? <> until {COURSE_OFFER.endsLabel}</> : null;
+export function CourseOfferUntil({ courseId }: { courseId: string }) {
+  const { offerActive, endsLabel } = useCoursePrice(courseId);
+  return offerActive && endsLabel ? <> until {endsLabel}</> : null;
 }

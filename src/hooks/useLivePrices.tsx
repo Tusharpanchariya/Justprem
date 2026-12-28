@@ -1,0 +1,56 @@
+"use client";
+
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { mockHarmoniums } from "@/lib/data/mockProducts";
+import { CODE_PRICES, getCoursePrice, type LivePrices } from "@/lib/livePrices";
+
+const Prices = createContext<{ prices: LivePrices; now: number }>({ prices: CODE_PRICES, now: 0 });
+
+/** Starts with the answer of the server, so a prerendered page never mismatches, and then keeps up with the panel and the clock. */
+export function LivePricesProvider({ initial, builtAt, children }: { initial: LivePrices; builtAt: number; children: ReactNode }) {
+  const [prices, setPrices] = useState(initial);
+  const [now, setNow] = useState(builtAt);
+
+  useEffect(() => {
+    let open = true;
+    const refresh = () => {
+      setNow(Date.now());
+      fetch("/api/prices", { cache: "no-store" })
+        .then((response) => (response.ok ? response.json() : null))
+        .then((fresh: LivePrices | null) => {
+          if (open && fresh) setPrices(fresh);
+        })
+        .catch(() => {});
+    };
+    const onReturn = () => document.visibilityState === "visible" && refresh();
+    refresh();
+    document.addEventListener("visibilitychange", onReturn);
+    return () => {
+      open = false;
+      document.removeEventListener("visibilitychange", onReturn);
+    };
+  }, []);
+
+  // A page left open changes to the main price at the moment an offer ends.
+  useEffect(() => {
+    const next = Math.min(...Object.values(prices.courses).map(({ endsAt }) => (endsAt ? Date.parse(endsAt) : Infinity)).filter((end) => end > now));
+    if (!Number.isFinite(next)) return;
+    const timer = window.setTimeout(() => setNow(Date.now()), Math.min(Math.max(0, next - Date.now()) + 50, 2 ** 31 - 1));
+    return () => window.clearTimeout(timer);
+  }, [prices, now]);
+
+  return <Prices value={useMemo(() => ({ prices, now }), [prices, now])}>{children}</Prices>;
+}
+
+export const useLivePrices = () => useContext(Prices);
+
+export function useCoursePrice(courseId: string) {
+  const { prices, now } = useLivePrices();
+  return getCoursePrice(courseId, prices, now);
+}
+
+/** The harmoniums of the shop with their prices of today. */
+export function useHarmoniums() {
+  const { harmoniums } = useLivePrices().prices;
+  return useMemo(() => mockHarmoniums.map((product) => ({ ...product, priceEUR: harmoniums[product.id] ?? product.priceEUR })), [harmoniums]);
+}

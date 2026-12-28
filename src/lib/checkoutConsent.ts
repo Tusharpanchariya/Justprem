@@ -4,7 +4,9 @@ import { createClient } from "@supabase/supabase-js";
 import { mockHarmoniums } from "@/lib/data/mockProducts";
 import { isCourseComingSoon } from "@/lib/courseAvailability";
 import { lookupAuthUserStatusByEmail } from "@/lib/auth/accountGuards";
-import { BOOK_ID, COURSES, getCoursePrice, isCourseProduct, LEVEL_1_ID } from "@/lib/coursePricing";
+import { BOOK_ID, COURSES, isCourseProduct, LEVEL_1_ID } from "@/lib/coursePricing";
+import { getCoursePrice, type LivePrices } from "@/lib/livePrices";
+import { getLivePrices } from "@/lib/livePricesServer";
 import { codeDiscount, giftDiscount } from "@/lib/orderDiscount";
 import { calculateOrderPricing, getPayPalFee, type OrderDiscount } from "@/lib/pricing";
 import { createSupabaseAdminClient, getAuthenticatedStudent } from "@/lib/supabase/server";
@@ -66,19 +68,19 @@ function database() {
   return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
 }
 
-/** The names and prices of a cart, from the server's own lists. */
-export function priceLines(items: Array<{ id: string; quantity: number }>): OrderLine[] {
+/** The names and prices of a cart, never from the browser. */
+export function priceLines(items: Array<{ id: string; quantity: number }>, prices: LivePrices): OrderLine[] {
   return items.map(({ id, quantity }) => {
     if (isCourseProduct(id)) {
       if (isCourseComingSoon(id) || quantity !== 1) {
         throw new Error("This course is not available for that quantity right now.");
       }
-      const { priceEUR, mainPriceEUR, offerActive } = getCoursePrice(id);
+      const { priceEUR, mainPriceEUR, offerActive } = getCoursePrice(id, prices);
       return { id, name: COURSES[id].orderName, quantity: 1, priceEUR, ...(offerActive ? { mainPriceEUR } : {}) };
     }
     const product = mockHarmoniums.find((entry) => entry.id === id);
     if (!product || !Number.isInteger(quantity) || quantity < 1 || quantity > 10 || product.availability === "SOLD_OUT") throw new Error("Your cart contains an invalid or unavailable product.");
-    return { id: product.id, name: product.name, quantity, priceEUR: product.priceEUR };
+    return { id: product.id, name: product.name, quantity, priceEUR: prices.harmoniums[product.id] ?? product.priceEUR };
   });
 }
 
@@ -98,7 +100,8 @@ export async function recordCheckoutConsent(input: CheckoutConsentInput) {
   if (!/^[A-Z]{2}$/.test(countryCode)) throw new Error("Select a valid country before continuing.");
   if (!input.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.email) || !input.name || !Array.isArray(input.items) || !input.items.length) throw new Error("Complete your contact and cart details before continuing.");
 
-  const lines = priceLines(input.items);
+  const prices = await getLivePrices();
+  const lines = priceLines(input.items, prices);
   const courseIds = lines.map((line) => line.id).filter(isCourseProduct);
   const digital = courseIds.length===lines.length;
   const foundation = digital && lines.length===1 && courseIds[0]===LEVEL_1_ID;
@@ -132,7 +135,7 @@ export async function recordCheckoutConsent(input: CheckoutConsentInput) {
     applied = code;
   }
   const original = calculateOrderPricing(lines, applied, method);
-  const quote=foundation?courseQuote(await getAcademySettings(),method!,original.subtotal,original.discount):null;
+  const quote=foundation?courseQuote(await getAcademySettings(),method!,original.subtotal,original.discount,getCoursePrice(LEVEL_1_ID,prices).offerActive):null;
   const pricing=quote?{...original,...quote}:original;
   const currency=quote?.currency??"EUR";
   if(foundation&&(!Number.isFinite(input.shownTotal)||input.shownCurrency!==currency))throw new Error("Please reload the checkout and check the currency.");

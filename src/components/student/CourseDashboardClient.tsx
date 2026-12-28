@@ -209,7 +209,7 @@ export function CourseDashboardClient({ initialData: data }: { initialData: Dash
             ) : (
               <div className="text-base text-white/85">
                 All {data.summary.totalLessons} lessons for <CoursePrice courseId={LEVEL_1_ID} className="font-medium text-white" />, paid once.
-                <CourseOfferNote className="mt-1 text-sm text-[#EFC9A4]" />
+                <CourseOfferNote courseId={LEVEL_1_ID} className="mt-1 text-sm text-[#EFC9A4]" />
               </div>
             )}
             {(!data.enrolled || nextId) && (

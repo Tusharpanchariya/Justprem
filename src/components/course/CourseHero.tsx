@@ -41,7 +41,7 @@ export function CourseHero({
           <div className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-1 border-y border-charcoal/15 py-3 text-sm text-charcoal/75">
             <span>
               <CoursePrice courseId={LEVEL_1_ID} className="text-lg font-medium text-charcoal" />
-              <CourseOfferUntil />
+              <CourseOfferUntil courseId={LEVEL_1_ID} />
             </span>
             <span aria-hidden="true" className="text-charcoal/35">·</span>
             <span>{COURSE_META.totalModules} modules</span>

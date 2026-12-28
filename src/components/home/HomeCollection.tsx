@@ -2,12 +2,12 @@
 
 import { motion } from "framer-motion";
 import Link from "next/link";
-import { mockHarmoniums } from "@/lib/data/mockProducts";
+import { useHarmoniums } from "@/hooks/useLivePrices";
 import { getCardImageUrl } from "@/lib/media/harmoniumImages";
 
 export function HomeCollection() {
   // Keep the homepage collection aligned with instruments currently available to order.
-  const displayProducts = mockHarmoniums.filter((product) => product.availability === "IN_STOCK");
+  const displayProducts = useHarmoniums().filter((product) => product.availability === "IN_STOCK");
 
   return (
     <section className="bg-ivory px-6 py-20 md:py-32">

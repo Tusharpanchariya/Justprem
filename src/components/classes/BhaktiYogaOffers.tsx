@@ -61,7 +61,7 @@ export function BhaktiYogaOffers() {
           <h3 className={TITLE}>{level1.title}</h3>
           <p className="mt-6 text-sm leading-6 text-charcoal/70">{level1.description}</p>
           <p className="mt-10 font-serif text-5xl text-[#ad684d] md:text-6xl"><CoursePrice courseId={LEVEL_1_ID} oldClassName="text-3xl text-charcoal/50" /></p>
-          <CourseOfferNote className="mt-3 text-sm text-[#567262]" />
+          <CourseOfferNote courseId={LEVEL_1_ID} className="mt-3 text-sm text-[#567262]" />
           <ul className={`${DETAILS} border-charcoal/15 text-charcoal/70`}>{items(level1.details)}</ul>
           <Link href={COURSES[LEVEL_1_ID].route} className={LIGHT_LINK}>View full curriculum ↗</Link>
         </article>
@@ -71,7 +71,7 @@ export function BhaktiYogaOffers() {
           <h3 className={TITLE}>{level2.title}</h3>
           <p className="mt-6 text-sm leading-6 text-ivory/85">{level2.description}</p>
           <p className="mt-10 font-serif text-5xl text-[#efd09a] md:text-6xl"><CoursePrice courseId={LEVEL_2_ID} oldClassName="text-3xl text-ivory/70" /></p>
-          <CourseOfferNote className="mt-3 text-sm text-[#efd09a]" />
+          <CourseOfferNote courseId={LEVEL_2_ID} className="mt-3 text-sm text-[#efd09a]" />
           <p className={`${STATUS} border-[#efd09a]/40 bg-white/10 text-[#efd09a]`}>{level2.status}</p>
           <ul className={`${DETAILS} border-white/20 text-ivory/85`}>{items(level2.details)}</ul>
           <div className="mt-auto pt-12">

@@ -1,8 +1,9 @@
 "use client";
 
 import { createContext, useContext, useState, useEffect, useCallback, useMemo, ReactNode } from "react";
-import { useCourseOffer } from "@/hooks/useCourseOffer";
-import { COURSES, getCoursePrice, isCourseProduct } from "@/lib/coursePricing";
+import { useLivePrices } from "@/hooks/useLivePrices";
+import { COURSES, isCourseProduct } from "@/lib/coursePricing";
+import { getCoursePrice } from "@/lib/livePrices";
 import { normalizeHarmoniumImageUrl } from "@/lib/media/harmoniumImages";
 
 export type CartItem = {
@@ -30,7 +31,7 @@ const CartContext = createContext<CartContextType | undefined>(undefined);
 
 export function CartProvider({ children }: { children: ReactNode }) {
   const [savedItems, setItems] = useState<CartItem[]>([]);
-  const offerActive = useCourseOffer();
+  const { prices, now } = useLivePrices();
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
 
@@ -54,15 +55,15 @@ export function CartProvider({ children }: { children: ReactNode }) {
     setIsMounted(true);
   }, []);
 
-  // A saved cart may be older than the offer: courses always show today's name and price.
+  // A saved cart may be older than the last change of price: it always shows today's.
   const items = useMemo(
     () =>
       savedItems.map((item) =>
         isCourseProduct(item.id)
-          ? { ...item, name: COURSES[item.id].orderName, priceEUR: getCoursePrice(item.id, offerActive).priceEUR, quantity: 1 }
-          : item,
+          ? { ...item, name: COURSES[item.id].orderName, priceEUR: getCoursePrice(item.id, prices, now).priceEUR, quantity: 1 }
+          : { ...item, priceEUR: prices.harmoniums[item.id] ?? item.priceEUR },
       ),
-    [savedItems, offerActive],
+    [savedItems, prices, now],
   );
 
   useEffect(() => {

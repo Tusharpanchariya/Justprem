@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useCart } from "@/lib/context/CartContext";
-import { COURSES, getCoursePrice } from "@/lib/coursePricing";
+import { COURSES } from "@/lib/coursePricing";
+import { getCoursePrice } from "@/lib/livePrices";
 import { getHarmoniumImageUrl } from "@/lib/media/harmoniumImages";
 
 /** Enrol button: straight on to payment. The account is made afterwards, with the email of the payment. */
