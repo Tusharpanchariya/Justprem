@@ -90,7 +90,7 @@ function createCustomerEmail(details: OrderDetails, adminEmail: string, hasBanne
     ? ""
     : "<strong>Warranty:</strong> JustPrem includes a six-month commercial warranty for eligible manufacturing and workmanship defects. This is additional to statutory consumer guarantees. ";
   const wiseBlock = isPending
-    ? `<tr><td style="padding:22px 28px;background:#f4f0e8;border:1px solid #ddd3c4"><p style="margin:0 0 10px;font-size:13px;font-weight:700;color:#0e1b10;text-transform:uppercase;letter-spacing:.08em">Wise bank transfer</p><p style="margin:0;color:#39423a;font-size:13px;line-height:1.65">Please transfer <strong>${money(details.cartTotal)}</strong> and use <strong>${safe(details.paymentId)}</strong> as the payment reference.<br><strong>Account:</strong> vitthal prem travels llp<br><strong>IBAN:</strong> BE75 9059 5938 2951 &nbsp; <strong>Swift/BIC:</strong> TRWIBEB1XXX</p></td></tr>`
+    ? `<tr><td style="padding:22px 28px;background:#f4f0e8;border:1px solid #ddd3c4"><p style="margin:0 0 10px;font-size:13px;font-weight:700;color:#0e1b10;text-transform:uppercase;letter-spacing:.08em">Wise bank transfer</p><p style="margin:0;color:#39423a;font-size:13px;line-height:1.65">If you have not paid yet, please transfer <strong>${money(details.cartTotal)}</strong> and use <strong>${safe(details.paymentId)}</strong> as the payment reference.<br><strong>Account:</strong> vitthal prem travels llp<br><strong>IBAN:</strong> BE75 9059 5938 2951 &nbsp; <strong>Swift/BIC:</strong> TRWIBEB1XXX</p></td></tr>`
     : "";
   const bannerRow = hasBanner
     ? `<tr><td style="padding:24px 24px 0"><img src="cid:justprem-harmonium" alt="JustPrem Harmoniums" width="552" style="display:block;width:100%;height:auto" /></td></tr>`

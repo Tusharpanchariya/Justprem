@@ -43,7 +43,7 @@ export default function CheckoutPage() {
   const [settings,configure]=useState(paymentDefaults);
   const [transfer,reserve]=useState<{fingerprint:string;consentId:string;order:string}>();
   const [openedLesson,showLesson]=useState<string>();
-  const [pendingAccess, setPendingAccess] = useState(false);
+  const [pendingAccess, setPendingAccess] = useState<"" | "paid" | "wise">("");
   useEffect(()=>{fetch("/api/checkout/course-settings").then(r=>r.ok?r.json():null).then(data=>{if(data)configure(data)}).catch(()=>{});},[]);
   const router = useRouter();
   const offerActive = useCourseOffer();
@@ -147,7 +147,7 @@ export default function CheckoutPage() {
   /** After paying: a new student goes straight to the first lesson, everyone else to the thank-you page. */
   const finish = async (paymentId: string, consentId: string, method: string, opened: OpenedPayment) => {
     if (foundation && !opened.courseId) {
-      setPendingAccess(true);
+      setPendingAccess(method === "wise" ? "wise" : "paid");
       clearCart();
       return;
     }
@@ -347,8 +347,8 @@ export default function CheckoutPage() {
   };
 
   if (pendingAccess) return <main className="min-h-screen bg-ivory px-6 pt-44 text-center text-charcoal">
-    <h1 className="font-serif text-3xl">Thank you. Your payment is confirmed.</h1>
-    <p>We’re preparing your course access. Please check your email before trying again.</p>
+    <h1 className="font-serif text-3xl">{pendingAccess === "wise" ? "Thank you. We are checking your transfer." : "Thank you. Your payment is confirmed."}</h1>
+    <p>{pendingAccess === "wise" ? "Your course opens as soon as the money arrives. We will email you then, so please do not pay again." : "We’re preparing your course access. Please check your email before trying again."}</p>
     <a href="mailto:connect@justprem.in" className="underline">Contact the team</a>
   </main>;
   if(openedLesson)return <main className="min-h-screen bg-ivory px-6 pt-44 text-center text-charcoal">
@@ -559,7 +559,7 @@ export default function CheckoutPage() {
                 <p>1. Open Wise and pay {formatEUR(orderTotal)}. Include this order number in your message.</p>
                 <strong className="block break-all">{wiseOrder.order}</strong>
                 <a href={settings.wiseUrl} target="_blank" rel="noopener noreferrer" className="inline-block bg-forest px-5 py-3 text-ivory">Open Wise</a>
-                <p>2. Return here after paying. Your course opens while the team checks your transfer.</p>
+                <p>2. Return here after paying. Your course opens when the team has received your transfer.</p>
               </div>}
               {!nothingToPay && paymentMethod === "paypal" ? (
                 termsAreCurrent ? <PayPalButton
