@@ -78,7 +78,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       if (existing) {
         if (isCourseProduct(existing.id)) return prev;
         return prev.map((i) =>
-          i.id === newItem.id ? { ...i, quantity: i.quantity + 1 } : i
+          i.id === newItem.id ? { ...i, name: newItem.name, quantity: i.quantity + 1 } : i
         );
       }
       return [...prev, { ...newItem, quantity: 1 }];

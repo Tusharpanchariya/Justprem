@@ -52,6 +52,7 @@ export default function HarmoniumDetailPage({ params }: { params: Promise<{ slug
   const auraDescriptionParts = description.split("“Aura” – a");
   const selectedAuraFinish = AURA_MINI_FINISHES.find((finish) => finish.name === selectedFinish) || AURA_MINI_FINISHES[2];
   const isSoldOut = product.availability === "SOLD_OUT";
+  const onRequest = product.availability === "ON_DEMAND";
 
   const nextImage = () => {
     setActiveImageIdx((prev) => (prev + 1) % images.length);
@@ -145,7 +146,7 @@ export default function HarmoniumDetailPage({ params }: { params: Promise<{ slug
           
           <div className="flex items-center gap-4 mb-6">
             <span className="text-xl tracking-widest uppercase text-charcoal font-medium">
-              {product.availability.replace("_", " ")}
+              {onRequest ? "Made on request" : product.availability.replace("_", " ")}
             </span>
           </div>
           
@@ -159,6 +160,12 @@ export default function HarmoniumDetailPage({ params }: { params: Promise<{ slug
               </span>
             )}
           </div>
+
+          {onRequest && (
+            <p className="mb-8 border-l-2 border-saffron pl-4 text-base leading-relaxed text-charcoal">
+              This harmonium is handcrafted for you after you order. We write to you by email when it is on its way.
+            </p>
+          )}
 
           <div className="font-sans text-charcoal leading-relaxed whitespace-pre-line mb-10 text-base">
             {isAuraSaraswati && auraDescriptionParts.length > 1 ? <>

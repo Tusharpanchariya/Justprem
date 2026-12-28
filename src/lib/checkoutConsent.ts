@@ -49,7 +49,7 @@ export type CheckoutConsentInput = {
   city?: string;
   region?: string;
   postalCode?: string;
-  items?: Array<{ id: string; quantity: number }>;
+  items?: Array<{ id: string; quantity: number; name?: string }>;
   couponCode?: string;
   /** How many loves the student wants to use. */
   loves?: number;
@@ -69,8 +69,8 @@ function database() {
 }
 
 /** The names and prices of a cart, never from the browser. */
-export function priceLines(items: Array<{ id: string; quantity: number }>, prices: LivePrices): OrderLine[] {
-  return items.map(({ id, quantity }) => {
+export function priceLines(items: Array<{ id: string; quantity: number; name?: string }>, prices: LivePrices): OrderLine[] {
+  return items.map(({ id, quantity, name }) => {
     if (isCourseProduct(id)) {
       if (isCourseComingSoon(id) || quantity !== 1) {
         throw new Error("This course is not available for that quantity right now.");
@@ -80,7 +80,9 @@ export function priceLines(items: Array<{ id: string; quantity: number }>, price
     }
     const product = mockHarmoniums.find((entry) => entry.id === id);
     if (!product || !Number.isInteger(quantity) || quantity < 1 || quantity > 10 || product.availability === "SOLD_OUT") throw new Error("Your cart contains an invalid or unavailable product.");
-    return { id: product.id, name: product.name, quantity, priceEUR: prices.harmoniums[product.id] ?? product.priceEUR };
+    // The colour chosen for an Aura Mini belongs on the order. Nothing else of the name comes from the browser.
+    const finish = product.slug === "aura-mini" ? String(name ?? "").match(/ · (#[0-9A-F]{6}) finish$/i)?.[1] : undefined;
+    return { id: product.id, name: product.name + (finish ? ` · ${finish.toUpperCase()} finish` : ""), quantity, priceEUR: prices.harmoniums[product.id] ?? product.priceEUR };
   });
 }
 
