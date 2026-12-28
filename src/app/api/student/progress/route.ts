@@ -18,8 +18,7 @@ export async function GET(request: Request) {
           .from("quiz_attempts")
           .select("id, quiz_id, score_percent, passed, submitted_at")
           .eq("user_id", ctx.userId)
-          .order("submitted_at", { ascending: false })
-          .limit(25)
+          .order("score_percent", { ascending: false })
       : { data: null },
   ]);
 
@@ -83,20 +82,21 @@ export async function GET(request: Request) {
       achieved: overallPercent >= 50,
     },
     {
-      id: "module-4-passed",
-      title: "Harmony & Chords Unlocked",
-      description: "Pass the Module 04 Scales & Chords assessment.",
-      achieved: quizAttempts.some((a) => a.quiz_id === "quiz-module-4" && a.passed),
+      id: "module-4-practice",
+      title: "Exploring harmony and chords",
+      description: "Practise with the Module 4 quiz.",
+      achieved: quizAttempts.some((a) => a.quiz_id === "quiz-module-4"),
     },
     {
-      id: "course-complete",
-      title: "Awakening Graduate",
+      id: "lessons-complete",
+      title: "All lessons watched",
       description: "Complete every lesson in the five modules.",
       achieved: completedLessons === totalLessons && totalLessons > 0,
     },
   ];
 
   return jsonWithDeviceCookie(ctx, {
+    enrolled:ctx.isEnrolledInCourse(courseId)&&ctx.mode==="authenticated",
     mode: ctx.mode,
     profile: {
       fullName: ctx.profile.fullName,

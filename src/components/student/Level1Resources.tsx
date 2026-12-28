@@ -10,7 +10,7 @@ import { COURSE_MODULES } from "@/data/courseData";
 import { findLevel1Pdf, useLevel1Pdfs } from "@/hooks/useLevel1Pdfs";
 import { LEVEL_1_BOOK_COVERS, LEVEL_1_LESSON_PDFS, LEVEL_1_STUDY_BOOK, type Level1Pdf } from "@/lib/student/level1Pdfs";
 
-/** The books, then the lesson PDFs in five sections with the names and the order of My Courses. */
+/** The study book, the lesson PDFs in five sections with the names and the order of My Courses, then the Level One book. */
 export function Level1Resources() {
   const { status, enrolled, available } = useLevel1Pdfs();
   const asked = useSearchParams().get("pdf");
@@ -32,24 +32,6 @@ export function Level1Resources() {
 
   return (
     <div className="space-y-9">
-      {covers.length > 0 && (
-        <section aria-labelledby="level-one-book">
-          <h2 id="level-one-book" className="font-serif text-2xl text-[var(--jp-ink)]">Your Level One book. Choose the cover you love.</h2>
-          <ul className="mt-5 grid max-w-xl grid-cols-2 gap-5 sm:gap-8">
-            {covers.map((book) => (
-              <li key={book.key}>
-                <button type="button" onClick={() => setOpen(book)} aria-label={`Open ${book.title}. ${book.description}`} className="group block w-full cursor-pointer transition-transform duration-300 hover:-translate-y-1">
-                  <PdfCover pdfKey={book.key} />
-                </button>
-                <a href={`${pdfUrl(book.key)}?download`} className="mt-2 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-[var(--jp-copper-ink)] hover:underline">
-                  <Download aria-hidden="true" className="h-4 w-4" /> Download
-                </a>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
       {available.has(LEVEL_1_STUDY_BOOK.key) && (
         <PortalSurface>
           <PdfRow pdf={LEVEL_1_STUDY_BOOK} onOpen={setOpen} />
@@ -71,6 +53,26 @@ export function Level1Resources() {
           </section>
         );
       })}
+
+      {covers.length > 0 && (
+        <section aria-labelledby="level-one-book">
+          <h2 id="level-one-book" className="font-serif text-2xl text-[var(--jp-ink)]">Your Level One book. Choose the cover you love.</h2>
+          <ul className="mt-5 grid max-w-xl grid-cols-2 gap-5 sm:gap-8">
+            {covers.map((book) => (
+              <li key={book.key}>
+                <button type="button" onClick={() => setOpen(book)} aria-label={`Open ${book.title}. ${book.description}`} className="group block w-full cursor-pointer transition-transform duration-300 hover:-translate-y-1">
+                  <PdfCover pdfKey={book.key} />
+                </button>
+                <h3 className="mt-3 font-semibold text-[var(--jp-ink)]">{book.title}</h3>
+                <p className="mt-1 text-sm text-[var(--jp-muted)]">{book.description}</p>
+                <a href={`${pdfUrl(book.key)}?download`} className="mt-1 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-[var(--jp-copper-ink)] hover:underline">
+                  <Download aria-hidden="true" className="h-4 w-4" /> Download
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {open && <PdfDialog pdf={open} onClose={() => setOpen(null)} />}
     </div>

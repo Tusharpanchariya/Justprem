@@ -48,10 +48,10 @@ export function Footer() {
             <Link href="/withdraw-from-contract" className="hover:underline hover:text-white transition-colors">Withdraw from contract here</Link>
             <Link href="/harmonium-purchase-terms" className="hover:underline hover:text-white transition-colors">Harmonium purchase terms</Link>
             <a
-              href="mailto:justprem108@gmail.com"
+              href="mailto:connect@justprem.in"
               className="hover:underline hover:text-white transition-colors"
             >
-              justprem108@gmail.com
+              connect@justprem.in
             </a>
             <a
               href="tel:+919289001698"

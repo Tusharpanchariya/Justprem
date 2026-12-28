@@ -4,12 +4,14 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, Play } from "lucide-react";
+import {Journey} from "@/components/student/Journey";
 import { StudentShell } from "@/components/student/StudentShell";
 import { studentApiFetch } from "@/lib/student/clientDataCache";
 import { PortalBanner, PortalLoadingSkeleton, PortalProgress } from "@/components/student/PortalUI";
 import { COURSE_MODULES } from "@/data/courseData";
 
 type ProgressPayload = {
+  enrolled:boolean;
   mode: "local_preview" | "authenticated";
   profile?: { fullName?: string; avatarUrl?: string | null };
   overall: {
@@ -103,6 +105,7 @@ export default function StudentProgressPage() {
         <PortalBanner tone="danger">{error}</PortalBanner>
       ) : data ? (
         <div className="space-y-8">
+          {data.enrolled&&<Journey/>}
           <header>
             <h1 className="font-serif text-3xl leading-tight text-[var(--jp-ink)]">My progress</h1>
             <div className="mt-4 flex max-w-2xl items-center gap-5">

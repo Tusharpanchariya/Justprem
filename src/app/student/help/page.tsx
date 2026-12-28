@@ -106,10 +106,10 @@ export default function StudentHelpPage() {
               </div>
             </div>
             <a
-              href="mailto:justprem108@gmail.com"
+              href="mailto:connect@justprem.in"
               className="text-sm font-semibold text-[var(--jp-copper-ink)] hover:underline"
             >
-              Or write to justprem108@gmail.com
+              Or write to connect@justprem.in
             </a>
           </div>
         </PortalSurface>

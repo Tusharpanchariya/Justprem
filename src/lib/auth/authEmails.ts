@@ -1,4 +1,5 @@
 import { escapeHtml } from "@/lib/escapeHtml";
+import { siteUrl } from "@/lib/siteUrl";
 import { TEAM_EMAIL } from "@/lib/teamEmail";
 import { Resend } from "resend";
 import nodemailer from "nodemailer";
@@ -31,9 +32,9 @@ function getResendClient() {
 }
 
 async function deliverMail(params: { to: string; subject: string; html: string; text: string }) {
-  const fromAddress = (process.env.SMTP_FROM_EMAIL || process.env.RESEND_FROM_EMAIL || "orders@justpremstore.shop").trim();
-  const replyTo = (process.env.SMTP_ADMIN_EMAIL || process.env.RESEND_ADMIN_EMAIL || TEAM_EMAIL).trim();
-  const from = `JustPrem Academy <${fromAddress}>`;
+  const fromAddress = TEAM_EMAIL;
+  const replyTo = TEAM_EMAIL;
+  const from = `JustPrem <${fromAddress}>`;
 
   let smtpErrorMessage: string | undefined;
   let resendErrorMessage: string | undefined;
@@ -82,12 +83,13 @@ export async function sendStudentOtpEmail(input: { email: string; fullName: stri
   const otpDigits = input.otp.trim().length || 6;
 
   const html = `<!doctype html>
-<html>
-<body style="margin:0;padding:0;background:#f4efe5;font-family:Arial,Helvetica,sans-serif;color:#1e241f">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;padding:0;background:#efece4;font-family:Arial,Helvetica,sans-serif;color:#1e241f">
   <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
     <tr>
       <td style="padding:32px 16px">
-        <table role="presentation" width="560" align="center" cellspacing="0" cellpadding="0" style="max-width:560px;width:100%;background:#ffffff;border:1px solid #e2d9c8">
+        <table role="presentation" width="560" align="center" cellspacing="0" cellpadding="0" style="max-width:560px;width:100%;background:#fdfcf9;border:1px solid #e2d9c8">
+          <tr><td align="center" style="padding:24px"><img src="${escapeHtml(siteUrl())}/email/academy/logo.png" width="54" alt="JustPrem" style="display:block;border:0"></td></tr>
           <tr>
             <td style="background:#567262;padding:24px 28px;color:#fbf9f4">
               <p style="margin:0;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#efd09a">JustPrem Academy</p>
@@ -101,7 +103,7 @@ export async function sendStudentOtpEmail(input: { email: string; fullName: stri
                 Use the ${otpDigits}-digit verification code below to verify your email and finish setting up your JustPrem student account:
               </p>
               <div style="background:#fbf9f4;border:1px solid #d7cbb8;padding:18px;text-align:center;margin:0 0 22px">
-                <span style="font-family:monospace;font-size:32px;font-weight:bold;letter-spacing:8px;color:#1b3023">${safeOtp}</span>
+                <span style="font-family:monospace;font-size:32px;font-weight:bold;letter-spacing:4px;color:#1b3023">${safeOtp}</span>
               </div>
               <p style="margin:0;font-size:12px;line-height:1.6;color:#6e756a">
                 After entering this code, you will create your password. If you did not request this code, you can safely ignore this email.
@@ -129,12 +131,13 @@ export async function sendStudentPasswordResetEmail(input: { email: string; rese
   const safeUrl = escapeHtml(input.resetUrl);
 
   const html = `<!doctype html>
-<html>
-<body style="margin:0;padding:0;background:#f4efe5;font-family:Arial,Helvetica,sans-serif;color:#1e241f">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;padding:0;background:#efece4;font-family:Arial,Helvetica,sans-serif;color:#1e241f">
   <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
     <tr>
       <td style="padding:32px 16px">
-        <table role="presentation" width="560" align="center" cellspacing="0" cellpadding="0" style="max-width:560px;width:100%;background:#ffffff;border:1px solid #e2d9c8">
+        <table role="presentation" width="560" align="center" cellspacing="0" cellpadding="0" style="max-width:560px;width:100%;background:#fdfcf9;border:1px solid #e2d9c8">
+          <tr><td align="center" style="padding:24px"><img src="${escapeHtml(siteUrl())}/email/academy/logo.png" width="54" alt="JustPrem" style="display:block;border:0"></td></tr>
           <tr>
             <td style="background:#567262;padding:24px 28px;color:#fbf9f4">
               <p style="margin:0;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#efd09a">JustPrem Academy</p>

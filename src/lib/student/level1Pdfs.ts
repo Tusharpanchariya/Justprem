@@ -21,13 +21,13 @@ export const LEVEL_1_BOOK_COVERS: Level1Pdf[] = [
   {
     key: "handbook-woman",
     title: "Just Play Sing Prem · Level One",
-    description: "The cover with the woman.",
+    description: "The digital book, with the woman on the cover.",
     fileName: "Just Play Sing Prem - Level One (cover 1).pdf",
   },
   {
     key: "handbook",
     title: "Just Play Sing Prem · Level One",
-    description: "The cover with the man.",
+    description: "The digital book, with the man on the cover.",
     fileName: "Just Play Sing Prem - Level One (cover 2).pdf",
   },
 ];

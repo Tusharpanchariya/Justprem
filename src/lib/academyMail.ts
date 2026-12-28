@@ -8,6 +8,7 @@ type AcademyMail = {
   heading: string;
   /** Plain text. Each entry is one paragraph, and line breaks inside it stay. */
   paragraphs: string[];
+  secondaryButton?: { label: string; url: string };
   button?: { label: string; url: string };
   /** Smaller lines under the button. */
   after?: string[];
@@ -18,8 +19,9 @@ type AcademyMail = {
 };
 
 /** One look for every email of the academy, in HTML and as plain text. */
-export function academyMail({ to, subject, heading, paragraphs, button, after = [], replyTo = TEAM_EMAIL, attachments, signed = true }: AcademyMail): TransactionalMessage {
+export function academyMail({ to, subject, heading, paragraphs, button, secondaryButton, after = [], replyTo = TEAM_EMAIL, attachments, signed = true }: AcademyMail): TransactionalMessage {
   const line = (text: string, style: string) => `<p style="${style};white-space:pre-line">${escapeHtml(text)}</p>`;
+  const buttons = [button, secondaryButton].filter(item => item !== undefined);
   const html = `<!doctype html><html lang="en"><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;padding:0;background:#f7f5ef">
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td align="center" style="padding:28px 14px">
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;background:#ffffff;border:1px solid #e5e8e2;font-family:Arial,Helvetica,sans-serif;color:#252B28">
@@ -29,12 +31,12 @@ export function academyMail({ to, subject, heading, paragraphs, button, after = 
 </td></tr>
 <tr><td style="padding:28px 30px;font-size:16px;line-height:1.7">
 ${paragraphs.map((text) => line(text, "margin:0 0 16px")).join("\n")}
-${button ? `<p style="margin:26px 0"><a href="${escapeHtml(button.url)}" style="display:inline-block;background:#31594D;color:#ffffff;text-decoration:none;padding:14px 24px;font-size:16px">${escapeHtml(button.label)}</a></p>` : ""}
+${buttons.map(button => `<p style="margin:26px 0"><a href="${escapeHtml(button.url)}" style="display:inline-block;background:#31594D;color:#ffffff;text-decoration:none;padding:14px 24px;font-size:16px">${escapeHtml(button.label)}</a></p>`).join("")}
 ${after.map((text) => line(text, "margin:0 0 12px;font-size:14px;color:#5b645e")).join("\n")}
 ${signed ? `<p style="margin:22px 0 0">With love,<br>your JustPrem family</p>` : ""}
 </td></tr></table>
 </td></tr></table></body></html>`;
-  const text = [heading, ...paragraphs, ...(button ? [`${button.label}: ${button.url}`] : []), ...after, ...(signed ? ["With love,\nyour JustPrem family"] : [])].join("\n\n");
+  const text = [heading, ...paragraphs, ...buttons.map(button => `${button.label}: ${button.url}`), ...after, ...(signed ? ["With love,\nyour JustPrem family"] : [])].join("\n\n");
   return { fromName: "JustPrem Academy", to, replyTo, subject, html, text, attachments };
 }
 

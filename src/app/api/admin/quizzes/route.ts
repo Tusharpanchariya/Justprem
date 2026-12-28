@@ -1,0 +1,72 @@
+import { revalidateTag } from "next/cache";
+import { COURSE_CATALOG_TAG } from "@/lib/cacheTags";
+import { z } from "zod";
+import { requireAdminApi } from "@/lib/auth/adminGuard";
+import { createSupabaseAdminClient } from "@/lib/supabase/server";
+import { LEVEL_1_ID } from "@/lib/coursePricing";
+import { lessons } from "@/lib/academy/path";
+const question = z
+  .object({
+    id: z.uuid(),
+    prompt: z.string().trim().min(1).max(2000),
+    question_type: z.enum(["multiple_choice", "true_false", "multiple_select"]),
+    options: z.array(z.string().trim().min(1).max(500)).min(2).max(5),
+    correct_options: z.array(z.number().int().min(0)).min(1).max(5),
+    explanation: z.string().max(4000),
+    source_text: z.string().max(500).default(""),
+    lesson_id: z.string().nullable().optional(),
+  })
+  .refine(
+    (q) =>
+      q.correct_options.every((n) => n < q.options.length) &&
+      new Set(q.correct_options).size === q.correct_options.length &&
+      (q.question_type === "multiple_select" || q.correct_options.length === 1),
+  );
+const schema = z.object({
+  id: z.string().max(120),
+  publish: z.boolean(),
+  questions: z.array(question).min(1).max(100),
+});
+export async function GET(request: Request) {
+  const guard = await requireAdminApi(request);
+  if (!guard.ok) return guard.response;
+  const result = await createSupabaseAdminClient()
+    ?.from("quizzes")
+    .select("id,title,module_id,draft,quiz_questions(*)")
+    .eq("course_id", LEVEL_1_ID)
+    .order("module_id");
+  if (!result || result.error) return Response.json({ error: "Cannot load quizzes." }, { status: 503 });
+  return Response.json({
+    quizzes: result.data.map((q) => ({
+      id: q.id,
+      title: q.title,
+      module: q.module_id,
+      questions:
+        q.draft ??
+        q.quiz_questions.sort((a: { sort_order: number }, b: { sort_order: number }) => a.sort_order - b.sort_order),
+    })),
+  });
+}
+export async function POST(request: Request) {
+  const guard = await requireAdminApi(request);
+  if (!guard.ok) return guard.response;
+  const db = createSupabaseAdminClient(),
+    input = schema.safeParse(await request.json().catch(() => null));
+  const invalid = () => Response.json({ error: "Check the questions, answers and lesson links." }, { status: 400 });
+  if (!db || !input.success) return invalid();
+  const { id, questions, publish } = input.data;
+  const { data } = await db.from("quizzes").select("module_id").eq("course_id", LEVEL_1_ID).eq("id", id).single();
+  if (
+    !data ||
+    new Set(questions.map((q) => q.id)).size !== questions.length ||
+    questions.some((q) => q.lesson_id && !lessons.some((l) => l.id === q.lesson_id && l.moduleId === data.module_id))
+  )
+    return invalid();
+  const result = publish
+    ? await db.rpc("publish_quiz", { p_quiz_id: id, p_questions: questions })
+    : await db.from("quizzes").update({ draft: questions }).eq("id", id);
+  if (publish && !result.error) revalidateTag(COURSE_CATALOG_TAG, { expire: 0 });
+  return result.error
+    ? Response.json({ error: "Could not save questions." }, { status: 500 })
+    : Response.json({ notice: publish ? "Published." : "Draft saved." });
+}

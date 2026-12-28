@@ -81,8 +81,9 @@ export async function GET(request: Request) {
   ]);
 
   if (songsRes.error || listsRes.error) {
-    console.error("Student library tables are unavailable. Apply supabase_student_library.sql.", songsRes.error || listsRes.error);
-    return NextResponse.json({ error: "Your Library is not ready yet. Apply the student library migration, then try again.", code: "LIBRARY_MIGRATION_REQUIRED" }, { status: 503 });
+    // 42P01 / PGRST205: a table is missing. 42703: a column is missing. 42501: the server may not read it.
+    console.error("My Library cannot be read. Run supabase_student_library.sql, supabase_sound_of_devotion_part_2.sql and supabase_student_library_access.sql.", songsRes.error || listsRes.error);
+    return NextResponse.json({ error: "Your Library is not available just now. Please try again later, or write to us and we will help you.", code: "LIBRARY_MIGRATION_REQUIRED" }, { status: 503 });
   }
 
   const setlists = listsRes.data ?? [];
@@ -90,6 +91,9 @@ export async function GET(request: Request) {
     console.error("Unable to load student setlist items.", itemsRes.error);
     return NextResponse.json({ error: "Could not load your playlists. Please retry." }, { status: 503 });
   }
+
+  // The songs and playlists still open when only the chord requests cannot be read.
+  if (requestsRes.error) console.error("Unable to load chord requests.", requestsRes.error);
 
   const favorites = studio.favorites.filter((favorite) => favorite.item_type === "kirtan" && kirtans.some((kirtan) => kirtan.id === favorite.item_id));
 

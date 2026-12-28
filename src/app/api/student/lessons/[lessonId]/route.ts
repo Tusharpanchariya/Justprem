@@ -126,5 +126,10 @@ export async function POST(
     return NextResponse.json({ error: "Unable to save lesson progress." }, { status: 500 });
   }
 
-  return jsonWithDeviceCookie(ctx, { success: true, progress: data, justFinished: finished && !wasFinished });
+  const justFinished = finished && !wasFinished;
+  const award = justFinished
+    ? await admin.from("student_loves").select("loves").eq("user_id", ctx.userId)
+        .eq("course_id", courseId).eq("kind", "lesson").eq("ref", lessonId).maybeSingle()
+    : null;
+  return jsonWithDeviceCookie(ctx, { success: true, progress: data, justFinished, loves: award?.data?.loves });
 }

@@ -55,31 +55,9 @@ function getSmtpConfig():
   return { ok: true, host, port, secure: port === 465, user, pass };
 }
 
-export function resolveAdminEmail(): string {
-  return (
-    process.env.SMTP_ADMIN_EMAIL?.trim() ||
-    process.env.RESEND_ADMIN_EMAIL?.trim() ||
-    process.env.SMTP_USER?.trim() ||
-    TEAM_EMAIL
-  );
-}
-
-export function resolveSmtpFromEmail(): string {
-  // Office365 / most SMTP relays reject sending from an address different than SMTP_USER without explicit SendAs rights
-  return (
-    process.env.SMTP_FROM_EMAIL?.trim() ||
-    process.env.SMTP_USER?.trim() ||
-    TEAM_EMAIL
-  );
-}
-
-export function resolveResendFromEmail(): string {
-  return (
-    process.env.RESEND_FROM_EMAIL?.trim() ||
-    process.env.SMTP_FROM_EMAIL?.trim() ||
-    "orders@justpremstore.shop"
-  );
-}
+export const resolveAdminEmail = () => TEAM_EMAIL;
+export const resolveSmtpFromEmail = () => TEAM_EMAIL;
+export const resolveResendFromEmail = () => TEAM_EMAIL;
 
 async function sendViaSmtp(
   cfg: { host: string; port: number; secure: boolean; user: string; pass: string },
@@ -114,26 +92,7 @@ async function sendViaSmtp(
         out.push({ delivered: true, provider: "smtp", messageId: info.messageId, errors: [] });
       } catch (err) {
         const errText = err instanceof Error ? err.message : "SMTP send failed";
-        // Retry once using exact SMTP_USER as From if SendAsDenied occurred
-        if (primaryFrom.toLowerCase() !== cfg.user.toLowerCase() && /SendAsDenied|550|554/i.test(errText)) {
-          try {
-            const retryInfo = await transport.sendMail({
-              from: `${msg.fromName} <${cfg.user}>`,
-              to: msg.to,
-              replyTo: msg.replyTo,
-              subject: msg.subject,
-              html: msg.html,
-              text: msg.text,
-              attachments: msg.attachments,
-            });
-            out.push({ delivered: true, provider: "smtp", messageId: retryInfo.messageId, errors: [] });
-          } catch (retryErr) {
-            const retryText = retryErr instanceof Error ? retryErr.message : "SMTP retry failed";
-            out.push({ delivered: false, provider: "smtp", errors: [`SMTP: ${retryText}`] });
-          }
-        } else {
-          out.push({ delivered: false, provider: "smtp", errors: [`SMTP: ${errText}`] });
-        }
+        out.push({ delivered: false, provider: "smtp", errors: [`SMTP: ${errText}`] });
       }
     }
 
@@ -192,6 +151,7 @@ async function sendViaResend(
 export async function sendTransactionalEmails(
   messages: TransactionalMessage[],
 ): Promise<BatchMailSummary> {
+  messages = messages.map(message => ({ ...message, fromName: "JustPrem", fromEmail: TEAM_EMAIL, replyTo: message.to === TEAM_EMAIL ? message.replyTo || TEAM_EMAIL : TEAM_EMAIL }));
   const smtpCfg = getSmtpConfig();
   const resendKey = process.env.RESEND_API_KEY?.trim() || "";
   const preferResend = (process.env.EMAIL_PROVIDER_ORDER || "").trim().toLowerCase().startsWith("resend");

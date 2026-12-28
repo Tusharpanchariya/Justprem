@@ -1,3 +1,5 @@
+import { getAcademySettings } from "@/lib/academySettings";
+import { courseQuote, DIGITAL_POLICY_VERSION, DIGITAL_TERMS } from "@/lib/academy/courseCheckout";
 import { createClient } from "@supabase/supabase-js";
 import { mockHarmoniums } from "@/lib/data/mockProducts";
 import { isCourseComingSoon } from "@/lib/courseAvailability";
@@ -19,6 +21,8 @@ export type OrderLine = {
 
 /** What the server worked out and saved when the customer accepted the terms. */
 export type OrderSnapshot = {
+  method?: string;
+  currency?: string;
   items: OrderLine[];
   subtotal: number;
   deliveryFee: number;
@@ -51,6 +55,7 @@ export type CheckoutConsentInput = {
   paymentMethod?: string;
   /** The total on the customer's screen. A different price is never charged without showing it first. */
   shownTotal?: number;
+  shownCurrency?: string;
 };
 
 function database() {
@@ -88,13 +93,20 @@ async function refuseOwnedCourses(courseIds: string[], userId: string) {
 
 export async function recordCheckoutConsent(input: CheckoutConsentInput) {
   if (input.accepted !== true) throw new Error("Please review and accept the applicable terms and conditions before proceeding.");
-  if (input.policyVersion !== HARMONIUM_POLICY_VERSION) throw new Error("The purchase terms changed. Please review and accept the current terms.");
+
   const countryCode = input.countryCode?.trim().toUpperCase() ?? "";
-  if (!/^[A-Z]{2}$/.test(countryCode)) throw new Error("Select a valid shipping country before continuing.");
-  if (!input.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.email) || !input.name || !Array.isArray(input.items) || !input.items.length) throw new Error("Complete your contact, shipping and cart details before continuing.");
+  if (!/^[A-Z]{2}$/.test(countryCode)) throw new Error("Select a valid country before continuing.");
+  if (!input.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.email) || !input.name || !Array.isArray(input.items) || !input.items.length) throw new Error("Complete your contact and cart details before continuing.");
 
   const lines = priceLines(input.items);
   const courseIds = lines.map((line) => line.id).filter(isCourseProduct);
+  const digital = courseIds.length===lines.length;
+  const foundation = digital && lines.length===1 && courseIds[0]===LEVEL_1_ID;
+  const version=digital?DIGITAL_POLICY_VERSION:HARMONIUM_POLICY_VERSION;
+  if(input.policyVersion!==version)throw new Error("Please review the current terms and try again.");
+  const method=input.paymentMethod;
+  if(method==="upi"&&(!foundation||countryCode!=="IN"))throw new Error("UPI is available for Level 1 in India.");
+  if(foundation&&!["razorpay","upi","paypal","wise","loves"].includes(method??""))throw new Error("Select a payment method.");
   // Paying needs no account. A signed-in student buys courses for their own email, whatever was typed.
   const wantsLoves = Number(input.loves) > 0;
   const signedIn = (await getAuthenticatedStudent().catch(() => null))?.user ?? null;
@@ -119,17 +131,22 @@ export async function recordCheckoutConsent(input: CheckoutConsentInput) {
     if ("error" in code) throw new Error(code.error);
     applied = code;
   }
-  const pricing = calculateOrderPricing(lines, applied, input.paymentMethod);
+  const original = calculateOrderPricing(lines, applied, method);
+  const quote=foundation?courseQuote(await getAcademySettings(),method!,original.subtotal,original.discount):null;
+  const pricing=quote?{...original,...quote}:original;
+  const currency=quote?.currency??"EUR";
+  if(foundation&&(!Number.isFinite(input.shownTotal)||input.shownCurrency!==currency))throw new Error("Please reload the checkout and check the currency.");
+  if(quote&&method==="paypal") lines[0]={...lines[0],priceEUR:quote.subtotal};
   if (typeof input.shownTotal === "number" && Math.abs(input.shownTotal - pricing.total) > 0.01) {
     throw new Error("The price has changed since you opened this page. Please reload it and check the new total before paying.");
   }
   const referralCode = typeof input.referralCode === "string" ? input.referralCode.trim().slice(0, 100) || null : null;
   const { data, error } = await database().rpc("create_checkout_consent", {
     p_email: email, p_country_code: countryCode,
-    p_currency: "EUR", p_order_total: pricing.total,
-    p_order_snapshot: { items: lines, subtotal: pricing.subtotal, deliveryFee: pricing.deliveryFee, discount: pricing.discount, paypalFee: pricing.paypalFee, couponCode: applied?.code ?? null, codeCourseId: applied?.courseId ?? null, loves: applied?.loves ?? 0, referralCode, studentId: student?.id ?? null },
+    p_currency: currency, p_order_total: pricing.total,
+    p_order_snapshot: { method, ...(foundation ? {currency} : {}), items: lines, subtotal: pricing.subtotal, deliveryFee: pricing.deliveryFee, discount: pricing.discount, paypalFee: pricing.paypalFee, couponCode: applied?.code ?? null, codeCourseId: applied?.courseId ?? null, loves: applied?.loves ?? 0, referralCode, studentId: student?.id ?? null },
     p_customer_snapshot: { name: input.name, phone: input.phone ?? "", address: input.address ?? "", city: input.city ?? "", region: input.region ?? "", country: input.country ?? "", postalCode: input.postalCode ?? "" },
-    p_policy_version: HARMONIUM_POLICY_VERSION, p_policy_snapshot: buildPurchasePolicySnapshot(countryCode),
+    p_policy_version: version, p_policy_snapshot: digital ? {version, terms:DIGITAL_TERMS} : buildPurchasePolicySnapshot(countryCode),
   });
   if (error) {
     console.error("Supabase create_checkout_consent RPC error:", error);
@@ -139,7 +156,9 @@ export async function recordCheckoutConsent(input: CheckoutConsentInput) {
     }
     throw new Error("We could not securely save your terms acceptance. Please check your Supabase configuration and try again.");
   }
-  return { consentId: data as string, ...pricing };
+  const receipt=foundation&&method==="wise"?await database().from("checkout_policy_acceptances").select("order_id").eq("id",data).single():null;
+  if(receipt?.error)throw Error("Unable to prepare the Wise reference.");
+  return { consentId: data as string, orderId:receipt?.data?.order_id, ...pricing };
 }
 
 export async function requireCheckoutConsent(consentId: unknown, requireCurrentPolicy = true) {
@@ -147,7 +166,7 @@ export async function requireCheckoutConsent(consentId: unknown, requireCurrentP
   const { data, error } = await database().from("checkout_policy_acceptances")
     .select("id,order_id,accepted,accepted_at,policy_version,country_code,order_total,currency,checkout_orders!inner(id,customer_email,order_snapshot,customer_snapshot,payment_status,payment_provider,payment_reference)")
     .eq("id", consentId).eq("accepted", true).maybeSingle();
-  if (error || !data || (requireCurrentPolicy && data.policy_version !== HARMONIUM_POLICY_VERSION)) throw new Error("A valid current terms acceptance is required before payment.");
+  if (error || !data || (requireCurrentPolicy && ![HARMONIUM_POLICY_VERSION,DIGITAL_POLICY_VERSION].includes(data.policy_version))) throw new Error("A valid current terms acceptance is required before payment.");
   return data;
 }
 
@@ -159,7 +178,7 @@ async function holdLoves(orderId: string, { loves, studentId }: OrderSnapshot) {
 }
 
 /** The saved order to charge: the amount never comes from the browser. */
-export async function requirePayableOrder(consentId: unknown, provider: "razorpay" | "paypal" | "loves") {
+export async function requirePayableOrder(consentId: unknown, provider: "razorpay" | "paypal" | "loves" | "wise") {
   const consent = (await requireCheckoutConsent(consentId)) as unknown as {
     id: string;
     accepted_at: string;
@@ -168,7 +187,8 @@ export async function requirePayableOrder(consentId: unknown, provider: "razorpa
   };
   const { id: orderId, payment_status: status, order_snapshot: snapshot } = consent.checkout_orders;
   if (!snapshot?.items?.length) throw new Error("Your cart is empty.");
-  if (status === "paid" || status === "refunded") throw new Error("This order has already been paid.");
+  if(snapshot.method && (snapshot.method==="upi"?"razorpay":snapshot.method)!==provider)throw new Error("Please accept the terms for this payment method.");
+  if (status !== "pending" && status !== "awaiting_payment") throw new Error("This order has already been paid.");
   // The fee belongs to the way of paying that was on the screen when the terms were accepted.
   if (getPayPalFee(snapshot.items, { discount: snapshot.discount, courseId: snapshot.codeCourseId ?? undefined }, provider) !== (snapshot.paypalFee ?? 0)) {
     throw new Error("The payment method changed. Please review the total and accept the terms again.");
@@ -180,7 +200,7 @@ export async function requirePayableOrder(consentId: unknown, provider: "razorpa
   const total = Number(consent.order_total);
   if (provider !== "loves" && !(total > 0)) throw new Error("This order has nothing to pay online. Please contact JustPrem.");
   await holdLoves(orderId, snapshot);
-  return { consentId: consent.id, total, snapshot };
+  return { consentId: consent.id, orderId, total, snapshot };
 }
 
 /** Notes where a payment stands. A paid or refunded order never goes back to waiting. */

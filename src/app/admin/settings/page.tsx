@@ -28,16 +28,25 @@ function Switch({ label, note, on, onChange }: { label: string; note: string; on
 
 function SettingsForm({ start, busy, onSave }: { start: AcademySettings; busy: boolean; onSave: (settings: AcademySettings) => void }) {
   const [settings, setSettings] = useState(start);
+  const [recipients,setRecipients]=useState(start.studentRecipients.join(", "));
   const change = (id: string, values: Partial<CourseSettings>) => setSettings((current) => ({ ...current, courses: { ...current.courses, [id]: { ...current.courses[id], ...values } } }));
   const toggle = (id: string, key: SwitchKey) => (on: boolean) => change(id, { [key]: on });
 
   return (
-    <form className="space-y-6" onSubmit={(event) => { event.preventDefault(); onSave(settings); }}>
+    <form className="space-y-6" onSubmit={(event) => { event.preventDefault(); onSave({...settings,studentRecipients:[...new Set(recipients.toLowerCase().split(/[,;\s]+/).filter(Boolean))]}); }}>
       <section className={ADMIN_CARD}>
         <h2 className="font-serif text-2xl">Devices</h2>
         <label className="mt-4 block max-w-xs text-sm font-medium">Devices for one login
           <input required type="number" min={1} max={10} value={settings.maxDevices || ""} onChange={(event) => setSettings({ ...settings, maxDevices: Number(event.target.value) })} className={ADMIN_FIELD} />
         </label>
+      </section>
+      <section className={ADMIN_CARD+" space-y-4"}>
+        <h2 className="font-serif text-2xl">Level 1 checkout</h2>
+        <label className="block">UPI price in rupees<input required className={ADMIN_FIELD} type="number" min="1" value={settings.upiINR||""} onChange={e=>setSettings({...settings,upiINR:Number(e.target.value)})}/></label>
+        <label className="block">PayPal price in euros<input required className={ADMIN_FIELD} type="number" min="0.01" step="0.01" value={settings.paypalEUR||""} onChange={e=>setSettings({...settings,paypalEUR:Number(e.target.value)})}/></label>
+        <p>Keep PayPal at €54 pending approval. No surcharge is added.</p>
+        <label className="block">Wise payment link<input required className={ADMIN_FIELD} type="url" value={settings.wiseUrl} onChange={e=>setSettings({...settings,wiseUrl:e.target.value})}/></label>
+        <label className="block">New student alerts · separate addresses with commas<input required className={ADMIN_FIELD} value={recipients} onChange={e=>setRecipients(e.target.value)}/></label>
       </section>
       {Object.entries(settings.courses).map(([id, course]) => (
         <section key={id} className={ADMIN_CARD}>

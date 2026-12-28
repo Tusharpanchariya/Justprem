@@ -1,4 +1,5 @@
 "use client";
+import { courseHome } from "@/lib/academy/courseHome";
 
 import { useCart } from "@/lib/context/CartContext";
 import { useEffect, useRef, useState } from "react";
@@ -10,7 +11,8 @@ import { getDialCode, LocationFields, PhoneCountryField } from "@/components/com
 import Link from "next/link";
 import { CourseOfferNote } from "@/components/course/CoursePrice";
 import { useCourseOffer } from "@/hooks/useCourseOffer";
-import { COURSES, formatEUR, isCourseProduct, PAYPAL_COURSE_FEE_PERCENT } from "@/lib/coursePricing";
+import { courseQuote, displayPrice, DIGITAL_POLICY_VERSION, DIGITAL_TERMS, paymentDefaults, type CourseMethod } from "@/lib/academy/courseCheckout";
+import { LEVEL_1_ID, COURSES, formatEUR, isCourseProduct, PAYPAL_COURSE_FEE_PERCENT } from "@/lib/coursePricing";
 import { getDeliveryFee, getPayPalFee, type OrderDiscount } from "@/lib/pricing";
 import { LovesLine } from "@/components/commerce/LovesLine";
 import { PurchaseTermsAgreement } from "@/components/commerce/PurchaseTermsAgreement";
@@ -37,7 +39,12 @@ declare global {
 export default function CheckoutPage() {
   const { items, cartTotal, clearCart, removeItem } = useCart();
   const [isProcessing, setIsProcessing] = useState(false);
-  const [paymentMethod, setPaymentMethod] = useState<"razorpay" | "wise" | "paypal">("razorpay");
+  const [chosenMethod,setPaymentMethod]=useState<CourseMethod>();
+  const [settings,configure]=useState(paymentDefaults);
+  const [transfer,reserve]=useState<{fingerprint:string;consentId:string;order:string}>();
+  const [openedLesson,showLesson]=useState<string>();
+  const [pendingAccess, setPendingAccess] = useState(false);
+  useEffect(()=>{fetch("/api/checkout/course-settings").then(r=>r.ok?r.json():null).then(data=>{if(data)configure(data)}).catch(()=>{});},[]);
   const router = useRouter();
   const offerActive = useCourseOffer();
   const courseIds = items.map((item) => item.id).filter(isCourseProduct);
@@ -70,16 +77,25 @@ export default function CheckoutPage() {
   const fullPhone = `${getDialCode(phoneCountryCode)}${phone.replace(/[^0-9]/g, "")}`;
   const previousFingerprint = useRef("");
   const deliveryFee = getDeliveryFee(items);
+  const foundation=courseOnly&&items.length===1&&courseKey===LEVEL_1_ID;
+  const indian=foundation&&countryCode==="IN";
+  const paymentMethod=chosenMethod==="upi"&&!indian?"razorpay":chosenMethod??(indian?"upi":"razorpay");
+  const quoteFor=(method:string)=>courseQuote(settings,method,cartTotal,appliedCoupon?.discount??0);
+  const quote=foundation?quoteFor(paymentMethod):null;
+  const currency=quote?.currency??"EUR";
+  const methods:CourseMethod[]=indian?["upi","razorpay","wise","paypal"]:["razorpay","wise","paypal"];
+  const labels={razorpay:"Card · by Razorpay",upi:"UPI · for India, by Razorpay",wise:"Wise",paypal:"PayPal"};
   const paypalFee = getPayPalFee(items, appliedCoupon, paymentMethod);
   const payPalExtra = getPayPalFee(items, appliedCoupon, "paypal");
-  const orderTotal = Math.max(0, cartTotal + deliveryFee - (appliedCoupon?.discount || 0)) + paypalFee;
+  const orderTotal = quote?.total ?? Math.max(0, cartTotal + deliveryFee - (appliedCoupon?.discount || 0)) + paypalFee;
   // A free code opens the course at once; loves can also pay a whole order.
   const freeByCode = courseOnly && items.length === 1 && appliedCoupon?.kind === "code" && orderTotal === 0;
   const paidByLoves = appliedCoupon?.kind === "loves" && orderTotal === 0;
   const nothingToPay = freeByCode || paidByLoves;
-  const checkoutFingerprint = JSON.stringify([items.map(({ id, quantity }) => [id, quantity]), orderTotal, appliedCoupon?.code, appliedCoupon?.loves, referralCode.trim(), email, name, fullPhone, address, city, region, country, countryCode, postalCode]);
+  const checkoutFingerprint = JSON.stringify([items.map(({ id, quantity }) => [id, quantity]), paymentMethod, currency, orderTotal, appliedCoupon?.code, appliedCoupon?.loves, referralCode.trim(), email, name, fullPhone, address, city, region, country, countryCode, postalCode]);
+  const wiseOrder=transfer?.fingerprint===checkoutFingerprint?transfer:null;
   const termsAreCurrent = termsAccepted && acceptedFingerprint === checkoutFingerprint;
-  const consentInput = { accepted: termsAreCurrent, policyVersion: HARMONIUM_POLICY_VERSION, countryCode, country, email, name, phone: fullPhone, address, city, region, postalCode, referralCode: referralCode.trim(), paymentMethod: paidByLoves ? "loves" : paymentMethod, shownTotal: orderTotal, loves: appliedCoupon?.loves };
+  const consentInput = { accepted: termsAreCurrent, policyVersion: courseOnly?DIGITAL_POLICY_VERSION:HARMONIUM_POLICY_VERSION, shownCurrency:paidByLoves ? 'EUR' : currency, countryCode, country, email, name, phone: courseOnly?"":fullPhone, address, city, region, postalCode, referralCode: referralCode.trim(), paymentMethod: paidByLoves ? "loves" : paymentMethod, shownTotal: orderTotal, loves: appliedCoupon?.loves };
   useEffect(() => {
     if (previousFingerprint.current && previousFingerprint.current !== checkoutFingerprint) {
       setTermsAccepted(false);
@@ -130,8 +146,18 @@ export default function CheckoutPage() {
   });
   /** After paying: a new student goes straight to the first lesson, everyone else to the thank-you page. */
   const finish = async (paymentId: string, consentId: string, method: string, opened: OpenedPayment) => {
+    if (foundation && !opened.courseId) {
+      setPendingAccess(true);
+      clearCart();
+      return;
+    }
+    if (foundation && opened.courseId) {
+      showLesson(opened.next || "/auth/login?next=" + encodeURIComponent(courseHome(opened.courseId)));
+      clearCart();
+      return;
+    }
     let emailSent = method === "loves" || Boolean(opened.emailSent);
-    if (!emailSent) {
+    if (!emailSent && !foundation) {
       try { emailSent = (await sendOrderConfirmation(paymentId, method, consentId)).emailSent; }
       catch (error) { console.error("The order email could not be sent:", error); }
     }
@@ -171,7 +197,7 @@ export default function CheckoutPage() {
     if (!termsAreCurrent) { setTermsError(true); return; }
     if (!checkoutFormRef.current?.reportValidity()) return;
 
-    if (!paidByLoves && paymentMethod === "razorpay" && !window.Razorpay) {
+    if (!paidByLoves && (paymentMethod === "razorpay" || paymentMethod==="upi") && !window.Razorpay) {
       alert("Razorpay is still loading. Please try again in a moment.");
       return;
     }
@@ -193,6 +219,22 @@ export default function CheckoutPage() {
       return;
     }
 
+    if(foundation&&paymentMethod==="wise"){
+      try{
+        if(!wiseOrder){
+          const res=await fetch("/api/checkout/accept-terms",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...consentInput,items,couponCode:appliedCoupon?.code})});
+          const result=await res.json();
+          if(!res.ok) throw Error(result.error);
+          reserve({fingerprint:checkoutFingerprint,consentId:result.consentId,order:result.orderId});
+          return;
+        }
+        const res=await fetch("/api/checkout/wise",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({consentId:wiseOrder.consentId,reported:true})});
+        const result=await res.json();
+        if(!res.ok)throw Error(result.error);
+        await finish(wiseOrder.consentId,wiseOrder.consentId,"wise",result);
+      }catch(e){setCheckoutError(e instanceof Error?e.message:"Please retry.");}finally{setIsProcessing(false)}
+      return;
+    }
     if (paymentMethod === "wise") {
       try {
         const response = await fetch("/api/checkout/accept-terms", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...consentInput, items, couponCode: appliedCoupon?.code }) });
@@ -242,6 +284,7 @@ export default function CheckoutPage() {
         name: "JustPrem",
         description: courseOnly ? items.map((item) => item.name).join(", ") : "Instrument Purchase",
         order_id: orderData.id,
+        ...(foundation?{config:{display:{blocks:{choice:{name:labels[paymentMethod],instruments:[{method:paymentMethod==="upi"?"upi":"card"}]}},sequence:["block.choice"],preferences:{show_default_blocks:false}}}}:{}),
         handler: async function (response: RazorpayPaymentResponse) {
           try {
             const verificationResponse = await fetch("/api/checkout/razorpay/verify", {
@@ -271,7 +314,7 @@ export default function CheckoutPage() {
         prefill: {
           name: name,
           email: email,
-          contact: fullPhone,
+          contact: courseOnly?undefined:fullPhone,
         },
         theme: {
           color: "#2c1810", // Forest/Wood brand color
@@ -303,6 +346,16 @@ export default function CheckoutPage() {
     setIsProcessing(false);
   };
 
+  if (pendingAccess) return <main className="min-h-screen bg-ivory px-6 pt-44 text-center text-charcoal">
+    <h1 className="font-serif text-3xl">Thank you. Your payment is confirmed.</h1>
+    <p>We’re preparing your course access. Please check your email before trying again.</p>
+    <a href="mailto:connect@justprem.in" className="underline">Contact the team</a>
+  </main>;
+  if(openedLesson)return <main className="min-h-screen bg-ivory px-6 pt-44 text-center text-charcoal">
+    <h1 className="font-serif text-4xl">Thank you. Your course is open.</h1>
+    {openedLesson.startsWith("/auth/") && <p>Sign in with your checkout email to continue.</p>}
+    <a className="mt-8 inline-block bg-forest px-7 py-4 text-ivory" href={openedLesson}>Open my first lesson</a>
+  </main>;
   if (items.length === 0) {
     return (
       <div className="min-h-screen bg-ivory pt-40 pb-24 px-6 flex flex-col items-center text-center">
@@ -384,7 +437,7 @@ export default function CheckoutPage() {
                     country={country}
                     setCountry={setCountry}
                     countryCode={countryCode}
-                    setCountryCode={setCountryCode}
+                    setCountryCode={(code)=>{setCountryCode(code);if(foundation)setPaymentMethod(undefined)}}
                     postalCode={postalCode}
                     setPostalCode={setPostalCode}
                     countryOnly={courseOnly}
@@ -400,6 +453,13 @@ export default function CheckoutPage() {
                   Payment Method
                 </h2>
                 <div className="space-y-4">
+                  {foundation?methods.map(method=>{
+                    const amount=quoteFor(method);
+                    return <label key={method} className={"flex cursor-pointer items-center gap-3 rounded-lg border p-4 "+(method===paymentMethod?"border-forest bg-forest/5":"border-charcoal/20")}>
+                      <input type="radio" name="payment_method" checked={method===paymentMethod} onChange={()=>{setPaymentMethod(method);setCheckoutError("")}}/>
+                      <span className="flex-1">{labels[method]}</span><strong>{displayPrice(amount.total,amount.currency)}</strong>
+                    </label>
+                  }):<>
                   <label className={`flex items-center gap-4 p-4 rounded-lg border cursor-pointer transition-colors ${paymentMethod === 'razorpay' ? 'border-forest bg-forest/5' : 'border-charcoal/20 hover:border-charcoal/40'}`}>
                     <input 
                       type="radio" 
@@ -450,12 +510,13 @@ export default function CheckoutPage() {
                       )}
                     </div>
                   </label>
+                  </>}
                 </div>
               </section>
               
               <div className="bg-white/50 p-6 rounded-lg border border-charcoal/10">
                 <h3 className="font-medium text-charcoal mb-2">Secure Payment</h3>
-                {paymentMethod === 'razorpay' ? (
+                {foundation ? <p>{paymentMethod==="wise"?"Continue to get your Wise link and order number.":"Your course opens when payment is confirmed."}</p> : paymentMethod === 'razorpay' ? (
                   <>
                     <p className="text-charcoal/80 text-sm leading-relaxed mb-4">
                       Your payment is processed securely via Razorpay. We support all major Credit/Debit cards, UPI, and Netbanking.
@@ -489,9 +550,17 @@ export default function CheckoutPage() {
               </div>
               </>}
               
-              {!freeByCode && <PurchaseTermsAgreement countryCode={countryCode} accepted={termsAreCurrent} onAcceptedChange={(value) => { setTermsAccepted(value); setAcceptedFingerprint(value ? checkoutFingerprint : ""); if (value) setTermsError(false); }} showError={termsError && !termsAreCurrent} />}
+              {!freeByCode && courseOnly && <label className="flex gap-3 text-sm leading-relaxed"><input required type="checkbox" checked={termsAreCurrent} onChange={e=>{setTermsAccepted(e.target.checked);setAcceptedFingerprint(e.target.checked?checkoutFingerprint:"");setTermsError(false)}}/>{DIGITAL_TERMS}</label>}
+              {!freeByCode && !courseOnly && <PurchaseTermsAgreement countryCode={countryCode} accepted={termsAreCurrent} onAcceptedChange={(value) => { setTermsAccepted(value); setAcceptedFingerprint(value ? checkoutFingerprint : ""); if (value) setTermsError(false); }} showError={termsError && !termsAreCurrent} />}
               {checkoutError && <p role="alert" className="border border-red-200 bg-red-50 p-4 text-sm text-red-800">{checkoutError}</p>}
               
+              {wiseOrder&&termsAreCurrent&&<div className="space-y-3 rounded-lg border border-forest/30 p-5">
+                <h3 className="font-serif text-xl">Pay {formatEUR(orderTotal)} with Wise</h3>
+                <p>1. Open Wise and pay {formatEUR(orderTotal)}. Include this order number in your message.</p>
+                <strong className="block break-all">{wiseOrder.order}</strong>
+                <a href={settings.wiseUrl} target="_blank" rel="noopener noreferrer" className="inline-block bg-forest px-5 py-3 text-ivory">Open Wise</a>
+                <p>2. Return here after paying. Your course opens while the team checks your transfer.</p>
+              </div>}
               {!nothingToPay && paymentMethod === "paypal" ? (
                 termsAreCurrent ? <PayPalButton
                           items={items}
@@ -508,7 +577,7 @@ export default function CheckoutPage() {
                   disabled={isProcessing || (!freeByCode && !termsAreCurrent)}
                   className="w-full py-4 bg-forest text-ivory uppercase tracking-widest text-xs hover:bg-forest/90 transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
                 >
-                  {isProcessing ? "Processing..." : freeByCode ? "Open my course" : paidByLoves ? "Agree & Use my loves" : "Agree & Continue to Payment"}
+                  {isProcessing ? "Processing..." : freeByCode ? "Open my course" : wiseOrder ? "I have paid" : foundation && paymentMethod==="wise" ? "Continue to Wise" : paidByLoves ? "Agree & Use my loves" : "Agree & Continue to Payment"}
                 </button>
               )}
             </form>
@@ -534,13 +603,13 @@ export default function CheckoutPage() {
                     </div>
                   </div>
                   <div className="shrink-0 pl-3 text-right text-sm tracking-widest">
-                    {offerActive && isCourseProduct(item.id) && COURSES[item.id].offerPriceEUR < COURSES[item.id].mainPriceEUR && (
+                    {!foundation && offerActive && isCourseProduct(item.id) && COURSES[item.id].offerPriceEUR < COURSES[item.id].mainPriceEUR && (
                       <s className="mr-2 text-charcoal/50">
                         <span className="sr-only">Old price </span>
                         {formatEUR(COURSES[item.id].mainPriceEUR)}
                       </s>
                     )}
-                    {formatEUR(item.priceEUR * item.quantity)}
+                    {displayPrice(quote?.subtotal??item.priceEUR * item.quantity,currency)}
                   </div>
                 </div>
               ))}
@@ -560,12 +629,12 @@ export default function CheckoutPage() {
             <div className="border-t border-charcoal/10 pt-6 space-y-4 mb-6">
               <div className="flex justify-between text-sm text-charcoal/60">
                 <span>Subtotal</span>
-                <span>{formatEUR(cartTotal)}</span>
+                <span>{displayPrice(quote?.subtotal??cartTotal,currency)}</span>
               </div>
               {appliedCoupon && (
                 <div className="flex justify-between text-sm text-forest">
                   <span>{appliedCoupon.kind === "loves" ? `Your gift (${appliedCoupon.loves} loves)` : `Discount (${appliedCoupon.code})`}</span>
-                  <span>-{formatEUR(appliedCoupon.discount)}</span>
+                  <span>-{displayPrice(quote?.discount??appliedCoupon.discount,currency)}</span>
                 </div>
               )}
               {!courseOnly && <div className="flex justify-between text-sm text-charcoal/60">
@@ -583,14 +652,14 @@ export default function CheckoutPage() {
             <div className="border-t border-charcoal/10 pt-6 flex justify-between items-end">
               <span className="text-sm uppercase tracking-widest text-charcoal/60">Total</span>
               <span className="font-serif text-3xl text-charcoal">
-                <span className="text-xs uppercase tracking-widest mr-2 opacity-50">EUR</span>
-                {formatEUR(cartTotal + deliveryFee + (appliedCoupon ? 0 : paypalFee))}
+                <span className="text-xs uppercase tracking-widest mr-2 opacity-50">{currency}</span>
+                {displayPrice(quote?.subtotal??(cartTotal + deliveryFee + (appliedCoupon ? 0 : paypalFee)),currency)}
               </span>
             </div>
             {appliedCoupon && (
               <div className="mt-4 flex justify-between items-end border-t border-forest/30 pt-4 text-forest">
                 <span className="text-sm uppercase tracking-widest">Discounted total</span>
-                <span className="font-serif text-2xl">EUR {orderTotal.toLocaleString("en-US", { maximumFractionDigits: 2 })}</span>
+                <span className="font-serif text-2xl">{currency} {orderTotal.toLocaleString("en-US", { maximumFractionDigits: 2 })}</span>
               </div>
             )}
           </div>
