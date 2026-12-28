@@ -56,6 +56,8 @@ export type SwitchLessonPayload = {
     file_size_bytes: number;
   }>;
   quizzes: Array<{ id: string; title: string; scope: string }>;
+  /** The short quiz after the video. `toDo` keeps the next lesson closed until it is answered. */
+  lessonQuiz: { id: string; questionCount: number; toDo: boolean } | null;
   navigation: {
     previous: { id: string; lesson_number: string; title: string } | null;
     next: { id: string; lesson_number: string; title: string; open: boolean } | null;

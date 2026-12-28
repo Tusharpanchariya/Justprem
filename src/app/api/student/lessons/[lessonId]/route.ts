@@ -70,6 +70,7 @@ export async function POST(
       mode: "local_preview",
       progress: { lesson_id: lessonId, status, last_position_seconds: lastPositionSeconds, watch_seconds: 0 },
       justFinished: status === "completed",
+      nextOpen: status === "completed",
     });
   }
 
@@ -131,5 +132,5 @@ export async function POST(
     ? await admin.from("student_loves").select("loves").eq("user_id", ctx.userId)
         .eq("course_id", courseId).eq("kind", "lesson").eq("ref", lessonId).maybeSingle()
     : null;
-  return jsonWithDeviceCookie(ctx, { success: true, progress: data, justFinished, loves: award?.data?.loves });
+  return jsonWithDeviceCookie(ctx, { success: true, progress: data, justFinished, nextOpen: finished && !curriculum.quizToDo.has(lessonId), loves: award?.data?.loves });
 }

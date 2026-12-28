@@ -3,7 +3,7 @@ import { isThemeColour, type ThemeColour } from "@/lib/student/themeColours";
 import { COURSE_CATALOG_TAG, STUDIO_CATALOG_TAG } from "@/lib/cacheTags";
 import { getCourseSettings } from "@/lib/academySettings";
 import { COURSES, LEVEL_1_ID, LEVEL_2_ID } from "@/lib/coursePricing";
-import { openLessonIds } from "@/lib/student/lessonOrder";
+import { lessonsWithQuizToDo, openLessonIds } from "@/lib/student/lessonOrder";
 import { unstable_cache } from "next/cache";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import {
@@ -115,7 +115,7 @@ export const getCachedCourseCatalog = unstable_cache(
         .eq("is_published", true)
         .eq("processing_status", "ready")
         .order("display_order"),
-      admin.from("quizzes").select("id, course_id, module_id, lesson_id, scope, title, description, passing_score, allow_retake, is_required, quiz_questions(id)").eq("course_id", courseId).eq("is_published", true),
+      admin.from("quizzes").select("id, course_id, module_id, lesson_id, scope, title, description, passing_score, allow_retake, is_required, created_at, quiz_questions(id)").eq("course_id", courseId).eq("is_published", true),
     ]);
 
     if (isMissingSchemaError(courseRes.error) || isMissingSchemaError(modRes.error) || isMissingSchemaError(lessonRes.error)) {
@@ -218,14 +218,17 @@ export const getCachedCourseCatalog = unstable_cache(
           passing_score: Number(q.passing_score || 70),
           allow_retake: Boolean(q.allow_retake),
           is_required: Boolean(q.is_required),
+          created_at: q.created_at ? String(q.created_at) : null,
           questionCount: Array.isArray(q.quiz_questions) ? q.quiz_questions.length : 0,
         }));
+        const place = new Map(lessons.map((lesson, index) => [lesson.id, index]));
+        quizzes.sort((a, b) => (place.get(a.lesson_id ?? "") ?? 0) - (place.get(b.lesson_id ?? "") ?? 0) || a.scope.localeCompare(b.scope));
       }
     }
 
     return { dbMigrated, course, modules, lessons, moduleResources, lessonResources, lessonVideos, quizzes };
   },
-  ["jp-course-catalog-v3"],
+  ["jp-course-catalog-v4"],
   { revalidate: 120, tags: [COURSE_CATALOG_TAG] },
 );
 
@@ -301,7 +304,7 @@ async function areAllLessonsOpen(courseId: string, userId: string) {
 
 export async function getCourseCurriculumData(courseId: string, userId: string) {
   const admin = createSupabaseAdminClient();
-  const [catalog, allLessonsOpen, progressRes] = await Promise.all([
+  const [catalog, allLessonsOpen, progressRes, attemptsRes] = await Promise.all([
     getCachedCourseCatalog(courseId),
     areAllLessonsOpen(courseId, userId),
     admin && userId !== LOCAL_TEST_USER_ID
@@ -311,21 +314,32 @@ export async function getCourseCurriculumData(courseId: string, userId: string) 
           .eq("user_id", userId)
           .eq("course_id", courseId)
       : Promise.resolve({ data: null, error: null }),
+    admin && userId !== LOCAL_TEST_USER_ID
+      ? admin.from("quiz_attempts").select("quiz_id").eq("user_id", userId)
+      : Promise.resolve({ data: null, error: null }),
   ]);
 
   const progressList =
     !progressRes.error && progressRes.data ? (progressRes.data as LessonProgressRecord[]) : [];
 
+  const progressMap = new Map(progressList.map((item) => [item.lesson_id, item]));
+  // When the answers cannot be read, no lesson is kept closed because of a quiz.
+  const quizToDo: ReadonlySet<string> =
+    allLessonsOpen || !attemptsRes.data
+      ? new Set<string>()
+      : lessonsWithQuizToDo(catalog.quizzes, new Set(attemptsRes.data.map((attempt) => String(attempt.quiz_id))), progressMap);
   const openLessons = openLessonIds(
     catalog.lessons.map((lesson) => lesson.id),
-    new Map(progressList.map((item) => [item.lesson_id, item])),
+    progressMap,
     allLessonsOpen,
+    quizToDo,
   );
 
   return {
     ...catalog,
     progressList,
     openLessons,
+    quizToDo,
   };
 }
 

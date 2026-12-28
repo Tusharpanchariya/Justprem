@@ -27,7 +27,8 @@ import {Journey} from "./Journey";
 import { Journal } from "./Journal";
 import { useLevel1Pdfs } from "@/hooks/useLevel1Pdfs";
 import { PRACTICE_STUDIO_ENABLED } from "@/lib/features";
-import { WAITING_TEXT } from "@/lib/student/lessonOrder";
+import { QUIZ_WAITING_TEXT, WAITING_TEXT } from "@/lib/student/lessonOrder";
+import { LessonQuiz } from "@/components/student/LessonQuiz";
 import { LESSON_PDF_LINKS } from "@/lib/student/level1Pdfs";
 import { ENROLL_URL } from "@/lib/coursePricing";
 import {
@@ -95,20 +96,34 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
   const [justFinishedId, setJustFinishedId] = useState<string | null>(null);
 
   const [lessonLoves, setLessonLoves] = useState<number>();
-  const onSaved = useCallback((lessonId: string, { status, justFinished, loves }: { status: LessonProgressStatus; justFinished: boolean; loves?: number }) => {
+  /** Quizzes answered on this page. The saved lesson pages do not know about them yet. */
+  const [answeredQuizzes, setAnsweredQuizzes] = useState<ReadonlySet<string>>(new Set());
+  const quizRef = useRef<HTMLDivElement | null>(null);
+
+  const openLessonAfter = useCallback((lessonId: string) => {
     setOutline((prev) => {
       const ids = prev.flatMap((mod) => mod.lessons.map((l) => l.id));
-      const opened = status === "completed" ? ids[ids.indexOf(lessonId) + 1] : null;
+      const opened = ids[ids.indexOf(lessonId) + 1];
       return prev.map((mod) => ({
+        ...mod,
+        lessons: mod.lessons.map((l) => (l.id === opened && l.status === "Waiting" ? { ...l, status: "Not Started" as const } : l)),
+      }));
+    });
+  }, []);
+
+  const onSaved = useCallback((lessonId: string, { status, justFinished, nextOpen, loves }: { status: LessonProgressStatus; justFinished: boolean; nextOpen: boolean; loves?: number }) => {
+    setOutline((prev) =>
+      prev.map((mod) => ({
         ...mod,
         lessons: mod.lessons.map((l) => {
           if (l.id === lessonId && l.status !== "Completed") return { ...l, status: status === "completed" ? "Completed" : "In Progress" };
-          return l.id === opened && l.status === "Waiting" ? { ...l, status: "Not Started" } : l;
+          return l;
         }),
-      }));
-    });
+      })),
+    );
+    if (nextOpen) openLessonAfter(lessonId);
     if (justFinished) { setJustFinishedId(lessonId); setLessonLoves(loves); }
-  }, []);
+  }, [openLessonAfter]);
 
   const saveProgress = useVideoProgress({ courseId: initialData.course.id, onSaved });
 
@@ -133,6 +148,7 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
       lessonResources: initialData.lessonResources,
       moduleResources: initialData.moduleResources,
       quizzes: initialData.quizzes,
+      lessonQuiz: initialData.lessonQuiz,
       navigation: initialData.navigation,
     }),
     // Only seed on initial server mount
@@ -179,6 +195,10 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
   }, [outline, current.lesson.id, current.progress.status]);
 
   const finished = activeLessonStatus === "completed";
+  const { lessonQuiz } = current;
+  const quizAnswered = Boolean(lessonQuiz && answeredQuizzes.has(lessonQuiz.id));
+  const quizToDo = Boolean(lessonQuiz?.toDo && !quizAnswered);
+  const waitingText = finished && quizToDo ? QUIZ_WAITING_TEXT : WAITING_TEXT;
   // From the lesson list, because it knows at once when a lesson opens.
   const nextLesson = useMemo(() => {
     const lessons = outline.flatMap((mod) => mod.lessons);
@@ -450,6 +470,9 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
                     onEnded={() => {
                       if (videoRef.current) void saveProgress(current.lesson.id, readVideo(videoRef.current), { force: true });
                     }}
+                    endAction={finished && quizToDo && (
+                      <PortalButton onClick={() => quizRef.current?.scrollIntoView({ block: "start" })}>Read the story</PortalButton>
+                    )}
                   />
                 </div>
               ) : (
@@ -548,7 +571,7 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
                       variant={finished ? "primary" : "secondary"}
                       size="sm"
                       disabled={nextLesson.status === "Waiting"}
-                      title={nextLesson.status === "Waiting" ? WAITING_TEXT : undefined}
+                      title={nextLesson.status === "Waiting" ? waitingText : undefined}
                       className="sm:order-3"
                       onClick={() => void switchLesson(nextLesson.id)}
                     >
@@ -572,8 +595,31 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
                     <a href="/student/progress" className="block underline">Close this module with practice</a>
                   </>
                 )}
-                {nextLesson ? "Beautiful. Your next lesson is open." : "Beautiful. You have seen every lesson."}
+                {quizToDo
+                  ? nextLesson ? "Beautiful. There is a short story for you below. Answer its questions, and your next lesson opens." : "Beautiful. You have seen every lesson. One last story waits for you below."
+                  : nextLesson ? "Beautiful. Your next lesson is open." : "Beautiful. You have seen every lesson."}
               </PortalBanner>
+            )}
+
+            {lessonQuiz?.toDo && (
+              finished ? (
+                <div ref={quizRef} className="scroll-mt-20">
+                  <LessonQuiz
+                    key={lessonQuiz.id}
+                    quizId={lessonQuiz.id}
+                    onAnswered={() => {
+                      setAnsweredQuizzes((known) => new Set(known).add(lessonQuiz.id));
+                      invalidateCachedLesson(current.lesson.id);
+                      openLessonAfter(current.lesson.id);
+                    }}
+                    onNext={nextLesson ? () => handleSelectLesson(nextLesson.id) : undefined}
+                  />
+                </div>
+              ) : (
+                <p className="text-sm leading-relaxed text-[var(--jp-muted)]">
+                  When you finish this video, a short story opens here. After its {lessonQuiz.questionCount === 1 ? "question" : "questions"} the next lesson opens.
+                </p>
+              )
             )}
 
             {enrolled&&(!nextLesson||current.lesson.id==="2.7"&&finished)&&<Journey key={justFinishedId} reviewOnly/>}
