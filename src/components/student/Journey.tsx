@@ -234,12 +234,14 @@ export function Journey({ reviewOnly = false }: { reviewOnly?: boolean }) {
             >
               <h3>{m.title}</h3>
               <p>Before you go on, sit with your harmonium once more. What has changed for you in this module?</p>
+              {/* NOTEBOOK-PAUSED:
               <a
                 className="underline"
                 href={"/student/courses/recorded-bhakti-foundation/lessons/" + m.lessons.at(-1)?.id + "?notes=1"}
               >
                 Write one line in My notes
               </a>
+              */}
               <label className="block">
                 <input required type="checkbox" /> I have practised this
               </label>

@@ -436,7 +436,7 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
                     title={current.lesson.title}
                     poster={lessonThumb(current.lesson.id)}
                     onLoadedMetadata={() => {
-                      if(new URLSearchParams(window.location.search).has("notes"))setActiveTab("notes");
+                      // NOTEBOOK-PAUSED: if(new URLSearchParams(window.location.search).has("notes"))setActiveTab("notes");
                       const timestamp = new URLSearchParams(window.location.search).get("t");
                       if(videoRef.current && timestamp && Number.isFinite(Number(timestamp))) {
                         videoRef.current.currentTime=Math.max(0,Number(timestamp));
@@ -563,7 +563,7 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
             {justFinishedId === current.lesson.id && (
               <PortalBanner tone="success" icon={<CheckCircle2 aria-hidden="true" className="h-4 w-4 text-[var(--jp-accent-ink)]" />}>
                 {Boolean(lessonLoves) && <p>{lessonLoves === 10 ? "Ten" : lessonLoves} loves for you. Thank you for staying with it.</p>}
-                <button className="block underline" onClick={()=>setActiveTab("notes")}>What do you want to remember from this lesson?</button>
+                {/* NOTEBOOK-PAUSED: <button className="block underline" onClick={()=>setActiveTab("notes")}>What do you want to remember from this lesson?</button> */}
                 {enrolled && moduleEnd && (
                   <>
                     <button className="block underline" onClick={() => setActiveTab("ask")}>
@@ -587,7 +587,7 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
                 onChange={setActiveTab}
                 tabs={[
                   { id: "overview", label: "Overview" },
-                  {id:"notes",label:"My notes"},
+                  // NOTEBOOK-PAUSED: {id:"notes",label:"My notes"},
                   ...(enrolled?[{id:"ask" as const,label:"Ask & Share"}]:[]),
                   ...(lessonPdfs.length > 0 ? [{ id: "lesson-pdf" as const, label: "Lesson PDF" }] : []),
                   {

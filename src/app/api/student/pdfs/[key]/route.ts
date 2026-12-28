@@ -3,7 +3,8 @@ import { requireStudentApi } from "@/lib/student/apiAuth";
 import { getLevel1PdfLink } from "@/lib/student/level1PdfFiles";
 import { LEVEL_1_PDFS, mayOpenLevel1Pdf } from "@/lib/student/level1Pdfs";
 
-export const maxDuration = 60;
+/** A whole book is almost 50 MB, and a slow phone needs a few minutes for it. */
+export const maxDuration = 300;
 
 /**
  * A Level 1 PDF, only for a signed-in student who bought the course, or the book for its two covers. The address itself opens nothing for others.

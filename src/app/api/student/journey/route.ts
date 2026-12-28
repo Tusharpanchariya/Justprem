@@ -141,14 +141,15 @@ async function journey(request: Request) {
     if (saved.error) return fail("Please contact the team to correct a confirmed name.");
   } else if (a.action === "close") {
     if (!completed.includes(a.module)) return fail("Finish the lessons in this module first.");
-    const note = await db
-      .from("student_notes")
-      .select("id")
-      .eq("user_id", user_id)
-      .eq("module_id", a.module)
-      .neq("body", "")
-      .limit(1);
-    if (!note.data?.length) return fail("Write a line in My notes in one of this module’s lessons first.");
+    // NOTEBOOK-PAUSED: without the notebook nobody can write the line, so a module closes with "I have practised this" alone.
+    // const note = await db
+    //   .from("student_notes")
+    //   .select("id")
+    //   .eq("user_id", user_id)
+    //   .eq("module_id", a.module)
+    //   .neq("body", "")
+    //   .limit(1);
+    // if (!note.data?.length) return fail("Write a line in My notes in one of this module’s lessons first.");
     const saved = await db
       .from("student_module_closings")
       .upsert({ ...match, module_id: a.module }, { onConflict: "user_id,module_id", ignoreDuplicates: true });
