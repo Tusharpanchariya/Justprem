@@ -26,7 +26,7 @@ import {
   LogOut,
   Bell,
   Menu,
-  MessageCircleHeart,
+  // ASK-PAUSED: MessageCircleHeart,
   // NOTEBOOK-PAUSED: NotebookPen,
   Palette,
   X,
@@ -98,7 +98,8 @@ const PRIMARY_NAV_ITEMS = [
   { label: "My Library", href: "/student/library", icon: Bookmark, matchExact: false },
   // NOTEBOOK-PAUSED: My Notebook is switched off for now. Search for this word to find every place, and take the comments away to bring it back.
   // { label: "My Notebook", href: "/student/notebook", icon: NotebookPen, matchExact: false },
-  { label: "Ask & Share", href: "/student/ask", icon: MessageCircleHeart, matchExact: false },
+  // ASK-PAUSED: Ask & Share is switched off for students in the same way.
+  // { label: "Ask & Share", href: "/student/ask", icon: MessageCircleHeart, matchExact: false },
   { label: "Resources", href: "/student/resources", icon: FolderOpen, matchExact: false },
   { label: "My Progress", href: "/student/progress", icon: TrendingUp, matchExact: false },
   { label: "Quizzes", href: "/student/quizzes", icon: CheckSquare, matchExact: false },
@@ -416,7 +417,7 @@ function StudentShellFrame({
     if (pathname?.startsWith("/student/studio")) return "Practice Studio";
     if (pathname?.startsWith("/student/library")) return "Personal Library";
     // NOTEBOOK-PAUSED: if (pathname?.startsWith("/student/notebook")) return "My Notebook";
-    if (pathname?.startsWith("/student/ask")) return "Ask & Share";
+    // ASK-PAUSED: if (pathname?.startsWith("/student/ask")) return "Ask & Share";
     if (pathname?.startsWith("/student/saved")) return "Saved Lessons";
     if (pathname?.startsWith("/student/resources")) return "Course Resources";
     if (pathname?.startsWith("/student/progress")) return "Learning Progress";

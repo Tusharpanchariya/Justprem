@@ -24,7 +24,7 @@ import { lessonThumb } from "@/components/learning/LessonThumb";
 import { SaveLessonButton } from "@/components/student/SaveLessonButton";
 import { LessonVideo } from "@/components/course/LessonVideo";
 import {Journey} from "./Journey";
-import { Journal } from "./Journal";
+// NOTEBOOK-PAUSED, ASK-PAUSED: import { Journal } from "./Journal";
 import { useLevel1Pdfs } from "@/hooks/useLevel1Pdfs";
 import { PRACTICE_STUDIO_ENABLED } from "@/lib/features";
 import { WAITING_TEXT } from "@/lib/student/lessonOrder";
@@ -566,9 +566,7 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
                 {/* NOTEBOOK-PAUSED: <button className="block underline" onClick={()=>setActiveTab("notes")}>What do you want to remember from this lesson?</button> */}
                 {enrolled && moduleEnd && (
                   <>
-                    <button className="block underline" onClick={() => setActiveTab("ask")}>
-                      You have finished {current.module?.title}. What did you love most? Was anything not clear?
-                    </button>
+                    {/* ASK-PAUSED: <button className="block underline" onClick={() => setActiveTab("ask")}>You have finished {current.module?.title}. What did you love most? Was anything not clear?</button> */}
                     <a href="/student/progress" className="block underline">Close this module with practice</a>
                   </>
                 )}
@@ -588,7 +586,7 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
                 tabs={[
                   { id: "overview", label: "Overview" },
                   // NOTEBOOK-PAUSED: {id:"notes",label:"My notes"},
-                  ...(enrolled?[{id:"ask" as const,label:"Ask & Share"}]:[]),
+                  // ASK-PAUSED: ...(enrolled?[{id:"ask" as const,label:"Ask & Share"}]:[]),
                   ...(lessonPdfs.length > 0 ? [{ id: "lesson-pdf" as const, label: "Lesson PDF" }] : []),
                   {
                     id: "curriculum",
@@ -603,7 +601,8 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
               />
 
               <div className="pt-5 sm:pt-6">
-                {(activeTab === "notes" || (activeTab === "ask" && enrolled)) && (
+                {/* NOTEBOOK-PAUSED, ASK-PAUSED:
+                (activeTab === "notes" || (activeTab === "ask" && enrolled)) && (
                   <Journal
                     key={current.lesson.id + activeTab}
                     lesson={current.lesson.id}
@@ -617,7 +616,7 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
                     }}
                     moduleEnd={moduleEnd}
                   />
-                )}
+                ) */}
                 {activeTab === "curriculum" && (
                   <div className={outlineOpen ? "xl:hidden" : undefined}>
                     <LessonCurriculum

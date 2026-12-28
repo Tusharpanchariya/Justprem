@@ -1,4 +1,8 @@
-import { JournalPage } from "@/components/student/Journal";
+import { redirect } from "next/navigation";
+// ASK-PAUSED: import { JournalPage } from "@/components/student/Journal";
+
+/** Old links lead to My Courses while Ask & Share is switched off. */
 export default function Page() {
-  return <JournalPage ask={true} />;
+  redirect("/student");
+  // ASK-PAUSED: return <JournalPage ask={true} />;
 }
