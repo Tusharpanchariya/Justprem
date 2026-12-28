@@ -30,7 +30,7 @@ export default function ThisWeekPage() {
     <AdminPage title="This week" intro="Say one word in the live circle. A student who writes it in My Progress opens one extra PDF or recording. It gives no loves and no discount." state={state}>
       <p className="mb-6 text-base">The practice days and their loves are in <Link className="underline underline-offset-4" href="/admin/settings">Settings</Link>.</p>
       <form className={`${ADMIN_CARD} grid gap-4 sm:grid-cols-2`} onSubmit={add}>
-        <label className="text-sm font-medium">Secret word<input required minLength={3} maxLength={60} name="word" autoComplete="off" className={ADMIN_FIELD} /></label>
+        <label className="text-sm font-medium">Secret word<input required minLength={3} maxLength={60} name="word" autoComplete="off" placeholder="Simple letters, like Vrindavan" className={ADMIN_FIELD} /></label>
         <label className="text-sm font-medium">Last day it works<input required type="date" name="last_day" className={ADMIN_FIELD} /></label>
         <label className="text-sm font-medium">What opens<input required maxLength={120} name="title" placeholder="Chord sheet" className={ADMIN_FIELD} /></label>
         <label className="text-sm font-medium">PDF or recording<input required type="file" name="file" accept="application/pdf,audio/*,video/*" className={`${ADMIN_FIELD} py-2`} /></label>
