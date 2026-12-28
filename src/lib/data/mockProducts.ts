@@ -298,9 +298,9 @@ export const mockHarmoniums = [
     id: "10",
     name: "GANGA – Sage Green (32 Keys)",
     slug: "ganga",
-    priceEUR: 850,
+    priceEUR: 650,
     originalPriceEUR: 990,
-    priceUSD: 990,
+    priceUSD: 800,
     shortDescription: "A sage-green handcrafted travel harmonium with rich, warm sound and a light, portable design.",
     fullDescription: "Meet the Just Prem \"Sage\" edition - a beautifully handcrafted travel harmonium designed for those who carry music, mantra, and devotion wherever life leads them. Inspired by the calming tones of nature, its elegant sage green finish reflects harmony, grounding, and inner peace while delivering a rich, warm, and resonant sound.\n\nLightweight, compact, and crafted with care, the Sage harmonium is the perfect companion for kirtan, meditation, yoga classes, ceremonies, retreats, and intimate creative sessions. Whether you're traveling through the Himalayas, gathering by the ocean, or simply creating a sacred space at home, this harmonium is made to move with you.\n\nFeaturing 32 responsive keys and a comfortable travel-friendly design, it offers a smooth playing experience without compromising sound quality. Its simplified construction - free from delicate drone stops and split registers - makes it exceptionally durable, reliable, and easy to maintain, allowing you to focus entirely on your music.\n\nEach harmonium is handcrafted from natural wood, showcasing its own unique grain and character. No two instruments are exactly alike, making every Just Prem \"Sage\" a one-of-a-kind expression of craftsmanship and authenticity.\n\nFinished in a timeless sage green and accompanied by a practical travel bag, it blends elegance, simplicity, and portability into an instrument created for modern seekers and musicians alike.\n\nWhether you're leading sacred chants, composing devotional music, accompanying yoga practices, or simply singing for yourself, the Just Prem \"Sage\" offers a warm, balanced tone that invites stillness, presence, and heartfelt connection.\n\nGrounded in nature. Crafted with intention. Made to travel with your soul.\n\nThe Just Prem Harmonium is the ideal choice for musicians seeking a stylish, high-quality, and full-sounding harmonium that is lightweight and compact. With its elegant design, robust construction, and warm, rich tone, it is perfect for concerts, meditation, and spiritual sessions. This premium harmonium is a reliable companion that will delight with both its sound and appearance, enriching your musical journey.",
     keyCount: 32,
@@ -324,8 +324,8 @@ export const mockHarmoniums = [
       { label: "Weight", value: "6.5 kg approx." },
       { label: "Included", value: "A harmonium bag is included as a gift." },
       { label: "Delivery", value: "Every Just Prem Harmonium includes a premium padded carrying case. Before dispatch, each instrument is individually inspected, tuned, and securely packaged in a reinforced shipping box with protective cushioning to help ensure safe international transportation. It arrives ready to play." },
-      { label: "Shipping", value: "Shipping costs are included." },
-      { label: "Taxes/Duties", value: "International courier delivery is included in the product price for customers worldwide. Any applicable import duties, customs clearance fees, VAT, taxes, or other charges imposed by the destination country are not included and remain the responsibility of the purchaser." }
+      { label: "Shipping", value: "EUR 200 delivery is added at checkout." },
+      { label: "Taxes/Duties", value: "The EUR 200 delivery fee is added to the product price at checkout. Any applicable import duties, customs clearance fees, VAT, taxes, or other charges imposed by the destination country are not included and remain the responsibility of the purchaser." }
     ]
   },
   // {
