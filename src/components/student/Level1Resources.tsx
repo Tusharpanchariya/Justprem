@@ -8,13 +8,14 @@ import { PdfCover, pdfUrl } from "@/components/student/PdfViewer";
 import { PortalBanner, PortalEmptyState, PortalLoadingSkeleton, PortalSurface } from "@/components/student/PortalUI";
 import { COURSE_MODULES } from "@/data/courseData";
 import { findLevel1Pdf, useLevel1Pdfs } from "@/hooks/useLevel1Pdfs";
-import { LEVEL_1_BOOK_COVERS, LEVEL_1_LESSON_PDFS, LEVEL_1_STUDY_BOOK, type Level1Pdf } from "@/lib/student/level1Pdfs";
+import { LEVEL_1_BOOK_COVERS, LEVEL_1_LESSON_PDFS, LEVEL_1_STUDY_BOOK, WEEKLY_PDFS, type Level1Pdf } from "@/lib/student/level1Pdfs";
 
 /** The study book, the lesson PDFs in five sections with the names and the order of My Courses, then the Level One book. */
 export function Level1Resources() {
   const { status, enrolled, available } = useLevel1Pdfs();
   const asked = useSearchParams().get("pdf");
   const [open, setOpen] = useState<Level1Pdf | null>(null);
+  const weekly = WEEKLY_PDFS.filter((pdf) => available.has(pdf.key));
   const covers = LEVEL_1_BOOK_COVERS.filter((pdf) => available.has(pdf.key));
 
   // "Open the PDF" in the Kirtan Guide leads here.
@@ -32,6 +33,15 @@ export function Level1Resources() {
 
   return (
     <div className="space-y-9">
+      {weekly.length > 0 && (
+        <section aria-labelledby="kirtan-of-the-week">
+          <h2 id="kirtan-of-the-week" className="font-serif text-xl text-[var(--jp-ink)] sm:text-2xl">Kirtan of the week</h2>
+          <PortalSurface className="mt-3 divide-y divide-[var(--jp-border)]">
+            {weekly.map((pdf) => <PdfRow key={pdf.key} pdf={pdf} onOpen={setOpen} />)}
+          </PortalSurface>
+        </section>
+      )}
+
       {available.has(LEVEL_1_STUDY_BOOK.key) && (
         <PortalSurface>
           <PdfRow pdf={LEVEL_1_STUDY_BOOK} onOpen={setOpen} />

@@ -81,7 +81,20 @@ export const LEVEL_1_LESSON_PDFS: Level1LessonPdf[] = [
   ...KIRTAN_PDFS.map(([, number, name, key]) => lessonPdf(number, name, key)),
 ];
 
-export const LEVEL_1_PDFS: Level1Pdf[] = [...LEVEL_1_BOOK_COVERS, LEVEL_1_STUDY_BOOK, ...LEVEL_1_LESSON_PDFS];
+/**
+ * The kirtan of the week, newest first: one practice page that every student of the course can open, whatever lesson they are in.
+ * These small files travel with the website, in `src/assets/weekly/<key>.pdf`.
+ */
+export const WEEKLY_PDFS: Level1Pdf[] = [
+  {
+    key: "week-shri-ram-jai-ram",
+    title: "Shri Ram Jai Ram · Practice page",
+    description: "The words, three chords and five small days of practice.",
+    fileName: "Shri Ram Jai Ram - Practice page.pdf",
+  },
+];
+
+export const LEVEL_1_PDFS: Level1Pdf[] = [...WEEKLY_PDFS, ...LEVEL_1_BOOK_COVERS, LEVEL_1_STUDY_BOOK, ...LEVEL_1_LESSON_PDFS];
 
 /** The course opens every PDF. The book on its own opens the book, with both covers. */
 export const mayOpenLevel1Pdf = (key: string, owns: { course: boolean; book: boolean }) =>
