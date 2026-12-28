@@ -1,3 +1,4 @@
+import { COURSE_MODULES } from "@/data/courseData";
 import { LEVEL_1_KIRTANS, parseKirtanLine } from "@/data/kirtansLevel1";
 import { COURSES, LEVEL_1_ID } from "@/lib/coursePricing";
 
@@ -120,11 +121,14 @@ export type KirtanLyricLine = {
 
 export type KirtanRecord = {
   id: string;
+  course_id: string;
   slug: string;
-  /** Lesson number, for example "5.02". */
+  /** The lesson with its video. */
+  lesson_id: string;
+  /** Its place in the book, for example "5.2". */
   number: string;
   title: string;
-  book_title: string;
+  former_title: string | null;
   glossary: [word: string, meaning: string][];
   level: string;
   deity_category: string;
@@ -162,7 +166,7 @@ export const FALLBACK_MODULES: CourseModuleRecord[] = [
     id: "module-1",
     course_id: "recorded-bhakti-foundation",
     module_number: "01",
-    title: "THE AWAKENING OF SOUND",
+    title: "The Awakening of Sound",
     subtitle: "Discover music as a path of devotion.",
     purpose:
       "A gentle introduction to the people, ideas and devotional practices at the heart of Just Prem – Sound of Devotion.",
@@ -178,7 +182,7 @@ export const FALLBACK_MODULES: CourseModuleRecord[] = [
     id: "module-2",
     course_id: "recorded-bhakti-foundation",
     module_number: "02",
-    title: "MEET YOUR HARMONIUM",
+    title: "Meet Your Harmonium",
     subtitle: "Become comfortable with your instrument.",
     purpose:
       "Get to know the harmonium step by step, find a comfortable way to play and begin recognising notes.",
@@ -194,7 +198,7 @@ export const FALLBACK_MODULES: CourseModuleRecord[] = [
     id: "module-3",
     course_id: "recorded-bhakti-foundation",
     module_number: "03",
-    title: "FIND YOUR VOICE",
+    title: "Find Your Voice",
     subtitle: "Explore singing with patience and confidence.",
     purpose:
       "Begin with simple listening and vocal exercises, then connect your voice with the notes on your harmonium.",
@@ -210,7 +214,7 @@ export const FALLBACK_MODULES: CourseModuleRecord[] = [
     id: "module-4",
     course_id: "recorded-bhakti-foundation",
     module_number: "04",
-    title: "UNDERSTANDING THE LANGUAGE OF MUSIC",
+    title: "The Language of Music",
     subtitle: "Learn the basics you need to start playing.",
     purpose:
       "Make scales and chords approachable, with foundational examples and a simple way to understand which chords work together.",
@@ -226,7 +230,7 @@ export const FALLBACK_MODULES: CourseModuleRecord[] = [
     id: "module-5",
     course_id: "recorded-bhakti-foundation",
     module_number: "05",
-    title: "YOUR FIRST KIRTAN",
+    title: "Your First Kirtans",
     subtitle: "Bring the foundations together through devotional music.",
     purpose:
       "Explore how chords support a song, learn beginner-friendly kirtans and bring voice and harmonium together in practice.",
@@ -239,6 +243,8 @@ export const FALLBACK_MODULES: CourseModuleRecord[] = [
     sort_order: 5,
   },
 ];
+
+const kirtanLessonText = (title: string) => `Follow the harmonium chord flow and vocal melody for ${title}.`;
 
 export const FALLBACK_LESSONS: LessonRecord[] = [
   {
@@ -518,7 +524,7 @@ export const FALLBACK_LESSONS: LessonRecord[] = [
     course_id: "recorded-bhakti-foundation",
     module_id: "module-4",
     lesson_number: "4.1",
-    title: "Your First Five Major Scales",
+    title: "Scales",
     description: "Play your first five major scales.",
     lesson_type: "practice",
     content_markdown:
@@ -538,7 +544,7 @@ export const FALLBACK_LESSONS: LessonRecord[] = [
     course_id: "recorded-bhakti-foundation",
     module_id: "module-4",
     lesson_number: "4.2",
-    title: "Natural Minor Scales",
+    title: "Minor Scales",
     description: "Play the natural minor scales and hear how they differ.",
     lesson_type: "practice",
     content_markdown:
@@ -558,7 +564,7 @@ export const FALLBACK_LESSONS: LessonRecord[] = [
     course_id: "recorded-bhakti-foundation",
     module_id: "module-4",
     lesson_number: "4.3",
-    title: "Building Major & Minor Chords",
+    title: "Chords: Major & Minor",
     description: "Build major and minor chords from three notes.",
     lesson_type: "practice",
     content_markdown:
@@ -578,7 +584,7 @@ export const FALLBACK_LESSONS: LessonRecord[] = [
     course_id: "recorded-bhakti-foundation",
     module_id: "module-4",
     lesson_number: "4.4",
-    title: "Basic Chord Progressions",
+    title: "Chord Families",
     description: "Join chords together so they can carry a song.",
     lesson_type: "practice",
     content_markdown:
@@ -593,205 +599,48 @@ export const FALLBACK_LESSONS: LessonRecord[] = [
     screenshot_policy: "disabled",
     sort_order: 18,
   },
-  {
-    id: "5.1",
-    course_id: "recorded-bhakti-foundation",
+  ...COURSE_MODULES[4].lessons.map((lesson, index): LessonRecord => ({
+    id: lesson.id,
+    course_id: LEVEL_1_ID,
     module_id: "module-5",
-    lesson_number: "5.1",
-    title: "Namah Sri Vitthala",
-    description: "Kirtan chapter 1 in Module 05: learn to play and sing Namah Sri Vitthala.",
+    lesson_number: lesson.lessonNumber,
+    title: lesson.title,
+    description: lesson.description,
     lesson_type: "kirtan",
-    content_markdown: "Follow the harmonium chord flow and vocal melody for Namah Sri Vitthala.",
+    content_markdown: kirtanLessonText(lesson.title),
     practice_instructions: "Practice slowly at first with steady bellows, then sing along.",
-    duration_seconds: 72,
+    duration_seconds: lesson.duration.split(":").reduce((total, part) => total * 60 + Number(part), 0),
     bunny_library_id: null,
     bunny_video_id: null,
     preview_video_url: null,
     is_preview: false,
     screenshot_policy: "disabled",
-    sort_order: 19,
-  },
-  {
-    id: "5.2",
-    course_id: "recorded-bhakti-foundation",
-    module_id: "module-5",
-    lesson_number: "5.2",
-    title: "Mahadev Shambho",
-    description: "Kirtan chapter 2 in Module 05: learn to play and sing Mahadev Shambho.",
-    lesson_type: "kirtan",
-    content_markdown: "Follow the harmonium chord flow and vocal melody for Mahadev Shambho.",
-    practice_instructions: "Practice slowly at first with steady bellows, then sing along.",
-    duration_seconds: 72,
-    bunny_library_id: null,
-    bunny_video_id: null,
-    preview_video_url: null,
-    is_preview: false,
-    screenshot_policy: "disabled",
-    sort_order: 20,
-  },
-  {
-    id: "5.3",
-    course_id: "recorded-bhakti-foundation",
-    module_id: "module-5",
-    lesson_number: "5.3",
-    title: "Radhe Radhe Govinda",
-    description: "Kirtan chapter 3 in Module 05: learn to play and sing Radhe Radhe Govinda.",
-    lesson_type: "kirtan",
-    content_markdown: "Follow the harmonium chord flow and vocal melody for Radhe Radhe Govinda.",
-    practice_instructions: "Practice slowly at first with steady bellows, then sing along.",
-    duration_seconds: 67,
-    bunny_library_id: null,
-    bunny_video_id: null,
-    preview_video_url: null,
-    is_preview: false,
-    screenshot_policy: "disabled",
-    sort_order: 21,
-  },
-  {
-    id: "5.4",
-    course_id: "recorded-bhakti-foundation",
-    module_id: "module-5",
-    lesson_number: "5.4",
-    title: "Om Siddhi Buddhi",
-    description: "Kirtan chapter 4 in Module 05: learn to play and sing Om Siddhi Buddhi.",
-    lesson_type: "kirtan",
-    content_markdown: "Follow the harmonium chord flow and vocal melody for Om Siddhi Buddhi.",
-    practice_instructions: "Practice slowly at first with steady bellows, then sing along.",
-    duration_seconds: 72,
-    bunny_library_id: null,
-    bunny_video_id: null,
-    preview_video_url: null,
-    is_preview: false,
-    screenshot_policy: "disabled",
-    sort_order: 22,
-  },
-  {
-    id: "5.5",
-    course_id: "recorded-bhakti-foundation",
-    module_id: "module-5",
-    lesson_number: "5.5",
-    title: "Narayani Narayani",
-    description: "Kirtan chapter 5 in Module 05: learn to play and sing Narayani Narayani.",
-    lesson_type: "kirtan",
-    content_markdown: "Follow the harmonium chord flow and vocal melody for Narayani Narayani.",
-    practice_instructions: "Practice slowly at first with steady bellows, then sing along.",
-    duration_seconds: 115,
-    bunny_library_id: null,
-    bunny_video_id: null,
-    preview_video_url: null,
-    is_preview: false,
-    screenshot_policy: "disabled",
-    sort_order: 23,
-  },
-  {
-    id: "5.6",
-    course_id: "recorded-bhakti-foundation",
-    module_id: "module-5",
-    lesson_number: "5.6",
-    title: "Guru Dev Guru Dev Namo",
-    description: "Kirtan chapter 6 in Module 05: learn to play and sing Guru Dev Guru Dev Namo.",
-    lesson_type: "kirtan",
-    content_markdown: "Follow the harmonium chord flow and vocal melody for Guru Dev Guru Dev Namo.",
-    practice_instructions: "Practice slowly at first with steady bellows, then sing along.",
-    duration_seconds: 70,
-    bunny_library_id: null,
-    bunny_video_id: null,
-    preview_video_url: null,
-    is_preview: false,
-    screenshot_policy: "disabled",
-    sort_order: 24,
-  },
-  {
-    id: "5.7",
-    course_id: "recorded-bhakti-foundation",
-    module_id: "module-5",
-    lesson_number: "5.7",
-    title: "Om Mata Kali",
-    description: "Kirtan chapter 7 in Module 05: learn to play and sing Om Mata Kali.",
-    lesson_type: "kirtan",
-    content_markdown: "Follow the harmonium chord flow and vocal melody for Om Mata Kali.",
-    practice_instructions: "Practice slowly at first with steady bellows, then sing along.",
-    duration_seconds: 72,
-    bunny_library_id: null,
-    bunny_video_id: null,
-    preview_video_url: null,
-    is_preview: false,
-    screenshot_policy: "disabled",
-    sort_order: 25,
-  },
-  {
-    id: "5.8",
-    course_id: "recorded-bhakti-foundation",
-    module_id: "module-5",
-    lesson_number: "5.8",
-    title: "Ganapati Bappa Morya",
-    description: "Kirtan chapter 8 in Module 05: learn to play and sing Ganapati Bappa Morya.",
-    lesson_type: "kirtan",
-    content_markdown: "Follow the harmonium chord flow and vocal melody for Ganapati Bappa Morya.",
-    practice_instructions: "Practice slowly at first with steady bellows, then sing along.",
-    duration_seconds: 94,
-    bunny_library_id: null,
-    bunny_video_id: null,
-    preview_video_url: null,
-    is_preview: false,
-    screenshot_policy: "disabled",
-    sort_order: 26,
-  },
-  {
-    id: "5.9",
-    course_id: "recorded-bhakti-foundation",
-    module_id: "module-5",
-    lesson_number: "5.9",
-    title: "Sitaram, Sitaram",
-    description: "Kirtan chapter 9 in Module 05: learn to play and sing Sitaram, Sitaram.",
-    lesson_type: "kirtan",
-    content_markdown: "Follow the harmonium chord flow and vocal melody for Sitaram, Sitaram.",
-    practice_instructions: "Practice slowly at first with steady bellows, then sing along.",
-    duration_seconds: 74,
-    bunny_library_id: null,
-    bunny_video_id: null,
-    preview_video_url: null,
-    is_preview: false,
-    screenshot_policy: "disabled",
-    sort_order: 27,
-  },
-  {
-    id: "5.10",
-    course_id: "recorded-bhakti-foundation",
-    module_id: "module-5",
-    lesson_number: "5.10",
-    title: "Aadi Parashakti Maa",
-    description: "Kirtan chapter 10 in Module 05: learn to play and sing Aadi Parashakti Maa.",
-    lesson_type: "kirtan",
-    content_markdown: "Follow the harmonium chord flow and vocal melody for Aadi Parashakti Maa.",
-    practice_instructions: "Practice slowly at first with steady bellows, then sing along.",
-    duration_seconds: 74,
-    bunny_library_id: null,
-    bunny_video_id: null,
-    preview_video_url: null,
-    is_preview: false,
-    screenshot_policy: "disabled",
-    sort_order: 28,
-  },
-  {
-    id: "5.11",
-    course_id: "recorded-bhakti-foundation",
-    module_id: "module-5",
-    lesson_number: "5.11",
-    title: "Hare Krishna",
-    description: "Kirtan chapter 11 in Module 05: learn to play and sing Hare Krishna.",
-    lesson_type: "kirtan",
-    content_markdown: "Follow the harmonium chord flow and vocal melody for Hare Krishna.",
-    practice_instructions: "Practice slowly at first with steady bellows, then sing along.",
-    duration_seconds: 127,
-    bunny_library_id: null,
-    bunny_video_id: null,
-    preview_video_url: null,
-    is_preview: false,
-    screenshot_policy: "disabled",
-    sort_order: 29,
-  },
+    sort_order: 19 + index,
+  })),
 ];
+
+const LEVEL_1_LESSON_PLACES = new Map(COURSE_MODULES.flatMap((mod) => mod.lessons).map((lesson, index) => [lesson.id, { ...lesson, place: index + 1 }]));
+
+/** Names, numbers and order of Level 1 come from the code, so the lessons, the guide, the PDFs and the course page always agree. */
+export function withLevel1Names<T extends LessonRecord>(lessons: T[]): T[] {
+  return lessons
+    .map((lesson) => {
+      const known = LEVEL_1_LESSON_PLACES.get(lesson.id);
+      if (!known) return lesson;
+      return {
+        ...lesson,
+        lesson_number: known.lessonNumber,
+        title: known.title,
+        description: known.description,
+        sort_order: known.place,
+        ...(lesson.module_id === "module-5" ? { content_markdown: kirtanLessonText(known.title) } : {}),
+      };
+    })
+    .sort((a, b) => a.sort_order - b.sort_order);
+}
+
+export const withLevel1ModuleNames = (modules: CourseModuleRecord[]) =>
+  modules.map((mod) => ({ ...mod, title: COURSE_MODULES.find((item) => item.id === mod.id)?.title ?? mod.title }));
 
 export const FALLBACK_MODULE_RESOURCES: ResourceRecord[] = [
   { id: "mr-1", scope: "module", course_id: "recorded-bhakti-foundation", module_id: "module-1", title: "Module 01 Study Guide: Bhakti & Nada Yoga", resource_kind: "study_guide", file_name: "module-01-study-guide.pdf", storage_bucket: "course-resources", storage_path: "modules/module-1/module-01-study-guide.pdf", file_size_bytes: 428000 },
@@ -807,7 +656,7 @@ export const FALLBACK_LESSON_RESOURCES: ResourceRecord[] = [
   { id: "lr-23", scope: "lesson", course_id: "recorded-bhakti-foundation", lesson_id: "2.3", title: "Lesson 2.3 Keyboard Chart: Sa Re Ga Ma Pa Dha Ni Sa", resource_kind: "practice_sheet", file_name: "lesson-2-3-sargam-keys.pdf", storage_bucket: "course-resources", storage_path: "lessons/2.3/lesson-2-3-sargam-keys.pdf", file_size_bytes: 298000 },
   { id: "lr-42", scope: "lesson", course_id: "recorded-bhakti-foundation", lesson_id: "4.2", title: "Lesson 4.2 Practice Sheet: A, B, C & D Scales", resource_kind: "practice_sheet", file_name: "lesson-4-2-four-scales.pdf", storage_bucket: "course-resources", storage_path: "lessons/4.2/lesson-4-2-four-scales.pdf", file_size_bytes: 364000 },
   { id: "lr-43", scope: "lesson", course_id: "recorded-bhakti-foundation", lesson_id: "4.3", title: "Lesson 4.3 Chord Diagrams: A, B, C & D Major & Minor", resource_kind: "practice_sheet", file_name: "lesson-4-3-four-chords.pdf", storage_bucket: "course-resources", storage_path: "lessons/4.3/lesson-4-3-four-chords.pdf", file_size_bytes: 351000 },
-  { id: "lr-52", scope: "lesson", course_id: "recorded-bhakti-foundation", lesson_id: "5.2", title: "Lesson 5.2 Complete Lyric & Chord Lead Sheets", resource_kind: "practice_sheet", file_name: "lesson-5-2-kirtan-sheets.pdf", storage_bucket: "course-resources", storage_path: "lessons/5.2/lesson-5-2-kirtan-sheets.pdf", file_size_bytes: 520000 },
+  { id: "lr-52", scope: "lesson", course_id: "recorded-bhakti-foundation", lesson_id: "5.2", title: "Complete Lyric & Chord Lead Sheets", resource_kind: "practice_sheet", file_name: "lesson-5-2-kirtan-sheets.pdf", storage_bucket: "course-resources", storage_path: "lessons/5.2/lesson-5-2-kirtan-sheets.pdf", file_size_bytes: 520000 },
 ];
 
 export const FALLBACK_QUIZZES: QuizRecord[] = [
@@ -897,10 +746,12 @@ export const LEVEL_1_KIRTAN_RECORDS: KirtanRecord[] = LEVEL_1_KIRTANS.map((kirta
   const lines = kirtan.sections.flatMap((section, sectionIndex) => section.lines.map((line) => ({ section, sectionIndex, line })));
   return {
     id: kirtan.id,
+    course_id: LEVEL_1_ID,
     slug: kirtan.id,
+    lesson_id: kirtan.lessonId,
     number: kirtan.number,
     title: kirtan.title,
-    book_title: kirtan.bookTitle,
+    former_title: kirtan.formerTitle ?? null,
     level: "Beginner",
     deity_category: kirtan.deity,
     original_key: kirtan.originalKey,

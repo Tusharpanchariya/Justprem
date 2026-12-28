@@ -1,4 +1,4 @@
-export const HARMONIUM_POLICY_VERSION = "2026-11-14-v1";
+export const HARMONIUM_POLICY_VERSION = "2026-12-28-v1";
 
 export type PurchasePolicy = {
   id: string;
@@ -138,10 +138,10 @@ export const purchasePolicies: PurchasePolicy[] = [
     bullets: [
       "Brand: JustPrem Harmoniums",
       "Legal Entity: VITTHAL PREM TRAVELS LLP",
-      "Customer Support Email: connect@justprem.shop",
+      "Customer Support Email: justprem108@gmail.com",
       "Phone / WhatsApp: +91 9289001698 / +91 9971141996",
       "Grievance Officer: ",
-      "Grievance Email: connect@justprem.shop",
+      "Grievance Email: justprem108@gmail.com",
     ],
   },
 ];
@@ -151,12 +151,12 @@ export const europeanWithdrawalPolicy: PurchasePolicy = {
   title: "European Withdrawal Information & Model Form",
   paragraphs: [
     "For eligible EU consumer distance purchases, you generally have 14 days from delivery to withdraw without giving a reason, subject to applicable legal exceptions. An exception for goods made to a consumer's specifications or clearly personalised applies only when the legal requirements are met; selecting among standard product or finish options does not automatically remove withdrawal rights.",
-    "To exercise a withdrawal right, contact JustPrem Harmoniums at connect@justprem.shop with a clear statement that you wish to withdraw. You may use the model form below, but it is not obligatory. This notice does not limit more protective rights under the law that applies to your purchase.",
+    "To exercise a withdrawal right, contact JustPrem Harmoniums at justprem108@gmail.com with a clear statement that you wish to withdraw. You may use the model form below, but it is not obligatory. This notice does not limit more protective rights under the law that applies to your purchase.",
     "For goods covered by EU consumer sales rules, the statutory legal guarantee is generally at least two years. The six-month commercial warranty is additional and does not replace that guarantee or any longer mandatory rights.",
     "Model withdrawal form (complete and return only if you wish to withdraw):",
   ],
   bullets: [
-    "To: VITTHAL PREM TRAVELS LLP, JustPrem Harmoniums, connect@justprem.shop.",
+    "To: VITTHAL PREM TRAVELS LLP, JustPrem Harmoniums, justprem108@gmail.com.",
     "I/We hereby give notice that I/We withdraw from my/our contract of sale of the following goods: ____________________.",
     "Ordered on / received on: ____________________.",
     "Name of consumer(s): ____________________.",
@@ -170,7 +170,7 @@ export const ukWithdrawalPolicy: PurchasePolicy = {
   title: "United Kingdom Cancellation Information",
   paragraphs: [
     "For eligible UK consumer distance purchases, you generally have 14 days after receiving the goods to cancel without giving a reason, subject to applicable exceptions. Bespoke or personalised goods may be excluded only where the legal conditions are met.",
-    "To cancel, contact connect@justprem.shop with a clear statement that you wish to cancel. Nothing here limits mandatory rights under UK consumer law.",
+    "To cancel, contact justprem108@gmail.com with a clear statement that you wish to cancel. Nothing here limits mandatory rights under UK consumer law.",
   ],
   bullets: ["Name: ____________________.", "Address: ____________________.", "Order reference: ____________________.", "Goods to be returned: ____________________.", "Date: ____________________."],
 };

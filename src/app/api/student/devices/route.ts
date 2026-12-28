@@ -2,11 +2,10 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createSupabaseAdminClient, getAuthenticatedStudent } from "@/lib/supabase/server";
 import { isLocalhostBypassActive } from "@/lib/student/localTestMode";
-import { getMaxStudentDevices } from "@/lib/video/playbackSecurity";
 import {
   attachDeviceCookie,
   getRequestDeviceIdentifier,
-  isDeviceLimitEnforced,
+  getMaxStudentDevices,
   listStudentDeviceSessions,
   registerOrValidateDeviceForUser,
   revokeDeviceSessionForUser,
@@ -29,7 +28,7 @@ const deviceActionSchema = z.discriminatedUnion("action", [
 export async function GET(request: Request) {
   const { user } = await getAuthenticatedStudent();
 
-  const maxDevices = getMaxStudentDevices();
+  const maxDevices = await getMaxStudentDevices();
   if (!user) {
     if (await isLocalhostBypassActive(request)) {
       return NextResponse.json({
@@ -57,25 +56,9 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Authentication required." }, { status: 401 });
   }
 
-  let identifier = await getRequestDeviceIdentifier(request);
-  let devices = await listStudentDeviceSessions(user.id, identifier);
-  let currentActive = devices.some((d) => d.isCurrentDevice && d.status === "active");
-  let autoRegisteredCookie: string | undefined;
-
-  if (!currentActive && !isDeviceLimitEnforced()) {
-    const reg = await registerOrValidateDeviceForUser({
-      userId: user.id,
-      request,
-      createIfMissing: true,
-      rotateIfRevoked: true,
-    });
-    if (reg.allowed) {
-      identifier = reg.identifier;
-      autoRegisteredCookie = reg.newCookieValue;
-      devices = await listStudentDeviceSessions(user.id, identifier);
-      currentActive = devices.some((d) => d.isCurrentDevice && d.status === "active") || true;
-    }
-  }
+  const identifier = await getRequestDeviceIdentifier(request);
+  const devices = await listStudentDeviceSessions(user.id, identifier);
+  const currentActive = devices.some((d) => d.isCurrentDevice && d.status === "active");
 
   let securityEvents: Array<Record<string, unknown>> = [];
   const admin = createSupabaseAdminClient();
@@ -97,9 +80,6 @@ export async function GET(request: Request) {
     devices,
     securityEvents,
   });
-  if (autoRegisteredCookie) {
-    attachDeviceCookie(response, autoRegisteredCookie);
-  }
   return response;
 }
 
@@ -116,7 +96,7 @@ export async function POST(request: Request) {
   }
 
   const currentIdentifier = await getRequestDeviceIdentifier(request);
-  const maxDevices = getMaxStudentDevices();
+  const maxDevices = await getMaxStudentDevices();
 
   if (parsed.data.action === "revoke_one") {
     const result = await revokeDeviceSessionForUser(user.id, parsed.data.deviceSessionId);

@@ -1,3 +1,4 @@
+import { escapeHtml } from "@/lib/escapeHtml";
 import path from "path";
 import { readFile } from "fs/promises";
 import { isCourseProduct } from "@/lib/coursePricing";
@@ -38,15 +39,6 @@ export interface OrderDetails {
   paypalFee?: number;
   policyVersion?: string;
   referralCode?: string;
-}
-
-function escapeHtml(value: string) {
-  return value.replace(
-    /[&<>'"]/g,
-    (character) =>
-      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "'": "&#39;", '"': "&quot;" })[character] ||
-      character,
-  );
 }
 
 function money(amount: number) {
@@ -92,7 +84,7 @@ function createCustomerEmail(details: OrderDetails, adminEmail: string, hasBanne
   const nextStep = isPending
     ? "Your order is reserved while we await your transfer."
     : courseOnly
-      ? "Your course is waiting in your student area."
+      ? "A second email brings the link that opens it."
       : "Your harmonium is now being prepared for its journey. We will share dispatch details as it is prepared; timing depends on the instrument and destination.";
   const warranty = courseOnly
     ? ""
@@ -103,7 +95,7 @@ function createCustomerEmail(details: OrderDetails, adminEmail: string, hasBanne
   const bannerRow = hasBanner
     ? `<tr><td style="padding:24px 24px 0"><img src="cid:justprem-harmonium" alt="JustPrem Harmoniums" width="552" style="display:block;width:100%;height:auto" /></td></tr>`
     : "";
-  return `<!doctype html><html><body style="margin:0;padding:0;background:#f0f1f5;font-family:Arial,Helvetica,sans-serif;color:#0e1b10"><table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td style="padding:32px 16px"><table role="presentation" width="600" align="center" cellspacing="0" cellpadding="0" style="max-width:600px;width:100%;background:#fff">${bannerRow}<tr><td style="padding:24px 28px 12px"><p style="margin:0 0 14px;font-family:Georgia,serif;font-size:23px;font-weight:bold;color:#0e1b10">${heading}</p><p style="margin:0;color:#39423a;font-size:15px;line-height:1.65">Thank you for choosing us as your companion on the path of sound and devotion. ${nextStep}</p></td></tr><tr><td style="padding:16px 28px"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-top:1px solid #bfc3c8;border-bottom:1px solid #bfc3c8"><tr><td style="padding:14px 0;font-size:12px;color:#5c615d;text-transform:uppercase;letter-spacing:.08em">Order reference</td><td style="padding:14px 0;text-align:right;font-family:monospace;font-size:12px;color:#0e1b10">${safe(details.paymentId)}</td></tr><tr><td style="padding:0 0 14px;font-size:12px;color:#5c615d;text-transform:uppercase;letter-spacing:.08em">Status</td><td style="padding:0 0 14px;text-align:right;font-size:12px;font-weight:bold;color:#0e1b10">${status}</td></tr></table></td></tr><tr><td style="padding:8px 28px 22px"><table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td colspan="2" style="padding-bottom:8px;font-size:12px;font-weight:bold;letter-spacing:.08em;text-transform:uppercase">Order summary</td></tr>${items}${deliveryRow}${discountRow}${paypalFeeRow}<tr><td style="padding-top:16px;font-size:15px;font-weight:bold">${isPending ? "Total due" : "Total paid"}</td><td style="padding-top:16px;text-align:right;font-size:16px;font-weight:bold">${money(details.cartTotal)}</td></tr></table></td></tr><tr><td style="padding:0 28px 24px"><p style="margin:0 0 7px;font-size:12px;font-weight:bold;letter-spacing:.08em;text-transform:uppercase">${courseOnly ? "Your details" : "Shipping address"}</p><p style="margin:0;color:#39423a;font-size:13px;line-height:1.6">${address}</p></td></tr>${wiseBlock}<tr><td style="padding:0 28px 18px;color:#39423a;font-size:12px;line-height:1.7">${warranty}Policy version accepted: ${safe(details.policyVersion || "current")}<br/><a href="https://justprem.shop/harmonium-purchase-terms" style="color:#0e1b10">View purchase terms, delivery, returns, refunds and warranty policies</a>.</td></tr><tr><td style="padding:12px 28px 30px;text-align:center"><p style="margin:0;color:#5c615d;font-size:12px;line-height:1.6">Your formal invoice is attached to this email. For any questions, reply to this message or contact <a href="mailto:${safe(adminEmail)}" style="color:#0e1b10">${safe(adminEmail)}</a>.</p></td></tr></table></td></tr></table></body></html>`;
+  return `<!doctype html><html><body style="margin:0;padding:0;background:#f0f1f5;font-family:Arial,Helvetica,sans-serif;color:#0e1b10"><table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td style="padding:32px 16px"><table role="presentation" width="600" align="center" cellspacing="0" cellpadding="0" style="max-width:600px;width:100%;background:#fff">${bannerRow}<tr><td style="padding:24px 28px 12px"><p style="margin:0 0 14px;font-family:Georgia,serif;font-size:23px;font-weight:bold;color:#0e1b10">${heading}</p><p style="margin:0;color:#39423a;font-size:15px;line-height:1.65">Thank you for choosing us as your companion on the path of sound and devotion. ${nextStep}</p></td></tr><tr><td style="padding:16px 28px"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-top:1px solid #bfc3c8;border-bottom:1px solid #bfc3c8"><tr><td style="padding:14px 0;font-size:12px;color:#5c615d;text-transform:uppercase;letter-spacing:.08em">Order reference</td><td style="padding:14px 0;text-align:right;font-family:monospace;font-size:12px;color:#0e1b10">${safe(details.paymentId)}</td></tr><tr><td style="padding:0 0 14px;font-size:12px;color:#5c615d;text-transform:uppercase;letter-spacing:.08em">Status</td><td style="padding:0 0 14px;text-align:right;font-size:12px;font-weight:bold;color:#0e1b10">${status}</td></tr></table></td></tr><tr><td style="padding:8px 28px 22px"><table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td colspan="2" style="padding-bottom:8px;font-size:12px;font-weight:bold;letter-spacing:.08em;text-transform:uppercase">Order summary</td></tr>${items}${deliveryRow}${discountRow}${paypalFeeRow}<tr><td style="padding-top:16px;font-size:15px;font-weight:bold">${isPending ? "Total due" : "Total paid"}</td><td style="padding-top:16px;text-align:right;font-size:16px;font-weight:bold">${money(details.cartTotal)}</td></tr></table></td></tr><tr><td style="padding:0 28px 24px"><p style="margin:0 0 7px;font-size:12px;font-weight:bold;letter-spacing:.08em;text-transform:uppercase">${courseOnly ? "Your details" : "Shipping address"}</p><p style="margin:0;color:#39423a;font-size:13px;line-height:1.6">${address}</p></td></tr>${wiseBlock}<tr><td style="padding:0 28px 18px;color:#39423a;font-size:12px;line-height:1.7">${warranty}Policy version accepted: ${safe(details.policyVersion || "current")}<br/><a href="https://justpremstore.shop/harmonium-purchase-terms" style="color:#0e1b10">View purchase terms, delivery, returns, refunds and warranty policies</a>.</td></tr><tr><td style="padding:12px 28px 30px;text-align:center"><p style="margin:0;color:#5c615d;font-size:12px;line-height:1.6">Your formal invoice is attached to this email. For any questions, reply to this message or contact <a href="mailto:${safe(adminEmail)}" style="color:#0e1b10">${safe(adminEmail)}</a>.</p></td></tr></table></td></tr></table></body></html>`;
 }
 
 /** Sends the branded PDF invoice email to the customer and a complete copy to the admin. */

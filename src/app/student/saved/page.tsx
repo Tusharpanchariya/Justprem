@@ -70,7 +70,7 @@ export default function SavedLessonsPage() {
               return (
                 <li key={lesson.id} className="min-w-0">
                   <Link href={href} prefetch={false} tabIndex={-1} aria-hidden="true" className="relative block aspect-video overflow-hidden bg-[#1C2F29]">
-                    <LessonThumb number={lesson.lesson_number} sizes="(min-width: 1024px) 340px, (min-width: 640px) 50vw, 100vw" />
+                    <LessonThumb lessonId={lesson.id} sizes="(min-width: 1024px) 340px, (min-width: 640px) 50vw, 100vw" />
                   </Link>
                   <div className="flex items-start pt-1">
                     <Link href={href} prefetch={false} className="min-w-0 flex-1 py-2 text-base leading-snug text-[var(--jp-ink)] hover:text-[var(--jp-copper-ink)]">

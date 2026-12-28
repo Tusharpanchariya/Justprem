@@ -1,3 +1,4 @@
+import { COURSE_CATALOG_TAG } from "@/lib/cacheTags";
 import { NextResponse } from "next/server";
 import { revalidateTag } from "next/cache";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
@@ -176,7 +177,7 @@ export async function PATCH(
       }
 
       try {
-        revalidateTag("jp-course-catalog-v1", "max");
+        revalidateTag(COURSE_CATALOG_TAG, { expire: 0 });
       } catch {}
 
       return NextResponse.json({ success: true, resource: updated });
@@ -225,7 +226,7 @@ export async function PATCH(
     }
 
     try {
-      revalidateTag("jp-course-catalog-v1", "max");
+      revalidateTag(COURSE_CATALOG_TAG, { expire: 0 });
     } catch {}
 
     return NextResponse.json({ success: true, resource: updated });
@@ -279,7 +280,7 @@ export async function DELETE(
   }
 
   try {
-    revalidateTag("jp-course-catalog-v1", "max");
+    revalidateTag(COURSE_CATALOG_TAG, { expire: 0 });
   } catch {}
 
   return NextResponse.json({ success: true, deletedId: id });

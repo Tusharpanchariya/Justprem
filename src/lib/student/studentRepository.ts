@@ -1,3 +1,9 @@
+
+import { isThemeColour, type ThemeColour } from "@/lib/student/themeColours";
+import { COURSE_CATALOG_TAG, STUDIO_CATALOG_TAG } from "@/lib/cacheTags";
+import { getCourseSettings } from "@/lib/academySettings";
+import { COURSES, LEVEL_1_ID, LEVEL_2_ID } from "@/lib/coursePricing";
+import { openLessonIds } from "@/lib/student/lessonOrder";
 import { unstable_cache } from "next/cache";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import {
@@ -13,9 +19,12 @@ import {
   FALLBACK_RAGAS,
   FALLBACK_SCALES,
   LEVEL_1_KIRTAN_RECORDS,
+  withLevel1ModuleNames,
+  withLevel1Names,
   type CourseModuleRecord,
   type CourseRecord,
   type CourseVideoAssetRecord,
+  type KirtanRecord,
   type LessonRecord,
   type QuizQuestionRecord,
   type QuizRecord,
@@ -35,6 +44,7 @@ export type LessonProgressRecord = {
 
 export type StudentSettingsRecord = {
   theme: "light" | "dark" | "system";
+  colour: ThemeColour;
   learning_reminders: boolean;
   course_updates: boolean;
   account_notifications: boolean;
@@ -45,6 +55,7 @@ export type StudentSettingsRecord = {
 
 export const DEFAULT_STUDENT_SETTINGS: StudentSettingsRecord = {
   theme: "light",
+  colour: "sage",
   learning_reminders: true,
   course_updates: true,
   account_notifications: true,
@@ -78,6 +89,15 @@ export const getCachedCourseCatalog = unstable_cache(
       questionCount: q.questions.length,
     }));
 
+    // Only Level 1 lives in the code. Another course shows what the database has, never the lessons of Level 1.
+    if (courseId !== LEVEL_1_ID) {
+      modules = [];
+      lessons = [];
+      moduleResources = [];
+      lessonResources = [];
+      quizzes = [];
+    }
+
     if (!admin) {
       return { dbMigrated: false, course, modules, lessons, moduleResources, lessonResources, lessonVideos, quizzes };
     }
@@ -102,9 +122,9 @@ export const getCachedCourseCatalog = unstable_cache(
       dbMigrated = false;
     } else {
       // The name lives in the code, so the student area always matches the course page.
-      if (courseRes.data) course = { ...(courseRes.data as CourseRecord), title: COURSE_108_RECORD.title };
-      if (modRes.data?.length) modules = modRes.data as CourseModuleRecord[];
-      if (lessonRes.data?.length) lessons = lessonRes.data as LessonRecord[];
+      if (courseRes.data) course = { ...(courseRes.data as CourseRecord), title: COURSES[courseId]?.name ?? courseRes.data.title };
+      if (modRes.data?.length) modules = withLevel1ModuleNames(modRes.data as CourseModuleRecord[]);
+      if (lessonRes.data?.length) lessons = withLevel1Names(lessonRes.data as LessonRecord[]);
 
       const lessonModuleLookup = new Map(lessons.map((l) => [l.id, l.module_id]));
       const seenKeys = new Set<string>();
@@ -205,14 +225,39 @@ export const getCachedCourseCatalog = unstable_cache(
 
     return { dbMigrated, course, modules, lessons, moduleResources, lessonResources, lessonVideos, quizzes };
   },
-  ["jp-course-catalog-v2"],
-  { revalidate: 120 },
+  ["jp-course-catalog-v3"],
+  { revalidate: 120, tags: [COURSE_CATALOG_TAG] },
 );
+
+/** Level 2 kirtans are written in admin. Level 1 lives in the code, exactly as in the book. */
+async function getLevel2Kirtans(admin: NonNullable<ReturnType<typeof createSupabaseAdminClient>>): Promise<KirtanRecord[]> {
+  const { data, error } = await admin
+    .from("kirtans")
+    .select("id, title, original_key, description, deity_category, sort_order, kirtan_lyrics(line_order, stanza_label, segments)")
+    .eq("course_id", LEVEL_2_ID)
+    .eq("is_published", true)
+    .order("sort_order");
+  if (error || !data) return [];
+  type Row = { id: string; title: string; original_key: string; description: string; deity_category: string; sort_order: number; kirtan_lyrics: { line_order: number; stanza_label: string; segments: KirtanRecord["lyrics"][number]["segments"] }[] };
+  return (data as unknown as Row[]).map((row, index) => {
+    const labels: string[] = [];
+    return {
+      id: row.id, course_id: LEVEL_2_ID, slug: row.id, lesson_id: "", number: String(index + 1), title: row.title, former_title: null,
+      glossary: [], level: "Intermediate", deity_category: row.deity_category, original_key: row.original_key, learning_key: row.original_key,
+      scale_type: row.original_key.endsWith("m") ? "Minor" : "Major", tempo: "", description: row.description, meaning: "", cover_image: "",
+      audio_url: null, bunny_video_id: null, pdf_storage_path: null, pdf_file_name: null, is_public_preview: false, sort_order: row.sort_order,
+      lyrics: [...row.kirtan_lyrics].sort((a, b) => a.line_order - b.line_order).map((line) => {
+        if (labels.at(-1) !== line.stanza_label) labels.push(line.stanza_label);
+        const [label, repeat = ""] = line.stanza_label.split(" · ");
+        return { line_order: line.line_order, section: labels.length - 1, stanza_label: label, repeat, segments: line.segments, phonetic_line: "", translation_line: "" };
+      }),
+    };
+  });
+}
 
 const getCachedStudioCatalog = unstable_cache(
   async () => {
     const admin = createSupabaseAdminClient();
-    const kirtans = LEVEL_1_KIRTAN_RECORDS;
     let scales = FALLBACK_SCALES;
     let ragas = FALLBACK_RAGAS;
     let chords = FALLBACK_CHORDS;
@@ -220,10 +265,11 @@ const getCachedStudioCatalog = unstable_cache(
     let exercises = FALLBACK_EXERCISES;
 
     if (!admin) {
-      return { kirtans, scales, ragas, chords, progressions, exercises };
+      return { kirtans: LEVEL_1_KIRTAN_RECORDS, scales, ragas, chords, progressions, exercises };
     }
 
-    const [sRes, rRes, cRes, pRes, eRes] = await Promise.all([
+    const [level2Kirtans, sRes, rRes, cRes, pRes, eRes] = await Promise.all([
+      getLevel2Kirtans(admin),
       admin.from("musical_scales").select("*").order("sort_order"),
       admin.from("ragas").select("*").order("sort_order"),
       admin.from("chord_library").select("*").order("sort_order"),
@@ -237,35 +283,27 @@ const getCachedStudioCatalog = unstable_cache(
     if (!isMissingSchemaError(pRes.error) && pRes.data?.length) progressions = pRes.data as typeof FALLBACK_PROGRESSIONS;
     if (!isMissingSchemaError(eRes.error) && eRes.data?.length) exercises = eRes.data as typeof FALLBACK_EXERCISES;
 
-    return { kirtans, scales, ragas, chords, progressions, exercises };
+    return { kirtans: [...LEVEL_1_KIRTAN_RECORDS, ...level2Kirtans], scales, ragas, chords, progressions, exercises };
   },
-  ["jp-studio-catalog-v2"],
-  { revalidate: 120 },
+  ["jp-studio-catalog-v4"],
+  { revalidate: 120, tags: [STUDIO_CATALOG_TAG] },
 );
 
-export async function getSingleLessonProgress(
-  userId: string,
-  lessonId: string,
-): Promise<LessonProgressRecord | null> {
-  if (userId === LOCAL_TEST_USER_ID) return null;
-  const admin = createSupabaseAdminClient();
-  if (!admin) return null;
-
-  const { data, error } = await admin
-    .from("lesson_progress")
-    .select("lesson_id, status, watch_seconds, last_position_seconds, duration_seconds, last_accessed_at, completed_at")
-    .eq("user_id", userId)
-    .eq("lesson_id", lessonId)
-    .maybeSingle();
-
-  if (error || !data) return null;
-  return data as LessonProgressRecord;
+/** The switch for the whole course, and the one for a single student. */
+async function areAllLessonsOpen(courseId: string, userId: string) {
+  if (userId === LOCAL_TEST_USER_ID) return true;
+  const [settings, enrolment] = await Promise.all([
+    getCourseSettings(courseId),
+    createSupabaseAdminClient()?.from("course_enrollments").select("all_lessons_open").eq("user_id", userId).eq("course_id", courseId).maybeSingle(),
+  ]);
+  return !settings.lessonsInOrder || Boolean(enrolment?.data?.all_lessons_open);
 }
 
 export async function getCourseCurriculumData(courseId: string, userId: string) {
   const admin = createSupabaseAdminClient();
-  const [catalog, progressRes] = await Promise.all([
+  const [catalog, allLessonsOpen, progressRes] = await Promise.all([
     getCachedCourseCatalog(courseId),
+    areAllLessonsOpen(courseId, userId),
     admin && userId !== LOCAL_TEST_USER_ID
       ? admin
           .from("lesson_progress")
@@ -278,9 +316,16 @@ export async function getCourseCurriculumData(courseId: string, userId: string) 
   const progressList =
     !progressRes.error && progressRes.data ? (progressRes.data as LessonProgressRecord[]) : [];
 
+  const openLessons = openLessonIds(
+    catalog.lessons.map((lesson) => lesson.id),
+    new Map(progressList.map((item) => [item.lesson_id, item])),
+    allLessonsOpen,
+  );
+
   return {
     ...catalog,
     progressList,
+    openLessons,
   };
 }
 
@@ -405,6 +450,7 @@ export async function getStudentSettingsAndNotifications(userId: string) {
   const settings = (!setRes.error && setRes.data
     ? {
         theme: (setRes.data.theme as "light" | "dark" | "system") || "light",
+        colour: isThemeColour(setRes.data.colour) ? setRes.data.colour : "sage",
         learning_reminders: Boolean(setRes.data.learning_reminders),
         course_updates: Boolean(setRes.data.course_updates),
         account_notifications: Boolean(setRes.data.account_notifications),

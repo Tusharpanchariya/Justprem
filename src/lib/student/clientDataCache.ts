@@ -164,6 +164,8 @@ function invalidateForMutation(url: string) {
           ? ["/api/student/"]
           : path.includes("/api/student/library")
             ? ["/api/student/library"]
+            : path.includes("/api/student/chord-requests")
+              ? ["/api/student/library"]
             : path.includes("/api/student/studio")
               ? ["/api/student/studio", "/api/student/library", "/api/student/progress"]
               : path.includes("/api/student/saved-lessons")

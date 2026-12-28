@@ -5,7 +5,7 @@ import { EnrollmentNotice } from "@/components/course/EnrollmentNotice";
 import { useCourseEnrollment } from "@/hooks/useCourseEnrollment";
 import { LEVEL_2_ID } from "@/lib/coursePricing";
 
-/** Sign in or create an account, then pay. */
+/** Straight on to payment. */
 export function Level2Enroll() {
   const { enroll, checking, notice, clearNotice } = useCourseEnrollment(LEVEL_2_ID);
   return (

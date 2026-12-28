@@ -192,7 +192,7 @@ export function QuizRunner({
                   onClick={() => setActiveIndex(idx)}
                   className={`jp-notation h-9 min-w-10 rounded-md border px-3 text-xs font-semibold transition ${
                     idx === activeIndex
-                      ? "border-[var(--jp-accent)] bg-[var(--jp-accent)] text-white"
+                      ? "border-[var(--jp-accent)] bg-[var(--jp-accent)] text-[var(--jp-on-accent)]"
                       : hasAnswer
                         ? "border-[var(--jp-accent)]/40 bg-[var(--jp-sage)] text-[var(--jp-ink)]"
                         : "border-[var(--jp-border)] bg-[var(--jp-bg)] text-[var(--jp-muted)] hover:border-[var(--jp-accent)]"
@@ -237,7 +237,7 @@ export function QuizRunner({
                         currentQuestion.question_type === "multiple_select" ? "rounded-xs" : "rounded-full"
                       } ${
                         selected
-                          ? "border-[var(--jp-accent)] bg-[var(--jp-accent)] text-white"
+                          ? "border-[var(--jp-accent)] bg-[var(--jp-accent)] text-[var(--jp-on-accent)]"
                           : "border-[var(--jp-border)] bg-[var(--jp-surface)]"
                       }`}
                     >
@@ -300,7 +300,7 @@ export function QuizRunner({
                 <div key={q.id} className="py-4 text-sm">
                   <div className="flex items-start gap-3">
                     {item.isCorrect ? (
-                      <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[var(--jp-accent)]" />
+                      <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[var(--jp-accent-ink)]" />
                     ) : (
                       <XCircle className="mt-0.5 h-5 w-5 shrink-0 text-[var(--jp-copper-ink)]" />
                     )}

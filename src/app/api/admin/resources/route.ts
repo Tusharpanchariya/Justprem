@@ -1,3 +1,4 @@
+import { COURSE_CATALOG_TAG } from "@/lib/cacheTags";
 import { NextResponse } from "next/server";
 import { revalidateTag } from "next/cache";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
@@ -241,7 +242,7 @@ export async function POST(request: Request) {
     }
 
     try {
-      revalidateTag("jp-course-catalog-v1", "max");
+      revalidateTag(COURSE_CATALOG_TAG, { expire: 0 });
     } catch {}
 
     return NextResponse.json({ success: true, resource: created }, { status: 201 });

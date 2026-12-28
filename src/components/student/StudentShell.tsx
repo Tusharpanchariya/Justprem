@@ -1,5 +1,8 @@
 "use client";
 
+import { ChoosePassword } from "@/components/student/ChoosePassword";
+import { ThemeChoices } from "@/components/student/ThemeChoices";
+import { isThemeColour, type ThemeColour } from "@/lib/student/themeColours";
 import { LogoHeart } from "@/components/layout/Logo";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
@@ -23,6 +26,9 @@ import {
   LogOut,
   Bell,
   Menu,
+  MessageCircleHeart,
+  NotebookPen,
+  Palette,
   X,
   PanelLeftClose,
   PanelLeftOpen,
@@ -44,6 +50,8 @@ type StudentShellContextValue = {
   themePreference: ThemePreference;
   resolvedTheme: "light" | "dark";
   setThemePreference: (theme: ThemePreference) => Promise<void>;
+  colour: ThemeColour;
+  setColour: (colour: ThemeColour) => Promise<void>;
   studentMode: "local_preview" | "authenticated";
   toggleLocalMode: () => Promise<void>;
   persistent: boolean;
@@ -70,6 +78,8 @@ const StudentShellContext = createContext<StudentShellContextValue>({
   themePreference: "light",
   resolvedTheme: "light",
   setThemePreference: async () => {},
+  colour: "sage",
+  setColour: async () => {},
   studentMode: "authenticated",
   toggleLocalMode: async () => {},
   persistent: false,
@@ -86,6 +96,8 @@ const PRIMARY_NAV_ITEMS = [
   { label: "My Courses", href: "/student", icon: BookOpen, matchExact: true },
   { label: "Kirtan Guide", href: "/student/kirtan-guide", icon: Music, matchExact: false },
   { label: "My Library", href: "/student/library", icon: Bookmark, matchExact: false },
+  { label: "My Notebook", href: "/student/notebook", icon: NotebookPen, matchExact: false },
+  { label: "Ask & Share", href: "/student/ask", icon: MessageCircleHeart, matchExact: false },
   { label: "Resources", href: "/student/resources", icon: FolderOpen, matchExact: false },
   { label: "My Progress", href: "/student/progress", icon: TrendingUp, matchExact: false },
   { label: "Quizzes", href: "/student/quizzes", icon: CheckSquare, matchExact: false },
@@ -133,6 +145,20 @@ function StudentShellRouteBridge({ children, ...routeConfig }: StudentShellProps
   return <>{children}</>;
 }
 
+type AccountData = {
+  profile: { fullName: string; avatarUrl: string | null };
+  settings: { theme: ThemePreference; colour: ThemeColour };
+  notifications: NotificationItem[];
+};
+
+/** Without a connection the choice stays on this device. */
+const saveAppearance = (choice: { theme?: ThemePreference; colour?: ThemeColour }) =>
+  studentApiFetch("/api/student/settings", {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(choice),
+  }).then(() => {}, () => {});
+
 function StudentShellFrame({
   children,
   studentName = "Student",
@@ -156,10 +182,12 @@ function StudentShellFrame({
     pageContext,
     fullBleed,
   }));
-  const currentStudentName = routeConfig.studentName ?? "Student";
-  const currentAvatarUrl = routeConfig.avatarUrl ?? null;
+  const [account, setAccount] = useState<AccountData | null>(null);
+  const pageName = routeConfig.studentName === "Student" ? undefined : routeConfig.studentName;
+  const currentStudentName = pageName ?? account?.profile.fullName ?? "Student";
+  const currentAvatarUrl = routeConfig.avatarUrl ?? account?.profile.avatarUrl ?? null;
   const currentMode = routeConfig.mode ?? "authenticated";
-  const currentNotifications = routeConfig.notifications ?? EMPTY_NOTIFICATIONS;
+  const currentNotifications = account?.notifications ?? routeConfig.notifications ?? EMPTY_NOTIFICATIONS;
   const currentHeaderSubtitle = routeConfig.headerSubtitle ?? "Continue your musical journey with devotion.";
   const currentPageContext = routeConfig.pageContext;
   const currentFullBleed = routeConfig.fullBleed ?? false;
@@ -169,6 +197,7 @@ function StudentShellFrame({
   }, []);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
+  const [themeOpen, setThemeOpen] = useState(false);
   const mobileNavRef = useRef<HTMLDivElement>(null);
   const mobileMenuCloseRef = useRef<HTMLButtonElement>(null);
   const [collapsed, setCollapsed] = useState(false);
@@ -180,7 +209,31 @@ function StudentShellFrame({
     }
     return routeConfig.initialTheme ?? "light";
   });
+  const [colour, setColourState] = useState<ThemeColour>("sage");
   const [systemPrefersDark, setSystemPrefersDark] = useState(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void (async () => {
+      const kept = window.localStorage.getItem("jp-student-colour");
+      if (isThemeColour(kept)) setColourState(kept);
+      try {
+        const response = await studentApiFetch("/api/student/settings", { signal: controller.signal });
+        if (!response.ok) return;
+        const data = (await response.json()) as AccountData & { mode: string };
+        setAccount(data);
+        // The account decides, so both devices look the same. This device's copy only avoids a flash of another colour.
+        if (data.mode === "local_preview") return;
+        setThemePrefState(data.settings.theme);
+        setColourState(data.settings.colour);
+        window.localStorage.setItem("jp-student-theme", data.settings.theme);
+        window.localStorage.setItem("jp-student-colour", data.settings.colour);
+      } catch {
+        // The page itself says when something is wrong.
+      }
+    })();
+    return () => controller.abort();
+  }, []);
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -233,18 +286,14 @@ function StudentShellFrame({
 
   const setThemePreference = useCallback(async (nextTheme: ThemePreference) => {
     setThemePrefState(nextTheme);
-    if (typeof window !== "undefined") {
-      window.localStorage.setItem("jp-student-theme", nextTheme);
-    }
-    try {
-      await studentApiFetch("/api/student/settings", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ theme: nextTheme }),
-      });
-    } catch {
-      // keep local persistence
-    }
+    window.localStorage.setItem("jp-student-theme", nextTheme);
+    await saveAppearance({ theme: nextTheme });
+  }, []);
+
+  const setColour = useCallback(async (next: ThemeColour) => {
+    setColourState(next);
+    window.localStorage.setItem("jp-student-colour", next);
+    await saveAppearance({ colour: next });
   }, []);
 
   const toggleLocalMode = useCallback(async () => {
@@ -313,16 +362,17 @@ function StudentShellFrame({
   const unreadCount = notifList.filter((n) => !n.is_read).length;
 
   useEffect(() => {
-    if (!mobileMenuOpen && !notifOpen) return;
+    if (!mobileMenuOpen && !notifOpen && !themeOpen) return;
     const closeOverlays = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         setMobileMenuOpen(false);
         setNotifOpen(false);
+        setThemeOpen(false);
       }
     };
     window.addEventListener("keydown", closeOverlays);
     return () => window.removeEventListener("keydown", closeOverlays);
-  }, [mobileMenuOpen, notifOpen]);
+  }, [mobileMenuOpen, notifOpen, themeOpen]);
 
   useEffect(() => {
     if (!mobileMenuOpen) return;
@@ -364,6 +414,8 @@ function StudentShellFrame({
     if (pathname?.startsWith("/student/kirtan-guide")) return "Kirtan Guide";
     if (pathname?.startsWith("/student/studio")) return "Practice Studio";
     if (pathname?.startsWith("/student/library")) return "Personal Library";
+    if (pathname?.startsWith("/student/notebook")) return "My Notebook";
+    if (pathname?.startsWith("/student/ask")) return "Ask & Share";
     if (pathname?.startsWith("/student/saved")) return "Saved Lessons";
     if (pathname?.startsWith("/student/resources")) return "Course Resources";
     if (pathname?.startsWith("/student/progress")) return "Learning Progress";
@@ -388,14 +440,14 @@ function StudentShellFrame({
               : "justify-center lg:justify-start lg:gap-3"
         } ${
           active
-            ? "bg-[var(--jp-sidebar-active)] font-semibold text-white"
+            ? "bg-[var(--jp-sidebar-active)] font-semibold text-[var(--jp-on-active)]"
             : "text-white/75 hover:bg-white/8 hover:text-white"
         }`;
     const contents = (
       <>
         <Icon
           className={`h-[18px] w-[18px] shrink-0 ${
-            active ? "text-[#E4C29F]" : "text-white/70 group-hover:text-white"
+            active ? "text-current" : "text-white/70 group-hover:text-white"
           }`}
           strokeWidth={1.7}
         />
@@ -424,6 +476,8 @@ function StudentShellFrame({
         themePreference,
         resolvedTheme,
         setThemePreference,
+        colour,
+        setColour,
         studentMode: currentMode,
         toggleLocalMode,
         persistent: true,
@@ -432,11 +486,12 @@ function StudentShellFrame({
     >
       <div
         data-jp-theme={resolvedTheme}
+        data-jp-colour={colour}
         className={`jp-student-portal transition-colors duration-200 ${oneScreen ? "h-dvh overflow-hidden" : "min-h-screen"}`}
       >
         <a
           href="#student-main"
-          className="sr-only z-[100] rounded-md bg-[var(--jp-surface)] px-4 py-2 text-sm font-semibold text-[var(--jp-accent)] focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
+          className="sr-only z-[100] rounded-md bg-[var(--jp-surface)] px-4 py-2 text-sm font-semibold text-[var(--jp-accent-ink)] focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
         >
           Skip to main content
         </a>
@@ -570,7 +625,10 @@ function StudentShellFrame({
                 <div className="relative">
                   <button
                     type="button"
-                    onClick={() => setNotifOpen((prev) => !prev)}
+                    onClick={() => {
+                      setThemeOpen(false);
+                      setNotifOpen((prev) => !prev);
+                    }}
                     className="relative flex h-10 w-10 items-center justify-center rounded-full border border-[var(--jp-border)] bg-[var(--jp-bg)] text-[var(--jp-ink)] transition hover:border-[var(--jp-accent)] sm:h-9 sm:w-9"
                     aria-label="Notifications"
                     aria-expanded={notifOpen}
@@ -625,7 +683,7 @@ function StudentShellFrame({
                                   <Link
                                     href={n.href}
                                     onClick={() => setNotifOpen(false)}
-                                    className="inline-block text-[11px] font-semibold text-[var(--jp-accent)] hover:underline"
+                                    className="inline-block text-[11px] font-semibold text-[var(--jp-accent-ink)] hover:underline"
                                   >
                                     Open →
                                   </Link>
@@ -648,10 +706,37 @@ function StudentShellFrame({
                   )}
                 </div>
 
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setNotifOpen(false);
+                      setThemeOpen((open) => !open);
+                    }}
+                    className="flex h-10 w-10 cursor-pointer items-center justify-center gap-2 rounded-full border border-[var(--jp-border)] bg-[var(--jp-bg)] text-[var(--jp-ink)] transition hover:border-[var(--jp-accent)] sm:h-9 sm:w-auto sm:px-3"
+                    aria-label="Theme"
+                    aria-expanded={themeOpen}
+                    aria-controls="student-theme"
+                  >
+                    <Palette className="h-4 w-4" />
+                    <span className="hidden text-xs font-semibold sm:inline">Theme</span>
+                  </button>
+                  {themeOpen && (
+                    <div
+                      id="student-theme"
+                      role="region"
+                      aria-label="Theme"
+                      className="fixed left-3 right-3 top-16 z-40 rounded-xl border border-[var(--jp-border)] bg-[var(--jp-surface)] p-4 shadow-xl sm:absolute sm:left-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-[27rem]"
+                    >
+                      <ThemeChoices />
+                    </div>
+                  )}
+                </div>
+
                 {/* Student Avatar Pill */}
                 <Link
                   href="/student/profile"
-                  className="flex min-h-9 items-center gap-2 rounded-full border border-[var(--jp-border)] bg-[var(--jp-bg)] py-1 pl-1 pr-3 transition hover:border-[var(--jp-accent)]"
+                  className="flex min-h-9 items-center gap-2 rounded-full border border-[var(--jp-border)] bg-[var(--jp-bg)] p-1 transition sm:pr-3 hover:border-[var(--jp-accent)]"
                 >
                   {currentAvatarUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
@@ -661,11 +746,11 @@ function StudentShellFrame({
                       className="h-7 w-7 rounded-full object-cover"
                     />
                   ) : (
-                    <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[var(--jp-accent)] text-xs font-semibold text-white">
+                    <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[var(--jp-accent)] text-xs font-semibold text-[var(--jp-on-accent)]">
                       {firstName.slice(0, 1).toUpperCase()}
                     </span>
                   )}
-                  <span className="hidden text-xs font-semibold text-[var(--jp-ink)] sm:inline">
+                  <span className="hidden max-w-40 truncate text-xs font-semibold text-[var(--jp-ink)] sm:inline">
                     {firstName}
                   </span>
                 </Link>
@@ -683,6 +768,7 @@ function StudentShellFrame({
                   : "mx-auto w-full max-w-6xl flex-1 px-4 py-5 sm:px-6 sm:py-7 lg:px-10 lg:py-9"
               }
             >
+              <ChoosePassword />
               {children}
             </main>
           </div>
@@ -806,7 +892,7 @@ function StudentShellFrame({
                 href={tab.href}
                 aria-current={tab.active ? "page" : undefined}
                 className={`relative flex min-h-12 flex-col items-center justify-center gap-0.5 px-1 py-1.5 transition-colors ${
-                  tab.active ? "font-semibold text-[var(--jp-accent)]" : "text-[var(--jp-muted)]"
+                  tab.active ? "font-semibold text-[var(--jp-accent-ink)]" : "text-[var(--jp-muted)]"
                 }`}
               >
                 {tab.active && (

@@ -32,7 +32,7 @@ export function SupportForm() {
     return (
       <div role="status">
         <p className="text-base text-[var(--jp-ink)]">Your message is with our team. We will answer by email.</p>
-        <button type="button" onClick={() => setState("idle")} className="mt-3 min-h-11 text-sm font-semibold text-[var(--jp-accent)] underline">
+        <button type="button" onClick={() => setState("idle")} className="mt-3 min-h-11 text-sm font-semibold text-[var(--jp-accent-ink)] underline">
           Write another message
         </button>
       </div>

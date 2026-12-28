@@ -122,7 +122,7 @@ export async function POST(request: Request) {
 
     const courseId = body.courseId && body.courseId !== "all" ? body.courseId : "recorded-bhakti-foundation";
     const courseDetails = COURSE_INTEREST_DETAILS[courseId] || COURSE_INTEREST_DETAILS["recorded-bhakti-foundation"];
-    const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://justprem.shop").replace(/\/+$/, "");
+    const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://justpremstore.shop").replace(/\/+$/, "");
 
     const subject =
       body.launchSubject?.trim() ||

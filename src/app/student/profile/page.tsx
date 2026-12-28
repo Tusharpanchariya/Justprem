@@ -256,7 +256,7 @@ export default function StudentProfilePage() {
                 className="h-16 w-16 rounded-full border border-[var(--jp-border)] object-cover"
               />
             ) : (
-              <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[var(--jp-sage)] font-serif text-2xl text-[var(--jp-accent)]">
+              <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[var(--jp-sage)] font-serif text-2xl text-[var(--jp-accent-ink)]">
                 {(fullName || "S").charAt(0).toUpperCase()}
               </div>
             )}

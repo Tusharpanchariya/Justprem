@@ -1,3 +1,4 @@
+import { escapeHtml } from "@/lib/escapeHtml";
 import { PRACTICE_STUDIO_ENABLED } from "@/lib/features";
 import {
   resolveAdminEmail,
@@ -5,13 +6,6 @@ import {
   resolveSmtpFromEmail,
   sendTransactionalEmails,
 } from "@/lib/mailer";
-
-function escapeHtml(value: string) {
-  return value.replace(
-    /[&<>'"]/g,
-    (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "'": "&#39;", '"': "&quot;" })[ch] || ch,
-  );
-}
 
 function fromAddressForProvider() {
   const hasSmtp = Boolean(process.env.SMTP_HOST?.trim() && process.env.SMTP_USER?.trim() && process.env.SMTP_PASSWORD?.trim());
@@ -30,7 +24,7 @@ export async function sendCourseRegistrationConfirmationEmail(params: {
   const safeName = escapeHtml(params.fullName);
   const safeCourse = escapeHtml(params.courseName);
   const safeNote = params.experienceNote ? escapeHtml(params.experienceNote) : "";
-  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://justprem.shop").replace(/\/+$/, "");
+  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://justpremstore.shop").replace(/\/+$/, "");
 
   const studentHtml = `<!doctype html><html><body style="margin:0;padding:0;background:#f7f5ef;font-family:Arial,Helvetica,sans-serif;color:#2f3330">
   <table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td style="padding:32px 16px">

@@ -1,5 +1,6 @@
 "use client";
 
+import { ENROLL_URL } from "@/lib/coursePricing";
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -11,7 +12,6 @@ import { LessonVideo } from "@/components/course/LessonVideo";
 import { CourseCurriculumAccordion } from "@/components/course/CourseCurriculumAccordion";
 
 const COURSE_URL = "/sound-of-devotion/recorded-foundation";
-const ENROLL_URL = `${COURSE_URL}?enroll=1`;
 const LESSON = COURSE_MODULES[0].lessons[0];
 
 export default function WatchPage() {

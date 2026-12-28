@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { attachDeviceCookie } from "@/lib/student/deviceSession";
+import { attachDeviceCookie, deviceLimitText, getMaxStudentDevices } from "@/lib/student/deviceSession";
 import { resolveStudentAccess, type StudentAccessContext } from "@/lib/student/studentContext";
 
 type AuthorizedStudentContext = Extract<StudentAccessContext, { authorized: true }>;
@@ -20,7 +20,7 @@ export async function requireStudentApi(
         response: NextResponse.json(
           {
             error:
-              "You have reached your maximum of two active devices. Please sign out from another device before continuing.",
+              deviceLimitText(await getMaxStudentDevices()),
             code: "DEVICE_LIMIT_REACHED",
             manageUrl: "/student/settings?tab=devices&limit=1",
             devices: ctx.devices ?? [],

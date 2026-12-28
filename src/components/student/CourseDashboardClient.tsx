@@ -1,10 +1,14 @@
 "use client";
 
+import { Level2Invitation } from "@/components/student/Level2Invitation";
+import { PdfDialog } from "@/components/student/PdfDialog";
+import { findLevel1Pdf, useLevel1Pdfs } from "@/hooks/useLevel1Pdfs";
+import { MODULE_PDF_KEYS } from "@/lib/student/level1Pdfs";
 import { useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Check, ChevronLeft, ChevronRight, Download, Lock, Play } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Download, FileText, Lock, Play } from "lucide-react";
 import {
   StudentShell,
   type NotificationItem,
@@ -14,7 +18,8 @@ import { LessonThumb } from "@/components/learning/LessonThumb";
 import { SaveLessonButton } from "@/components/student/SaveLessonButton";
 import { CourseOfferNote, CoursePrice } from "@/components/course/CoursePrice";
 import { moduleTitle } from "@/data/courseData";
-import { COURSES, LEVEL_1_ID, LEVEL_2_ID } from "@/lib/coursePricing";
+import { COURSES, ENROLL_URL, LEVEL_1_ID, LEVEL_2_ID } from "@/lib/coursePricing";
+import { WAITING_TEXT } from "@/lib/student/lessonOrder";
 
 export type DashboardData = {
   mode: "local_preview" | "authenticated";
@@ -77,7 +82,7 @@ export type DashboardData = {
       description: string;
       lesson_type: string;
       duration_seconds: number;
-      status: "Completed" | "In Progress" | "Not Started" | "Locked";
+      status: "Completed" | "In Progress" | "Not Started" | "Waiting" | "Locked";
       resourceCount: number;
     }>;
   }>;
@@ -85,15 +90,13 @@ export type DashboardData = {
   settings: { theme: ThemePreference };
 };
 
-const ENROLL_URL = "/sound-of-devotion/recorded-foundation?enroll=1";
-
 /** Level 2 has no lessons on the site yet; this shows the student that the place is theirs. */
 function Level2Strip() {
   const course = COURSES[LEVEL_2_ID];
   return (
     <section aria-label={course.name} className="flex shrink-0 flex-wrap items-center gap-x-5 gap-y-1 border-l-[3px] border-[var(--jp-copper)] bg-[var(--jp-surface)] px-5 py-3">
       <h2 className="font-serif text-xl text-[var(--jp-ink)]">{course.level} · {course.name}</h2>
-      <p className="text-sm text-[var(--jp-muted)]">You are registered. Live from 1 January.</p>
+      <p className="text-sm text-[var(--jp-muted)]">Your place is saved. Your lessons will appear here, and we will write to you about your four private lessons.</p>
     </section>
   );
 }
@@ -107,10 +110,14 @@ export function CourseDashboardClient({ initialData: data }: { initialData: Dash
   );
   const row = useRef<HTMLUListElement>(null);
   const [downloadNotice, setDownloadNotice] = useState("");
+  const [askedId, setAskedId] = useState<string | null>(null);
   const current = data.modules.find((mod) => mod.id === moduleId) ?? data.modules[0];
   const lessonHref = (id: string) => `/student/courses/${data.course.id}/lessons/${id}`;
 
   const hasLevel2 = data.enrolledCourseIds.includes(LEVEL_2_ID);
+  const { available: pdfs } = useLevel1Pdfs();
+  const modulePdf = findLevel1Pdf(MODULE_PDF_KEYS[current?.id ?? ""] ?? "");
+  const [pdfOpen, setPdfOpen] = useState(false);
 
   const downloadPdf = async (resourceId: string, fromModuleId: string) => {
     setDownloadNotice("");
@@ -254,6 +261,16 @@ export function CourseDashboardClient({ initialData: data }: { initialData: Dash
               <p className="text-sm text-[var(--jp-muted)]">
                 {data.enrolled ? `${current.completedLessons} of ${current.totalLessons} done` : `${current.totalLessons} lessons`}
               </p>
+              {data.enrolled && modulePdf && pdfs.has(modulePdf.key) && (
+                <button
+                  type="button"
+                  onClick={() => setPdfOpen(true)}
+                  className="inline-flex min-h-11 max-w-full cursor-pointer items-center gap-2 text-sm text-[var(--jp-ink)] underline underline-offset-4 hover:text-[var(--jp-copper-ink)]"
+                >
+                  <FileText aria-hidden="true" className="h-4 w-4 shrink-0" />
+                  <span className="truncate">{modulePdf.title}</span>
+                </button>
+              )}
               {current.resources.map((file) => (
                 <button
                   key={file.id}
@@ -285,20 +302,30 @@ export function CourseDashboardClient({ initialData: data }: { initialData: Dash
             )}
             <ul ref={row} className="grid [scrollbar-width:none] gap-x-4 gap-y-6 sm:grid-cols-2 lg:flex lg:overflow-x-auto lg:pb-3">
               {current.lessons.map((lesson) => {
-                const locked = lesson.status === "Locked";
+                const waiting = lesson.status === "Waiting";
+                const locked = waiting || lesson.status === "Locked";
+                const href = lesson.status === "Locked" ? ENROLL_URL : lessonHref(lesson.id);
+                // A waiting lesson answers with a kind word instead of opening.
+                const explain = waiting
+                  ? (event: React.MouseEvent) => {
+                      event.preventDefault();
+                      setAskedId(lesson.id);
+                    }
+                  : undefined;
                 const done = lesson.status === "Completed";
                 const Icon = locked ? Lock : Play;
                 return (
                   <li key={lesson.id} className="min-w-0 lg:w-[15.5rem] lg:shrink-0">
                     <Link
-                      href={locked ? ENROLL_URL : lessonHref(lesson.id)}
+                      href={href}
+                      onClick={explain}
                       prefetch={false}
-                      aria-label={`${lesson.lesson_number} ${lesson.title}, ${lesson.status}`}
+                      aria-label={`${lesson.lesson_number} ${lesson.title}, ${waiting ? "not open yet" : lesson.status}`}
                       className="group block text-[var(--jp-ink)]"
                     >
                       <span className="relative block aspect-video overflow-hidden bg-[#1C2F29]">
                         <LessonThumb
-                          number={lesson.lesson_number}
+                          lessonId={lesson.id}
                           sizes="(min-width: 1024px) 248px, (min-width: 640px) 50vw, 100vw"
                           className={`transition-transform duration-500 group-hover:scale-105 ${locked ? "opacity-60" : ""}`}
                         />
@@ -324,7 +351,8 @@ export function CourseDashboardClient({ initialData: data }: { initialData: Dash
                     </Link>
                     <div className="flex items-start pt-1">
                       <Link
-                        href={locked ? ENROLL_URL : lessonHref(lesson.id)}
+                        href={href}
+                        onClick={explain}
                         prefetch={false}
                         tabIndex={-1}
                         aria-hidden="true"
@@ -335,12 +363,15 @@ export function CourseDashboardClient({ initialData: data }: { initialData: Dash
                       </Link>
                       {data.enrolled && <SaveLessonButton compact lessonId={lesson.id} title={lesson.title} />}
                     </div>
+                    {askedId === lesson.id && <p role="status" className="pb-1 text-sm leading-relaxed text-[var(--jp-muted)]">{WAITING_TEXT}</p>}
                   </li>
                 );
               })}
             </ul>
           </section>
         )}
+        {data.enrolled && !hasLevel2 && <Level2Invitation className="mt-4 shrink-0" />}
+        {pdfOpen && modulePdf && <PdfDialog pdf={modulePdf} onClose={() => setPdfOpen(false)} />}
       </div>
       )}
     </StudentShell>

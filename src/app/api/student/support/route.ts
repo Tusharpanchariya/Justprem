@@ -1,4 +1,7 @@
-import { NextResponse } from "next/server";
+import { TEAM_EMAIL } from "@/lib/teamEmail";
+import { sendTransactionalEmails } from "@/lib/mailer";
+import { escapeHtml } from "@/lib/escapeHtml";
+import { after, NextResponse } from "next/server";
 import { z } from "zod";
 import { checkRateLimit } from "@/lib/security/rateLimit";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
@@ -33,5 +36,19 @@ export async function POST(request: Request) {
     console.error("Student support message was not saved:", saved?.error);
     return NextResponse.json({ error: "Your message was not sent. Please try again." }, { status: 500 });
   }
+  // The ticket is safe already, so a slow or failing mail server never loses the message.
+  after(async () => {
+    const mail = await sendTransactionalEmails([
+      {
+        fromName: "JustPrem Academy",
+        to: TEAM_EMAIL,
+        replyTo: ctx.profile.email,
+        subject: `Student support: ${ctx.profile.fullName}`,
+        text: `${ctx.profile.fullName} (${ctx.profile.email}) wrote:\n\n${parsed.data.message}`,
+        html: `<p><strong>${escapeHtml(ctx.profile.fullName)}</strong> (${escapeHtml(ctx.profile.email)}) wrote:</p><p style="white-space:pre-line">${escapeHtml(parsed.data.message)}</p>`,
+      },
+    ]);
+    if (!mail.ok) console.error("Student support email was not sent:", mail.errors);
+  });
   return jsonWithDeviceCookie(ctx, { success: true });
 }

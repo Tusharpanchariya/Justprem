@@ -1,19 +1,18 @@
 import { createHmac, randomBytes, timingSafeEqual, createHash } from "crypto";
 import { cookies, headers } from "next/headers";
 import { NextResponse } from "next/server";
+import { getAcademySettings } from "@/lib/academySettings";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 
 export const DEVICE_COOKIE_NAME = "jps_device";
 const DEVICE_COOKIE_MAX_AGE_SECONDS = 60 * 60 * 24 * 60;
 
-/**
- * Controls whether the per-student maximum active device limit and simultaneous
- * stream block are enforced. Kept opt-in via ENFORCE_STUDENT_DEVICE_LIMIT=true
- * while multi-device testing is in progress.
- */
-export function isDeviceLimitEnforced(): boolean {
-  return process.env.ENFORCE_STUDENT_DEVICE_LIMIT?.trim().toLowerCase() === "true";
-}
+const COUNT = ["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+export const deviceLimitText = (max: number) =>
+  `This login is already in use on ${COUNT[max] ?? max} ${max === 1 ? "device" : "devices"}. Sign out on one of them, or write to us and we will help you.`;
+
+/** Set in admin, two by default. */
+export const getMaxStudentDevices = async () => (await getAcademySettings()).maxDevices;
 
 export type DeviceSessionRecord = {
   id: string;
@@ -246,10 +245,7 @@ export async function registerOrValidateDeviceForUser(params: {
   const hdrs = params.request ? params.request.headers : await headers();
   const meta = parseDeviceMetadataFromHeaders(hdrs);
   let hashedSessionId = hashIdentifierForDb(identifier);
-  const rawMax = Number(process.env.STUDENT_MAX_ACTIVE_DEVICES || 2);
-  const maxDevices = Number.isFinite(rawMax) && rawMax >= 1 && rawMax <= 10 ? Math.floor(rawMax) : 2;
-  // 10 is the most the database function accepts. Without enforcement it saves two extra calls per request.
-  const deviceLimit = isDeviceLimitEnforced() ? maxDevices : 10;
+  const deviceLimit = await getMaxStudentDevices();
 
   let { data, error } = await runRegisterDeviceRpc(
     admin,
@@ -308,57 +304,6 @@ export async function registerOrValidateDeviceForUser(params: {
     | "registered"
     | "device_limit_reached"
     | "session_revoked";
-
-  if (!allowed && reason === "device_limit_reached" && !isDeviceLimitEnforced()) {
-    const { data: insertedRow, error: insertError } = await admin
-      .from("user_device_sessions")
-      .upsert(
-        {
-          user_id: params.userId,
-          session_identifier: hashedSessionId,
-          device_name: meta.deviceName || "Web Browser",
-          device_type: meta.deviceType,
-          browser: meta.browser || "Unknown",
-          operating_system: meta.operatingSystem || "Unknown",
-          ip_prefix: meta.ipPrefix,
-          country_hint: meta.countryHint,
-          user_agent_hash: meta.userAgentHash,
-          status: "active",
-          revoked_at: null,
-          last_active_at: new Date().toISOString(),
-        },
-        { onConflict: "user_id,session_identifier" },
-      )
-      .select("id")
-      .single();
-
-    if (insertError) {
-      console.error("Unlimited device session registration fallback error:", insertError);
-      return {
-        allowed: true,
-        reason: "registered",
-        activeCount: Number(row?.active_count ?? 1),
-        sessionId: null,
-        identifier,
-        newCookieValue,
-      };
-    }
-
-    const { count } = await admin
-      .from("user_device_sessions")
-      .select("id", { count: "exact", head: true })
-      .eq("user_id", params.userId)
-      .eq("status", "active");
-
-    return {
-      allowed: true,
-      reason: "registered",
-      activeCount: typeof count === "number" ? count : Number(row?.active_count ?? 1),
-      sessionId: (insertedRow?.id as string | undefined) ?? null,
-      identifier,
-      newCookieValue,
-    };
-  }
 
   return {
     allowed,

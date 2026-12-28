@@ -60,13 +60,13 @@ export default function StudentHelpPage() {
         <PortalSurface className="grid divide-y divide-[var(--jp-border)] md:grid-cols-2 md:divide-x">
           <div className="flex flex-col justify-between gap-4 p-6 sm:p-8">
             <div>
-              <BookOpen className="h-5 w-5 text-[var(--jp-accent)]" />
+              <BookOpen className="h-5 w-5 text-[var(--jp-accent-ink)]" />
               <h2 className="mt-3 font-serif text-2xl text-[var(--jp-ink)]">Course &amp; Lessons</h2>
               <p className="mt-2 text-sm leading-relaxed text-[var(--jp-muted)]">
                 Work through Modules 01–05 at your own pace. Lesson PDFs open under each video in the Lesson PDF tab, and all of them are together in Resources.
               </p>
             </div>
-            <Link href="/student" className="text-sm font-semibold text-[var(--jp-accent)] hover:underline">
+            <Link href="/student" className="text-sm font-semibold text-[var(--jp-accent-ink)] hover:underline">
               Open My Courses →
             </Link>
           </div>
@@ -79,20 +79,20 @@ export default function StudentHelpPage() {
                 Tap any key or click Hear Sound once to activate browser harmonium audio, then choose a key and sing along with the tanpura.
               </p>
             </div>
-            <Link href="/student/kirtan-guide" className="text-sm font-semibold text-[var(--jp-accent)] hover:underline">
+            <Link href="/student/kirtan-guide" className="text-sm font-semibold text-[var(--jp-accent-ink)] hover:underline">
               Open Kirtan Guide →
             </Link>
           </div>
 
           <div className="flex flex-col justify-between gap-4 p-6 sm:p-8">
             <div>
-              <Shield className="h-5 w-5 text-[var(--jp-accent)]" />
+              <Shield className="h-5 w-5 text-[var(--jp-accent-ink)]" />
               <h2 className="mt-3 font-serif text-2xl text-[var(--jp-ink)]">Two-Device Security Limit</h2>
               <p className="mt-2 text-sm leading-relaxed text-[var(--jp-muted)]">
                 Your enrollment allows up to two active browsers/devices at a time. You can review or sign out any inactive device anytime inside Settings.
               </p>
             </div>
-            <Link href="/student/settings?tab=devices" className="text-sm font-semibold text-[var(--jp-accent)] hover:underline">
+            <Link href="/student/settings?tab=devices" className="text-sm font-semibold text-[var(--jp-accent-ink)] hover:underline">
               Manage Active Devices →
             </Link>
           </div>
@@ -106,10 +106,10 @@ export default function StudentHelpPage() {
               </div>
             </div>
             <a
-              href="mailto:connect@justprem.shop"
+              href="mailto:justprem108@gmail.com"
               className="text-sm font-semibold text-[var(--jp-copper-ink)] hover:underline"
             >
-              Or write to connect@justprem.shop
+              Or write to justprem108@gmail.com
             </a>
           </div>
         </PortalSurface>

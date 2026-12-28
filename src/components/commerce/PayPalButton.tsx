@@ -32,13 +32,16 @@ declare global {
   }
 }
 
+/** What the server opened after the payment. `next` is set when the buyer is signed in. */
+export type OpenedPayment = { emailSent?: boolean; courseId?: string | null; next?: string | null };
+
 type PayPalButtonProps = {
   items: CartItem[];
   couponCode?: string;
   consentInput: Record<string, unknown>;
   termsAccepted: boolean;
   validateCheckout: () => boolean;
-  onSuccess: (paymentId: string, consentId: string) => Promise<void>;
+  onSuccess: (paymentId: string, consentId: string, opened: OpenedPayment) => Promise<void>;
   onProcessingChange: (isProcessing: boolean) => void;
 };
 
@@ -120,7 +123,7 @@ export function PayPalButton({
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ orderId: orderID }),
           });
-          const result = (await response.json()) as { paymentId?: string; consentId?: string; error?: string };
+          const result = (await response.json()) as OpenedPayment & { paymentId?: string; consentId?: string; error?: string };
 
           if (!response.ok || !result.paymentId) {
             const msg = result.error || "PayPal could not confirm your payment.";
@@ -130,7 +133,7 @@ export function PayPalButton({
             throw new Error(msg);
           }
 
-          await latestRef.current.onSuccess(result.paymentId, result.consentId || consentIdRef.current);
+          await latestRef.current.onSuccess(result.paymentId, result.consentId || consentIdRef.current, result);
         },
         onCancel: () => latestRef.current.onProcessingChange(false),
         onError: (paypalError) => {

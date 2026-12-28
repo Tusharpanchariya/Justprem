@@ -45,7 +45,7 @@ export default function AdminCourseLaunchPage() {
   const [launchMessage, setLaunchMessage] = useState(
     "Thank you for registering your interest with JustPrem Academy. Enrollment is now officially open for our Harmonium Course, including all step-by-step video modules and study PDFs.",
   );
-  const [courseUrl, setCourseUrl] = useState("https://justprem.shop/sound-of-devotion/recorded-foundation");
+  const [courseUrl, setCourseUrl] = useState("https://justpremstore.shop/sound-of-devotion/recorded-foundation");
   const [testEmail, setTestEmail] = useState("");
   const [sending, setSending] = useState(false);
   const [statusMsg, setStatusMsg] = useState("");

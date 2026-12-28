@@ -3,7 +3,8 @@
 import { useCart } from "@/lib/context/CartContext";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { LEVEL_1_ID, LEVEL_2_ID } from "@/lib/coursePricing";
+import { BOOK_ID, isCourseProduct, LEVEL_1_ID } from "@/lib/coursePricing";
+import { courseHome } from "@/lib/academy/courseHome";
 
 import { Suspense } from "react";
 
@@ -42,7 +43,9 @@ function CheckoutSuccessContent() {
 
   // "1" is how links from before Level 2 named the first course.
   const courseId = searchParams.get("course") === "1" ? LEVEL_1_ID : searchParams.get("course");
-  const paidCourse = paymentMethod !== "wise" && (courseId === LEVEL_1_ID || courseId === LEVEL_2_ID) ? courseId : null;
+  const paidCourse = paymentMethod !== "wise" && courseId && isCourseProduct(courseId) ? courseId : null;
+  // The email belongs to an account from before, so its link goes to the inbox.
+  const byEmail = searchParams.get("by_email") === "1";
   const courseOnly = Boolean(paidCourse) && searchParams.get("more") !== "1";
 
   const invoiceDownloadUrl =
@@ -130,9 +133,16 @@ function CheckoutSuccessContent() {
           ) : (
             <p className="text-charcoal/80 mb-6 max-w-lg mx-auto">
               Thank you for your purchase. Your payment has been securely processed.
-              {emailSent === false
+              {paymentMethod === "loves" ? "" : emailSent === false
                 ? " You can download your PDF invoice directly below while we finalize email delivery."
                 : " You will receive an email confirmation shortly with your PDF invoice attached."}
+            </p>
+          )}
+
+          {paidCourse && (
+            <p className="mb-6 max-w-lg text-base leading-7 text-charcoal">
+              {!courseOnly && "Level 1 of Sound of Devotion is our gift with your harmonium. "}
+              {byEmail && "We have sent you an email with a link that opens it with one tap. You can also sign in with the email of this order."}
             </p>
           )}
 
@@ -156,13 +166,13 @@ function CheckoutSuccessContent() {
           <div className="flex flex-wrap items-center justify-center gap-4">
             {paidCourse && (
               <a
-                href={paidCourse === LEVEL_1_ID ? `/student/courses/${LEVEL_1_ID}/lessons/1.1` : "/student"}
+                href={courseHome(paidCourse)}
                 className="px-8 py-4 bg-[#8e5239] text-ivory uppercase tracking-widest text-xs hover:bg-forest transition-colors"
               >
-                {paidCourse === LEVEL_1_ID ? "Open my first lesson" : "Open my courses"}
+                {paidCourse === LEVEL_1_ID ? "Open my first lesson" : paidCourse === BOOK_ID ? "Open my book" : "Open my courses"}
               </a>
             )}
-            {!courseOnly && invoiceDownloadUrl && (
+            {!courseOnly && paymentMethod !== "loves" && invoiceDownloadUrl && (
               <a
                 href={invoiceDownloadUrl}
                 className="px-8 py-4 bg-forest text-ivory uppercase tracking-widest text-xs hover:bg-forest/90 transition-colors"
@@ -170,7 +180,7 @@ function CheckoutSuccessContent() {
                 Download PDF Invoice
               </a>
             )}
-            {!courseOnly && consentId && paymentId && (
+            {!courseOnly && paymentMethod !== "loves" && consentId && paymentId && (
               <button
                 type="button"
                 onClick={handleResendInvoice}
@@ -184,7 +194,7 @@ function CheckoutSuccessContent() {
               Return Home
             </a>}
           </div>
-          {courseOnly && invoiceDownloadUrl && (
+          {courseOnly && paymentMethod !== "loves" && invoiceDownloadUrl && (
             <a href={invoiceDownloadUrl} className="mt-6 inline-flex min-h-11 items-center text-sm text-charcoal/70 underline underline-offset-4 hover:text-charcoal">
               Download your invoice (PDF)
             </a>

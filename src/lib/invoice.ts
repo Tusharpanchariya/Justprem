@@ -1,3 +1,4 @@
+import { TEAM_EMAIL } from "@/lib/teamEmail";
 import type { OrderDetails } from "@/lib/email";
 
 const pageWidth = 595;
@@ -84,7 +85,7 @@ export function createInvoicePdf(details: OrderDetails) {
   }
   y -= 12;
   text(paymentPending ? "TOTAL DUE" : "TOTAL PAID", 363, y, 11, true); text(`EUR ${details.cartTotal.toFixed(2)}`, 457, y, 13, true, "0.36 0.25 0.15"); rule(y - 13, 350, 203, "0.36 0.25 0.15");
-  const supportEmail = (process.env.SMTP_ADMIN_EMAIL || process.env.RESEND_ADMIN_EMAIL || "connect@justprem.shop").trim();
+  const supportEmail = (process.env.SMTP_ADMIN_EMAIL || process.env.RESEND_ADMIN_EMAIL || TEAM_EMAIL).trim();
   text(paymentPending ? "Your order will be prepared once the transfer has cleared." : "Thank you for choosing JustPrem Harmoniums.", 42, Math.max(94, y - 56), 9, false, "0.35 0.32 0.28");
   text(`Questions? ${supportEmail}`, 42, Math.max(76, y - 74), 9, false, "0.35 0.32 0.28");
 

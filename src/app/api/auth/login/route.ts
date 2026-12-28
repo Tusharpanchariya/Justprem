@@ -7,6 +7,8 @@ import {
   attachDeviceCookie,
   listStudentDeviceSessions,
   registerOrValidateDeviceForUser,
+  deviceLimitText,
+  getMaxStudentDevices,
 } from "@/lib/student/deviceSession";
 
 export async function POST(request: Request) {
@@ -79,7 +81,7 @@ export async function POST(request: Request) {
       return NextResponse.json(
         {
           error:
-            "You have reached your maximum of two active devices. Please sign out from another device before continuing.",
+            deviceLimitText(await getMaxStudentDevices()),
           code: "DEVICE_LIMIT_REACHED",
           manageUrl: "/student/settings?tab=devices&limit=1",
           devices,

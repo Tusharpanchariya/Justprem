@@ -16,7 +16,7 @@ export const getAvailableLevel1Pdfs = unstable_cache(
     const names = new Set((data ?? []).map((file: { name: string }) => file.name));
     return LEVEL_1_PDFS.map((pdf) => pdf.key).filter((key) => names.has(`${key}.pdf`));
   },
-  ["jp-level-1-pdfs-v1"],
+  ["jp-level-1-pdfs-v2"],
   { revalidate: 60 },
 );
 

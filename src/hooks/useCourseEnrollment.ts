@@ -6,7 +6,7 @@ import { useCart } from "@/lib/context/CartContext";
 import { COURSES, getCoursePrice } from "@/lib/coursePricing";
 import { getHarmoniumImageUrl } from "@/lib/media/harmoniumImages";
 
-/** Enrol button: sign in or create an account, then straight on to payment. */
+/** Enrol button: straight on to payment. The account is made afterwards, with the email of the payment. */
 export function useCourseEnrollment(courseId: string) {
   const router = useRouter();
   const { addItem, setIsCartOpen } = useCart();
@@ -23,14 +23,9 @@ export function useCourseEnrollment(courseId: string) {
       const data = (await response.json()) as {
         authorized?: boolean;
         alreadyEnrolled?: boolean;
-        loginUrl?: string;
         error?: string;
       };
 
-      if (response.status === 401 && data.loginUrl) {
-        router.push(data.loginUrl);
-        return;
-      }
       if (data.alreadyEnrolled) {
         router.push("/student");
         return;
@@ -51,13 +46,13 @@ export function useCourseEnrollment(courseId: string) {
       setIsCartOpen(false);
       router.push("/checkout");
     } catch {
-      setNotice("Could not verify your student session. Please try again.");
+      setNotice("There is no connection. Please try again.");
     } finally {
       setChecking(false);
     }
   }, [addItem, checking, courseId, router, setIsCartOpen]);
 
-  // Back from sign-in or sign-up with ?enroll=1: carry on to payment without another tap.
+  // A link with ?enroll=1, or back from sign-in: carry on to payment without another tap.
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     if (params.get("enroll") !== "1") return;

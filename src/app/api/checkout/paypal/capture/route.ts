@@ -1,64 +1,19 @@
 import { NextResponse } from "next/server";
-import { updateCheckoutPayment } from "@/lib/checkoutConsent";
-import { sendOrderConfirmationOnce } from "@/lib/orderConfirmation";
+import { openedAnswer } from "@/lib/academy/openedAnswer";
+import { fulfilPayment } from "@/lib/academy/orders";
+import { paypalRequest } from "@/lib/payments/paypal";
 
 export const runtime = "nodejs";
-
-type PayPalCapture = {
-  id?: string;
-  status?: string;
-};
+export const maxDuration = 60;
 
 type PayPalOrder = {
   status?: string;
-  details?: Array<{ description?: string }>;
+  details?: Array<{ issue?: string; description?: string }>;
   purchase_units?: Array<{
     custom_id?: string;
-    payments?: {
-      captures?: PayPalCapture[];
-    };
+    payments?: { captures?: Array<{ id?: string; status?: string }> };
   }>;
 };
-
-const paypalApiBaseUrl =
-  process.env.PAYPAL_ENVIRONMENT === "sandbox"
-    ? "https://api-m.sandbox.paypal.com"
-    : "https://api-m.paypal.com";
-
-function getErrorMessage(error: unknown) {
-  return error instanceof Error ? error.message : "Unable to capture the PayPal payment.";
-}
-
-async function getPayPalAccessToken() {
-  const clientId = process.env.NEXT_PUBLIC_PAYPAL_CLIENT_ID;
-  const clientSecret = process.env.PAYPAL_CLIENT_SECRET;
-
-  if (!clientId || !clientSecret) {
-    throw new Error("PayPal is not configured.");
-  }
-
-  const credentials = Buffer.from(`${clientId}:${clientSecret}`).toString("base64");
-  const response = await fetch(`${paypalApiBaseUrl}/v1/oauth2/token`, {
-    method: "POST",
-    headers: {
-      Authorization: `Basic ${credentials}`,
-      "Content-Type": "application/x-www-form-urlencoded",
-    },
-    body: "grant_type=client_credentials",
-    cache: "no-store",
-  });
-
-  if (!response.ok) {
-    throw new Error("PayPal authentication failed. Check the PayPal environment and credentials.");
-  }
-
-  const data = (await response.json()) as { access_token?: string };
-  if (!data.access_token) {
-    throw new Error("PayPal did not return an access token.");
-  }
-
-  return data.access_token;
-}
 
 export async function POST(request: Request) {
   try {
@@ -67,45 +22,23 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Invalid PayPal order." }, { status: 400 });
     }
 
-    const accessToken = await getPayPalAccessToken();
-    const response = await fetch(`${paypalApiBaseUrl}/v2/checkout/orders/${orderId}/capture`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        "Content-Type": "application/json",
-        "PayPal-Request-Id": crypto.randomUUID(),
-      },
-      cache: "no-store",
-    });
-    const order = (await response.json()) as PayPalOrder;
-    const capture = order.purchase_units?.[0]?.payments?.captures?.[0];
-    const consentId = order.purchase_units?.[0]?.custom_id;
-
-    if (!response.ok || order.status !== "COMPLETED" || capture?.status !== "COMPLETED" || !capture.id) {
+    let { ok, data: order } = await paypalRequest<PayPalOrder>(`/v2/checkout/orders/${orderId}/capture`, { method: "POST", body: {} });
+    // The first answer got lost on the way, but the payment went through.
+    if (!ok && order.details?.some((detail) => detail.issue === "ORDER_ALREADY_CAPTURED")) {
+      ({ ok, data: order } = await paypalRequest<PayPalOrder>(`/v2/checkout/orders/${orderId}`));
+    }
+    const unit = order.purchase_units?.[0];
+    const capture = unit?.payments?.captures?.[0];
+    if (!ok || order.status !== "COMPLETED" || capture?.status !== "COMPLETED" || !capture.id) {
       throw new Error(order.details?.[0]?.description || "PayPal could not confirm the payment.");
     }
 
-    await updateCheckoutPayment(consentId, { provider: "paypal", status: "paid", reference: capture.id });
-
-    let emailSent = false;
-    let emailError: string | null = null;
-    if (consentId) {
-      try {
-        await sendOrderConfirmationOnce({
-          consentId,
-          paymentId: capture.id,
-          paymentMethod: "paypal",
-        });
-        emailSent = true;
-      } catch (err) {
-        emailError = err instanceof Error ? err.message : "PayPal invoice email failed";
-        console.error("PayPal capture server email error:", err);
-      }
-    }
-
-    return NextResponse.json({ paymentId: capture.id, consentId, emailSent, emailError });
+    // PayPal keeps our order number on the order itself; the answer to a payment may leave it out.
+    const consentId = unit?.custom_id ?? (await paypalRequest<PayPalOrder>(`/v2/checkout/orders/${orderId}`)).data.purchase_units?.[0]?.custom_id;
+    const paid = await fulfilPayment({ consentId, provider: "paypal", reference: capture.id });
+    return openedAnswer(request, paid, { paymentId: capture.id, consentId });
   } catch (error) {
     console.error("PayPal capture error:", error);
-    return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
+    return NextResponse.json({ error: error instanceof Error ? error.message : "Unable to capture the PayPal payment." }, { status: 500 });
   }
 }

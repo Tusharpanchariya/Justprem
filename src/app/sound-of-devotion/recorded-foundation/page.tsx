@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { INSTRUCTORS } from "@/data/courseData";
+import { BookOffer } from "@/components/course/BookOffer";
 import { CourseHero } from "@/components/course/CourseHero";
 import { CourseCurriculumAccordion } from "@/components/course/CourseCurriculumAccordion";
 import { CourseFAQ } from "@/components/course/CourseFAQ";
@@ -30,6 +31,8 @@ function RecordedFoundationPage() {
           isOpening={checking}
           onSelectLockedLesson={() => void enroll()}
         />
+
+        <BookOffer />
 
         <section id="instructors">
           <h2 className="font-serif text-3xl text-charcoal sm:text-4xl">Your teachers</h2>
