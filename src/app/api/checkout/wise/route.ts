@@ -1,7 +1,4 @@
 import { NextResponse } from "next/server";
-import { openOrder } from "@/lib/academy/orders";
-import { openedAnswer } from "@/lib/academy/openedAnswer";
-import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import { LEVEL_1_ID } from "@/lib/coursePricing";
 import { checkRateLimit } from "@/lib/security/rateLimit";
 import {
@@ -15,7 +12,7 @@ export const runtime = "nodejs";
 export async function POST(request: Request) {
   try {
     const { consentId, reported } = await request.json();
-    const { orderId, snapshot } = await requirePayableOrder(consentId, "wise");
+    const { snapshot } = await requirePayableOrder(consentId, "wise");
     const foundation =
       snapshot.items.length === 1 && snapshot.items[0].id === LEVEL_1_ID;
     if (foundation) {
@@ -32,31 +29,8 @@ export async function POST(request: Request) {
         ).allowed
       )
         throw Error("Please try again later.");
-      const db = createSupabaseAdminClient();
-      if (!db) throw Error("The course service is unavailable.");
-      const claim = await db
-        .from("checkout_orders")
-        .update({
-          payment_status: "wise_review",
-          payment_provider: "wise",
-          payment_reference: consentId,
-        })
-        .eq("id", orderId)
-        .eq("payment_status", "pending")
-        .select("id")
-        .single();
-      if (claim.error)
-        throw Error(
-          "This transfer was already reported. Please check your email.",
-        );
-      const opened = await openOrder(db, orderId);
-      if (!opened.length) throw Error("Contact the team with order " + orderId);
-      return openedAnswer(
-        request,
-        { orderId, opened, emailSent: opened[0].emailSent, emailError: null },
-        { success: true, consentId },
-      );
     }
+    // A transfer opens nothing by itself: the team confirms it in admin first.
     await updateCheckoutPayment(consentId, {
       provider: "wise",
       status: "awaiting_payment",
