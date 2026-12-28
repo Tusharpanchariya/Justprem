@@ -1,6 +1,6 @@
 import { BOOK_ID, LEVEL_1_ID } from "@/lib/coursePricing";
 import { requireStudentApi } from "@/lib/student/apiAuth";
-import { getLevel1PdfLink } from "@/lib/student/level1PdfFiles";
+import { getLevel1PdfLink, readWeeklyPdf } from "@/lib/student/level1PdfFiles";
 import { LEVEL_1_PDFS, mayOpenLevel1Pdf } from "@/lib/student/level1Pdfs";
 
 /** A whole book is almost 50 MB, and a slow phone needs a few minutes for it. */
@@ -20,6 +20,18 @@ export async function GET(request: Request, context: { params: Promise<{ key: st
     return Response.json({ error: "This PDF is not part of what you have bought.", code: "ENROLLMENT_REQUIRED" }, { status: 403 });
   }
   const pdf = LEVEL_1_PDFS.find((item) => item.key === key);
+  const weekly = pdf && (await readWeeklyPdf(pdf.key));
+  if (weekly) {
+    return new Response(new Uint8Array(weekly), {
+      headers: {
+        "Content-Type": "application/pdf",
+        "Content-Length": String(weekly.length),
+        "Content-Disposition": `${new URL(request.url).searchParams.has("download") ? "attachment" : "inline"}; filename="${pdf.fileName}"`,
+        "Cache-Control": "private, no-store",
+        "X-Content-Type-Options": "nosniff",
+      },
+    });
+  }
   const link = pdf && (await getLevel1PdfLink(pdf.key));
   if (!link) return Response.json({ error: "This PDF is not available yet." }, { status: 404 });
 

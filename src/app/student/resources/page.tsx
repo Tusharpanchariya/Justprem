@@ -69,7 +69,7 @@ export default function StudentResourcesPage() {
     try {
       const res = await studentApiFetch("/api/student/dashboard", { signal });
       if (res.status === 401) {
-        router.push("/auth/login?next=/student/resources");
+        router.push(`/auth/login?next=${encodeURIComponent(`/student/resources${window.location.search}`)}`);
         return;
       }
       if (res.ok) setData((await res.json()) as DashboardModulesResponse);

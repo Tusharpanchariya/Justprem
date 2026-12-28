@@ -2,6 +2,7 @@ import { recheckPayments } from "@/lib/academy/recheckPayments";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import { studentPeople } from "@/lib/student/studentPeople";
 import { TEAM_EMAIL } from "@/lib/teamEmail";
+import { sendWeeklyLetter } from "@/lib/academy/weeklyLetter";
 import { sendTransactionalEmails } from "@/lib/mailer";
 import { academyMail } from "@/lib/academyMail";
 import { siteUrl } from "@/lib/siteUrl";
@@ -12,6 +13,8 @@ export async function GET(request: Request) {
   const db = createSupabaseAdminClient();
   if (!db) return new Response(null, { status: 503 });
   await recheckPayments(db).catch((error) => console.error("Payment check:", error));
+  // Only a second chance on the day itself, for a letter that did not go out in the morning.
+  await sendWeeklyLetter(db).catch((error) => console.error("Weekly letter:", error));
   const now = new Date(),
     month = new Date(now);
   month.setUTCMonth(month.getUTCMonth() + 1);
