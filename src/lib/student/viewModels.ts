@@ -1,12 +1,21 @@
 import { lessonPlayback } from "@/lib/student/bunnyStream";
 import {
-  getCachedCourseCatalog,
   getCourseCurriculumData,
-  getSingleLessonProgress,
   getStudentSettingsAndNotifications,
   type LessonProgressRecord,
 } from "@/lib/student/studentRepository";
 import type { StudentAccessContext } from "@/lib/student/studentContext";
+
+type Curriculum = Awaited<ReturnType<typeof getCourseCurriculumData>>;
+export type LessonStatus = "Completed" | "In Progress" | "Not Started" | "Waiting" | "Locked";
+
+/** "Locked" needs the course. "Waiting" opens when the lesson before it is finished. */
+function lessonStatus(lesson: { id: string; is_preview: boolean }, enrolled: boolean, curriculum: Curriculum, progress?: LessonProgressRecord | null): LessonStatus {
+  if (!enrolled && !lesson.is_preview) return "Locked";
+  if (enrolled && !curriculum.openLessons.has(lesson.id)) return "Waiting";
+  if (progress?.status === "completed") return "Completed";
+  return progress?.status === "in_progress" ? "In Progress" : "Not Started";
+}
 
 type AuthorizedContext = Extract<StudentAccessContext, { authorized: true }>;
 
@@ -105,7 +114,6 @@ export async function buildDashboardViewModel(ctx: AuthorizedContext, courseId =
           .map(({ id, title, description, questionCount }) => ({ id, title, description, questionCount })),
         lessons: modLessons.map((lesson) => {
           const prog = progressMap.get(lesson.id);
-          const unlocked = lesson.is_preview || enrolled;
           return {
             id: lesson.id,
             lesson_number: lesson.lesson_number,
@@ -114,13 +122,7 @@ export async function buildDashboardViewModel(ctx: AuthorizedContext, courseId =
             lesson_type: lesson.lesson_type,
             duration_seconds: lesson.duration_seconds,
             is_preview: lesson.is_preview,
-            status: !unlocked
-              ? ("Locked" as const)
-              : prog?.status === "completed"
-                ? ("Completed" as const)
-                : prog?.status === "in_progress"
-                  ? ("In Progress" as const)
-                  : ("Not Started" as const),
+            status: lessonStatus(lesson, enrolled, curriculum, prog),
             last_position_seconds: prog?.last_position_seconds ?? 0,
             resourceCount: curriculum.lessonResources.filter((r) => r.lesson_id === lesson.id).length,
           };
@@ -133,7 +135,7 @@ export async function buildDashboardViewModel(ctx: AuthorizedContext, courseId =
 }
 
 function assembleLessonViewPayload(params: {
-  catalog: Awaited<ReturnType<typeof getCachedCourseCatalog>>;
+  catalog: Curriculum;
   lessonIndex: number;
   enrolled: boolean;
   progress: LessonProgressRecord | null;
@@ -156,6 +158,7 @@ function assembleLessonViewPayload(params: {
   const prevLesson = lessonIndex > 0 ? catalog.lessons[lessonIndex - 1] : null;
   const nextLesson =
     lessonIndex < catalog.lessons.length - 1 ? catalog.lessons[lessonIndex + 1] : null;
+  const nextIsOpen = Boolean(nextLesson && (!enrolled || catalog.openLessons.has(nextLesson.id)));
 
   return {
     module: mod,
@@ -187,7 +190,7 @@ function assembleLessonViewPayload(params: {
         ? { id: prevLesson.id, lesson_number: prevLesson.lesson_number, title: prevLesson.title }
         : null,
       next: nextLesson
-        ? { id: nextLesson.id, lesson_number: nextLesson.lesson_number, title: nextLesson.title }
+        ? { id: nextLesson.id, lesson_number: nextLesson.lesson_number, title: nextLesson.title, open: nextIsOpen }
         : null,
     },
   };
@@ -195,17 +198,15 @@ function assembleLessonViewPayload(params: {
 
 /**
  * Lightweight switch builder used when switching lessons client-side inside the persistent player shell.
- * Skips student_settings, student_notifications, full outline rebuild, and other-lesson progress queries.
+ * Skips student_settings, student_notifications and the full outline rebuild.
  */
 export async function buildLessonSwitchPayload(
   ctx: AuthorizedContext,
   courseId: string,
   lessonId: string,
 ) {
-  const [catalog, progress] = await Promise.all([
-    getCachedCourseCatalog(courseId),
-    getSingleLessonProgress(ctx.userId, lessonId),
-  ]);
+  const catalog = await getCourseCurriculumData(courseId, ctx.userId);
+  const progress = catalog.progressList.find((item) => item.lesson_id === lessonId) ?? null;
 
   const lessonIndex = catalog.lessons.findIndex((l) => l.id === lessonId);
   if (lessonIndex === -1) {
@@ -217,6 +218,7 @@ export async function buildLessonSwitchPayload(
   if (!enrolled && !lesson.is_preview) {
     return { status: "forbidden" as const };
   }
+  if (enrolled && !catalog.openLessons.has(lesson.id)) return { status: "waiting" as const };
 
   return {
     status: "ok" as const,
@@ -244,6 +246,7 @@ export async function buildLessonPlayerViewModel(
   if (!enrolled && !lesson.is_preview) {
     return { status: "forbidden" as const };
   }
+  if (enrolled && !curriculum.openLessons.has(lesson.id)) return { status: "waiting" as const };
 
   const progressMap = new Map(curriculum.progressList.map((p) => [p.lesson_id, p]));
   const progress = progressMap.get(lesson.id) || null;
@@ -268,13 +271,7 @@ export async function buildLessonPlayerViewModel(
           title: l.title,
           lesson_type: l.lesson_type,
           duration_seconds: l.duration_seconds,
-          status: !(l.is_preview || enrolled)
-            ? ("Locked" as const)
-            : p?.status === "completed"
-              ? ("Completed" as const)
-              : p?.status === "in_progress"
-                ? ("In Progress" as const)
-                : ("Not Started" as const),
+          status: lessonStatus(l, enrolled, curriculum, p),
         };
       }),
   }));

@@ -1,3 +1,4 @@
+import { COURSE_CATALOG_TAG } from "@/lib/cacheTags";
 import { revalidateTag } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getVideoStatus } from "@/lib/video/bunnyStreamService";
@@ -54,7 +55,7 @@ export async function syncPrimaryLessonVideoPointer(admin: SupabaseClient, lesso
       .eq("id", lessonId);
   }
 
-  revalidateTag("jp-course-catalog-v1", "max");
+  revalidateTag(COURSE_CATALOG_TAG, { expire: 0 });
 }
 
 export async function syncCourseVideoFromBunny(

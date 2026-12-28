@@ -1,7 +1,10 @@
 "use client";
 
 import { LessonThumb } from "@/components/learning/LessonThumb";
-import { memo } from "react";
+import Link from "next/link";
+import { memo, useState } from "react";
+import { ENROLL_URL } from "@/lib/coursePricing";
+import { WAITING_TEXT } from "@/lib/student/lessonOrder";
 import {
   CheckCircle2,
   ChevronDown,
@@ -19,7 +22,8 @@ export type OutlineLessonItem = {
   title: string;
   lesson_type: string;
   duration_seconds: number;
-  status: "Completed" | "In Progress" | "Not Started" | "Locked";
+  /** "Waiting" opens after the lesson before it; "Locked" needs the course. */
+  status: "Completed" | "In Progress" | "Not Started" | "Waiting" | "Locked";
 };
 
 export type OutlineModuleItem = {
@@ -50,6 +54,7 @@ export const LessonCurriculum = memo(function LessonCurriculum({
   onSelectLesson: (lessonId: string) => void;
   variant?: "sidebar" | "inline";
 }) {
+  const [askedId, setAskedId] = useState<string | null>(null);
   const totalLessonsCount = outline.reduce((acc, m) => acc + m.lessons.length, 0);
   const completedCount = outline.reduce(
     (acc, m) => acc + m.lessons.filter((l) => l.status === "Completed").length,
@@ -73,7 +78,7 @@ export const LessonCurriculum = memo(function LessonCurriculum({
       <div className="border-b border-[var(--jp-border)] px-4 py-3.5 sm:px-5 sm:py-4">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <ListChecks className="h-4 w-4 text-[var(--jp-accent)]" />
+            <ListChecks className="h-4 w-4 text-[var(--jp-accent-ink)]" />
             <span className="font-serif text-base text-[var(--jp-ink)]">Course Curriculum</span>
           </div>
           <span className="jp-notation text-xs text-[var(--jp-muted)]">
@@ -122,7 +127,7 @@ export const LessonCurriculum = memo(function LessonCurriculum({
                   {mod.lessons.map((l) => {
                     const isPlaying = l.id === highlightedId;
                     const isCompleted = l.status === "Completed";
-                    const isLocked = l.status === "Locked";
+                    const isLocked = l.status === "Locked" || l.status === "Waiting";
 
                     const itemRow = (
                       <div
@@ -137,7 +142,7 @@ export const LessonCurriculum = memo(function LessonCurriculum({
                         {isLocked ? (
                           <Lock className="mt-0.5 h-4 w-4 shrink-0 text-[var(--jp-muted)]" />
                         ) : isCompleted ? (
-                          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[var(--jp-accent)]" />
+                          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[var(--jp-accent-ink)]" />
                         ) : (
                           <PlayCircle
                             className={`mt-0.5 h-4 w-4 shrink-0 ${
@@ -147,7 +152,7 @@ export const LessonCurriculum = memo(function LessonCurriculum({
                         )}
 
                         <span className="relative aspect-video w-24 shrink-0 overflow-hidden bg-[#1C2F29]">
-                          <LessonThumb number={l.lesson_number} sizes="96px" />
+                          <LessonThumb lessonId={l.id} sizes="96px" />
                         </span>
 
                         <div className="min-w-0 flex-1">
@@ -175,7 +180,24 @@ export const LessonCurriculum = memo(function LessonCurriculum({
                       </div>
                     );
 
-                    if (isLocked) return <div key={l.id}>{itemRow}</div>;
+                    if (l.status === "Waiting") {
+                      return (
+                        <div key={l.id}>
+                          <button
+                            type="button"
+                            onClick={() => setAskedId(l.id)}
+                            aria-label={`${l.lesson_number} ${l.title}, not open yet`}
+                            className="block w-full cursor-pointer text-left"
+                          >
+                            {itemRow}
+                          </button>
+                          {askedId === l.id && (
+                            <p role="status" className="px-5 pb-3.5 text-sm leading-relaxed text-[var(--jp-ink)]">{WAITING_TEXT}</p>
+                          )}
+                        </div>
+                      );
+                    }
+                    if (l.status === "Locked") return <Link key={l.id} href={ENROLL_URL} className="block">{itemRow}</Link>;
 
                     return (
                       <a

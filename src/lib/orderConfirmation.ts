@@ -22,6 +22,7 @@ type StoredOrderConsent = {
       couponCode?: string | null;
       referralCode?: string | null;
       invoiceEmailSentAt?: string;
+      invoiceEmailClaimedAt?: string | null;
       invoiceEmailProvider?: string | null;
       invoiceEmailLastError?: string | null;
     };
@@ -111,6 +112,17 @@ export async function sendOrderConfirmationOnce(params: {
 
   const orderDetails = buildOrderDetailsFromConsent(consent, params.paymentId, params.paymentMethod);
   const db = database();
+  // The thank-you page and the payment company's message arrive almost together: only one of them sends the email.
+  if (db && !params.forceResend) {
+    const { data: claimed, error } = await db
+      .from("checkout_orders")
+      .update({ order_snapshot: { ...order.order_snapshot, invoiceEmailClaimedAt: new Date().toISOString() } })
+      .eq("id", order.id)
+      .is("order_snapshot->>invoiceEmailClaimedAt", null)
+      .select("id")
+      .maybeSingle();
+    if (!error && !claimed) return { alreadySent: true, emailSent: true, provider: null };
+  }
 
   try {
     const delivery = await sendOrderEmail(orderDetails);
@@ -141,6 +153,7 @@ export async function sendOrderConfirmationOnce(params: {
         .update({
           order_snapshot: {
             ...order.order_snapshot,
+            invoiceEmailClaimedAt: null,
             invoiceEmailLastError: errMsg.slice(0, 400),
           },
         })

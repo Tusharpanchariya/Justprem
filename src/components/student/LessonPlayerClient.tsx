@@ -25,8 +25,9 @@ import { SaveLessonButton } from "@/components/student/SaveLessonButton";
 import { LessonVideo } from "@/components/course/LessonVideo";
 import { useLevel1Pdfs } from "@/hooks/useLevel1Pdfs";
 import { PRACTICE_STUDIO_ENABLED } from "@/lib/features";
+import { WAITING_TEXT } from "@/lib/student/lessonOrder";
 import { LESSON_PDF_LINKS } from "@/lib/student/level1Pdfs";
-import { BunnyLessonPlayer } from "@/components/student/BunnyLessonPlayer";
+import { ENROLL_URL } from "@/lib/coursePricing";
 import {
   PortalBadge,
   PortalBanner,
@@ -44,10 +45,7 @@ import {
   useLessonNavigation,
   type SwitchLessonPayload,
 } from "@/hooks/useLessonNavigation";
-import {
-  useVideoProgress,
-  type LessonProgressStatus,
-} from "@/hooks/useVideoProgress";
+import { readVideo, useVideoProgress, type LessonProgressStatus } from "@/hooks/useVideoProgress";
 
 const LessonPdfTab = dynamic(() => import("@/components/student/LessonPdfTab").then((m) => m.LessonPdfTab), { ssr: false });
 
@@ -92,39 +90,34 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
     resourceId: string;
   } | null>(null);
 
-  const updateOutlineStatus = useCallback((lessonId: string, nextStatus: LessonProgressStatus) => {
-    const mapped =
-      nextStatus === "completed"
-        ? ("Completed" as const)
-        : nextStatus === "in_progress"
-          ? ("In Progress" as const)
-          : ("Not Started" as const);
+  const [justFinishedId, setJustFinishedId] = useState<string | null>(null);
 
-    setOutline((prev) =>
-      prev.map((mod) => ({
+  const onSaved = useCallback((lessonId: string, { status, justFinished }: { status: LessonProgressStatus; justFinished: boolean }) => {
+    setOutline((prev) => {
+      const ids = prev.flatMap((mod) => mod.lessons.map((l) => l.id));
+      const opened = status === "completed" ? ids[ids.indexOf(lessonId) + 1] : null;
+      return prev.map((mod) => ({
         ...mod,
-        lessons: mod.lessons.map((l) => (l.id === lessonId ? { ...l, status: mapped } : l)),
-      })),
-    );
+        lessons: mod.lessons.map((l) => {
+          if (l.id === lessonId && l.status !== "Completed") return { ...l, status: status === "completed" ? "Completed" : "In Progress" };
+          return l.id === opened && l.status === "Waiting" ? { ...l, status: "Not Started" } : l;
+        }),
+      }));
+    });
+    if (justFinished) setJustFinishedId(lessonId);
   }, []);
 
-  const { savingProgress, trackCurrentPosition, saveProgress, flushLessonProgress } =
-    useVideoProgress({
-      courseId: initialData.course.id,
-      onStatusUpdated: updateOutlineStatus,
-    });
+  const saveProgress = useVideoProgress({ courseId: initialData.course.id, onSaved });
 
   const handleBeforeSwitch = useCallback(
     (leavingLessonId: string) => {
-      if (videoRef.current && videoRef.current.currentTime > 1) {
-        trackCurrentPosition(leavingLessonId, videoRef.current.currentTime);
-      }
-      flushLessonProgress(leavingLessonId);
+      const video = videoRef.current;
+      if (video && video.currentTime > 1) void saveProgress(leavingLessonId, readVideo(video), { force: true, keepalive: true });
       setConcurrentBlockedMsg(null);
       setDownloadMessage("");
       setActiveTab("overview");
     },
-    [flushLessonProgress, trackCurrentPosition],
+    [saveProgress],
   );
 
   const initialSwitchPayload: SwitchLessonPayload = useMemo(
@@ -182,6 +175,13 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
     return current.progress.status;
   }, [outline, current.lesson.id, current.progress.status]);
 
+  const finished = activeLessonStatus === "completed";
+  // From the lesson list, because it knows at once when a lesson opens.
+  const nextLesson = useMemo(() => {
+    const lessons = outline.flatMap((mod) => mod.lessons);
+    return lessons[lessons.findIndex((lesson) => lesson.id === current.lesson.id) + 1] ?? null;
+  }, [outline, current.lesson.id]);
+
   const requestAuthorizedPlayback = useCallback(
     async (
       targetVideoId?: string | null,
@@ -228,56 +228,15 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
     [current.lesson.id, initialData.course.id, invalidateCachedLesson, setCurrent],
   );
 
-  const handleBunnyProgressTick = useCallback(
-    (seconds: number, durationSeconds: number) => {
-      trackCurrentPosition(current.lesson.id, seconds);
-      const pct = durationSeconds > 0 ? seconds / durationSeconds : 0;
-      void saveProgress(current.lesson.id, {
-        status: pct >= 0.92 ? "completed" : undefined,
-        positionSeconds: seconds,
-        watchSeconds: seconds,
-      });
-    },
-    [current.lesson.id, saveProgress, trackCurrentPosition],
-  );
-
-  const handleBunnyPaused = useCallback(
-    (seconds: number) => {
-      trackCurrentPosition(current.lesson.id, seconds);
-      void saveProgress(current.lesson.id, {
-        positionSeconds: seconds,
-        watchSeconds: seconds,
-        force: true,
-      });
-    },
-    [current.lesson.id, saveProgress, trackCurrentPosition],
-  );
-
-  const handleBunnyCompleted = useCallback(
-    (durationSeconds: number) => {
-      void saveProgress(current.lesson.id, {
-        status: "completed",
-        positionSeconds: durationSeconds > 0 ? durationSeconds : undefined,
-        watchSeconds: durationSeconds > 0 ? durationSeconds : undefined,
-        force: true,
-      });
-    },
-    [current.lesson.id, saveProgress],
-  );
-
-  // Fallback local <video> periodic position save
+  // Reports what was played, every quarter of a minute.
   useEffect(() => {
     if (!current.playback.directVideoUrl) return;
     const interval = window.setInterval(() => {
-      const vid = videoRef.current;
-      if (vid && !vid.paused && vid.currentTime > 1) {
-        const pos = Math.floor(vid.currentTime);
-        trackCurrentPosition(current.lesson.id, pos);
-        void saveProgress(current.lesson.id, { positionSeconds: pos, watchSeconds: pos });
-      }
+      const video = videoRef.current;
+      if (video && !video.paused) void saveProgress(current.lesson.id, readVideo(video));
     }, 15_000);
     return () => window.clearInterval(interval);
-  }, [current.lesson.id, current.playback.directVideoUrl, saveProgress, trackCurrentPosition]);
+  }, [current.lesson.id, current.playback.directVideoUrl, saveProgress]);
 
   const handleResourceAccess = async (
     scope: "lesson" | "module",
@@ -385,7 +344,7 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
             {/* Breadcrumb & Stage Controls */}
             <div className="flex flex-wrap items-center justify-between gap-2.5">
               <nav aria-label="Breadcrumb" className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs text-[var(--jp-muted)] sm:gap-2">
-                <Link href="/student" className="inline-flex min-h-9 items-center gap-1 font-semibold text-[var(--jp-ink)] hover:text-[var(--jp-accent)]">
+                <Link href="/student" className="inline-flex min-h-9 items-center gap-1 font-semibold text-[var(--jp-ink)] hover:text-[var(--jp-accent-ink)]">
                   <ArrowLeft className="h-3.5 w-3.5 sm:hidden" />
                   <span>My Courses</span>
                 </Link>
@@ -458,22 +417,6 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
                     Stop Other Stream &amp; Play Here
                   </PortalButton>
                 </div>
-              ) : current.playback.embedUrl ? (
-                <BunnyLessonPlayer
-                  embedUrl={current.playback.embedUrl}
-                  title={`${current.lesson.lesson_number} ${current.lesson.title}`}
-                  thumbnailUrl={current.playback.thumbnailUrl}
-                  expiresAt={current.playback.expiresAt}
-                  startPositionSeconds={current.progress.last_position_seconds}
-                  isSwitching={Boolean(switchingToId)}
-                  onProgressTick={handleBunnyProgressTick}
-                  onPaused={handleBunnyPaused}
-                  onCompleted={handleBunnyCompleted}
-                  onHeartbeat={() =>
-                    void requestAuthorizedPlayback(selectedVideoId, { action: "heartbeat" })
-                  }
-                  onRetryStream={() => void requestAuthorizedPlayback(selectedVideoId)}
-                />
               ) : current.playback.directVideoUrl ? (
                 <div className="relative w-full">
                   {switchingToId && (
@@ -486,26 +429,18 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
                     ref={videoRef}
                     src={current.playback.directVideoUrl}
                     title={current.lesson.title}
-                    poster={lessonThumb(current.lesson.lesson_number)}
+                    poster={lessonThumb(current.lesson.id)}
                     onLoadedMetadata={() => {
                       if (videoRef.current && current.progress.last_position_seconds > 2) {
                         videoRef.current.currentTime = current.progress.last_position_seconds;
                       }
                     }}
-                    onPause={() => {
-                      if (videoRef.current) {
-                        const pos = Math.floor(videoRef.current.currentTime);
-                        trackCurrentPosition(current.lesson.id, pos);
-                        void saveProgress(current.lesson.id, {
-                          positionSeconds: pos,
-                          watchSeconds: pos,
-                          force: true,
-                        });
-                      }
+                    onPlayingChange={() => {
+                      if (videoRef.current) void saveProgress(current.lesson.id, readVideo(videoRef.current), { force: true });
                     }}
-                    onEnded={() =>
-                      void saveProgress(current.lesson.id, { status: "completed", force: true })
-                    }
+                    onEnded={() => {
+                      if (videoRef.current) void saveProgress(current.lesson.id, readVideo(videoRef.current), { force: true });
+                    }}
                   />
                 </div>
               ) : (
@@ -571,24 +506,9 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
               </div>
 
               <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center">
-                <PortalButton
-                  variant={activeLessonStatus === "completed" ? "secondary" : "primary"}
-                  size="sm"
-                  disabled={savingProgress}
-                  className="w-full sm:order-2 sm:w-auto"
-                  onClick={() =>
-                    void saveProgress(current.lesson.id, {
-                      status: activeLessonStatus === "completed" ? "in_progress" : "completed",
-                      force: true,
-                    })
-                  }
-                >
-                  <CheckCircle2
-                    className={`h-4 w-4 ${
-                      activeLessonStatus === "completed" ? "text-[var(--jp-accent)]" : ""
-                    }`}
-                  />
-                  {activeLessonStatus === "completed" ? "Completed" : "Mark complete"}
+                <PortalButton variant="secondary" size="sm" disabled className="w-full sm:order-2 sm:w-auto">
+                  <CheckCircle2 aria-hidden="true" className={`h-4 w-4 ${finished ? "text-[var(--jp-accent-ink)]" : ""}`} />
+                  {finished ? "Completed" : "Mark complete"}
                 </PortalButton>
 
                 <div className="grid grid-cols-2 gap-2.5 sm:contents">
@@ -609,23 +529,33 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
                     <span className="sm:hidden" />
                   )}
 
-                  {current.navigation.next ? (
-                    <a
-                      href={`/student/courses/${initialData.course.id}/lessons/${current.navigation.next.id}`}
-                      onClick={(e) => {
-                        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-                        e.preventDefault();
-                        void switchLesson(current.navigation.next!.id);
-                      }}
-                      className="jp-button jp-button--secondary jp-button--sm sm:order-3"
+                  {nextLesson && (nextLesson.status === "Locked" ? (
+                    <PortalLinkButton href={ENROLL_URL} size="sm" className="sm:order-3">
+                      Next
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </PortalLinkButton>
+                  ) : (
+                    <PortalButton
+                      variant={finished ? "primary" : "secondary"}
+                      size="sm"
+                      disabled={nextLesson.status === "Waiting"}
+                      title={nextLesson.status === "Waiting" ? WAITING_TEXT : undefined}
+                      className="sm:order-3"
+                      onClick={() => void switchLesson(nextLesson.id)}
                     >
                       Next
                       <ArrowRight className="h-3.5 w-3.5" />
-                    </a>
-                  ) : null}
+                    </PortalButton>
+                  ))}
                 </div>
               </div>
             </header>
+
+            {justFinishedId === current.lesson.id && (
+              <PortalBanner tone="success" icon={<CheckCircle2 aria-hidden="true" className="h-4 w-4 text-[var(--jp-accent-ink)]" />}>
+                {nextLesson ? "Beautiful. Your next lesson is open." : "Beautiful. You have seen every lesson."}
+              </PortalBanner>
+            )}
 
             <SaveLessonButton lessonId={current.lesson.id} title={current.lesson.title} />
 
@@ -792,7 +722,7 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
                                   className="flex flex-col justify-between gap-4 p-5 sm:flex-row sm:items-center"
                                 >
                                   <div className="flex min-w-0 items-start gap-3.5">
-                                    <FileText className="mt-0.5 h-5 w-5 shrink-0 text-[var(--jp-accent)]" />
+                                    <FileText className="mt-0.5 h-5 w-5 shrink-0 text-[var(--jp-accent-ink)]" />
                                     <div className="min-w-0">
                                       <p className="text-sm font-semibold text-[var(--jp-ink)]">{r.title}</p>
                                       {r.description && (

@@ -1,3 +1,4 @@
+import { WAITING_TEXT } from "@/lib/student/lessonOrder";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -45,6 +46,17 @@ export default async function LessonPlayerPage({
           <Link href="/student" className="mt-3 inline-block text-xs text-[var(--jp-copper-ink)] underline">
             Return to My Courses
           </Link>
+        </div>
+      </StudentShell>
+    );
+  }
+
+  if (result.status === "waiting") {
+    return (
+      <StudentShell studentName={access.profile.fullName} mode={access.mode}>
+        <div className="border border-[var(--jp-border)] bg-[var(--jp-surface)] p-6 sm:p-8">
+          <p className="font-serif text-xl leading-snug text-[var(--jp-ink)]">{WAITING_TEXT}</p>
+          <Link href="/student" className="jp-button jp-button--primary mt-5">Back to my lesson</Link>
         </div>
       </StudentShell>
     );

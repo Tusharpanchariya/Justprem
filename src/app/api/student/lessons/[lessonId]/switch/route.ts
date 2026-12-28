@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { jsonWithDeviceCookie, requireStudentApi } from "@/lib/student/apiAuth";
+import { WAITING_TEXT } from "@/lib/student/lessonOrder";
 import { buildLessonSwitchPayload } from "@/lib/student/viewModels";
 
 export const runtime = "nodejs";
@@ -23,6 +24,9 @@ export async function GET(
   const result = await buildLessonSwitchPayload(ctx, courseId, lessonId);
   if (result.status === "not_found") {
     return NextResponse.json({ error: "Lesson not found." }, { status: 404 });
+  }
+  if (result.status === "waiting") {
+    return NextResponse.json({ error: WAITING_TEXT, code: "LESSON_WAITING" }, { status: 403 });
   }
   if (result.status === "forbidden") {
     return NextResponse.json(

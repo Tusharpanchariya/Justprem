@@ -5,13 +5,14 @@ import { useEffect, useRef, useState } from "react";
 
 import Script from "next/script";
 import { useRouter } from "next/navigation";
-import { PayPalButton } from "@/components/commerce/PayPalButton";
+import { PayPalButton, type OpenedPayment } from "@/components/commerce/PayPalButton";
 import { getDialCode, LocationFields, PhoneCountryField } from "@/components/commerce/LocationFields";
 import Link from "next/link";
 import { CourseOfferNote } from "@/components/course/CoursePrice";
 import { useCourseOffer } from "@/hooks/useCourseOffer";
 import { COURSES, formatEUR, isCourseProduct, PAYPAL_COURSE_FEE_PERCENT } from "@/lib/coursePricing";
-import { getDeliveryFee, getPayPalFee } from "@/lib/pricing";
+import { getDeliveryFee, getPayPalFee, type OrderDiscount } from "@/lib/pricing";
+import { LovesLine } from "@/components/commerce/LovesLine";
 import { PurchaseTermsAgreement } from "@/components/commerce/PurchaseTermsAgreement";
 import { HARMONIUM_POLICY_VERSION } from "@/lib/harmoniumPurchasePolicies";
 
@@ -58,7 +59,8 @@ export default function CheckoutPage() {
   const [postalCode, setPostalCode] = useState("");
   const [referralCode, setReferralCode] = useState("");
   const [couponInput, setCouponInput] = useState("");
-  const [appliedCoupon, setAppliedCoupon] = useState<{ code: string; description: string; discount: number } | null>(null);
+  const [appliedCoupon, setAppliedCoupon] = useState<OrderDiscount | null>(null);
+  const [signedIn, setSignedIn] = useState(false);
   const [couponError, setCouponError] = useState("");
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [acceptedFingerprint, setAcceptedFingerprint] = useState("");
@@ -68,12 +70,16 @@ export default function CheckoutPage() {
   const fullPhone = `${getDialCode(phoneCountryCode)}${phone.replace(/[^0-9]/g, "")}`;
   const previousFingerprint = useRef("");
   const deliveryFee = getDeliveryFee(items);
-  const paypalFee = getPayPalFee(items, appliedCoupon?.discount, paymentMethod);
-  const payPalExtra = getPayPalFee(items, appliedCoupon?.discount, "paypal");
+  const paypalFee = getPayPalFee(items, appliedCoupon, paymentMethod);
+  const payPalExtra = getPayPalFee(items, appliedCoupon, "paypal");
   const orderTotal = Math.max(0, cartTotal + deliveryFee - (appliedCoupon?.discount || 0)) + paypalFee;
-  const checkoutFingerprint = JSON.stringify([items.map(({ id, quantity }) => [id, quantity]), orderTotal, appliedCoupon?.code, referralCode.trim(), email, name, fullPhone, address, city, region, country, countryCode, postalCode]);
+  // A free code opens the course at once; loves can also pay a whole order.
+  const freeByCode = courseOnly && items.length === 1 && appliedCoupon?.kind === "code" && orderTotal === 0;
+  const paidByLoves = appliedCoupon?.kind === "loves" && orderTotal === 0;
+  const nothingToPay = freeByCode || paidByLoves;
+  const checkoutFingerprint = JSON.stringify([items.map(({ id, quantity }) => [id, quantity]), orderTotal, appliedCoupon?.code, appliedCoupon?.loves, referralCode.trim(), email, name, fullPhone, address, city, region, country, countryCode, postalCode]);
   const termsAreCurrent = termsAccepted && acceptedFingerprint === checkoutFingerprint;
-  const consentInput = { accepted: termsAreCurrent, policyVersion: HARMONIUM_POLICY_VERSION, countryCode, country, email, name, phone: fullPhone, address, city, region, postalCode, referralCode: referralCode.trim(), paymentMethod, shownTotal: orderTotal };
+  const consentInput = { accepted: termsAreCurrent, policyVersion: HARMONIUM_POLICY_VERSION, countryCode, country, email, name, phone: fullPhone, address, city, region, postalCode, referralCode: referralCode.trim(), paymentMethod: paidByLoves ? "loves" : paymentMethod, shownTotal: orderTotal, loves: appliedCoupon?.loves };
   useEffect(() => {
     if (previousFingerprint.current && previousFingerprint.current !== checkoutFingerprint) {
       setTermsAccepted(false);
@@ -82,7 +88,7 @@ export default function CheckoutPage() {
     }
     previousFingerprint.current = checkoutFingerprint;
   }, [checkoutFingerprint]);
-  // A course belongs to a student account: sign in first, then use that account's details.
+  // Nobody has to sign in before paying. Whoever is signed in buys for their own account.
   useEffect(() => {
     if (!hasCourse) return;
     let active = true;
@@ -91,25 +97,56 @@ export default function CheckoutPage() {
         const ids = courseKey.split(",");
         for (const id of ids) {
           const response = await fetch(`/api/courses/${id}/enroll-intent`, { method: "POST", cache: "no-store" });
-          const data = (await response.json()) as { alreadyEnrolled?: boolean; loginUrl?: string; error?: string; student?: { email: string; fullName: string } };
+          const data = (await response.json()) as { alreadyEnrolled?: boolean; error?: string; student?: { email: string; fullName: string } | null };
           if (!active) return;
-          if (data.loginUrl) { router.replace(data.loginUrl); return; }
           // Already theirs: take it out of the cart, never charge twice.
           if (data.alreadyEnrolled) { removeItem(id); if (courseOnly && ids.length === 1) router.replace("/student"); return; }
-          if (!data.student) { setCheckoutError(data.error || "Could not check your student account. Please reload the page."); return; }
+          if (!response.ok) { setCheckoutError(data.error || "Could not check your course. Please reload the page."); return; }
+          if (!data.student) return;
+          setSignedIn(true);
           setEmail(data.student.email);
           setName((current) => current || data.student!.fullName);
         }
-      } catch { if (active) setCheckoutError("Could not check your student account. Please reload the page."); }
+      } catch { if (active) setCheckoutError("There is no connection. Please reload the page."); }
     })();
     return () => { active = false; };
   }, [hasCourse, courseKey, courseOnly, removeItem, router]);
-  const applyCoupon = async () => {
+  const applyCoupon = async (typed = couponInput) => {
     setCouponError("");
-    const response = await fetch("/api/coupon", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: couponInput, subtotal: cartTotal }) });
-    const result = (await response.json()) as { coupon?: { code: string; description: string; discount: number }; error?: string };
-    if (!response.ok || !result.coupon) { setAppliedCoupon(null); setCouponError(result.error || "That coupon code is not valid."); return; }
-    setAppliedCoupon(result.coupon); setCouponInput(result.coupon.code);
+    try {
+      const response = await fetch("/api/coupon", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: typed, email, items: items.map(({ id, quantity }) => ({ id, quantity })) }) });
+      const result = (await response.json()) as { coupon?: OrderDiscount; error?: string };
+      if (!response.ok || !result.coupon) { setAppliedCoupon(null); setCouponError(result.error || "That coupon code is not valid."); return; }
+      setAppliedCoupon(result.coupon); setCouponInput(result.coupon.code ?? "");
+    } catch { setCouponError("There is no connection. Please try again."); }
+  };
+  // From "I have a code": the code is in the address already.
+  const codeFromAddress = useRef(false);
+  useEffect(() => {
+    const code = new URLSearchParams(window.location.search).get("code");
+    if (!code || codeFromAddress.current || !items.length) return;
+    codeFromAddress.current = true;
+    queueMicrotask(() => { setCouponInput(code); void applyCoupon(code); });
+  });
+  /** After paying: a new student goes straight to the first lesson, everyone else to the thank-you page. */
+  const finish = async (paymentId: string, consentId: string, method: string, opened: OpenedPayment) => {
+    let emailSent = method === "loves" || Boolean(opened.emailSent);
+    if (!emailSent) {
+      try { emailSent = (await sendOrderConfirmation(paymentId, method, consentId)).emailSent; }
+      catch (error) { console.error("The order email could not be sent:", error); }
+    }
+    clearCart();
+    if (courseOnly && opened.next && emailSent) { window.location.assign(opened.next); return; }
+    const course = opened.courseId ? `&course=${encodeURIComponent(opened.courseId)}${courseOnly ? "" : "&more=1"}${opened.next ? "" : "&by_email=1"}` : courseFlag;
+    router.push(`/checkout/success?payment_id=${encodeURIComponent(paymentId)}&consent_id=${encodeURIComponent(consentId)}&method=${method}&email_sent=${emailSent ? "1" : "0"}${course}`);
+  };
+  const openWithCode = async () => {
+    const response = await fetch("/api/access/code", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: appliedCoupon?.code, name, email }) });
+    const result = (await response.json()) as { next?: string; note?: string; error?: string };
+    if (!response.ok) { setCheckoutError(result.error || "Your course could not be opened just now."); return; }
+    clearCart();
+    if (result.next) window.location.assign(result.next);
+    else router.push("/auth/code?opened=1");
   };
   const sendOrderConfirmation = async (paymentId: string, method: string, consentId: string): Promise<{ emailSent: boolean }> => {
     const response = await fetch("/api/checkout/success", {
@@ -125,16 +162,36 @@ export default function CheckoutPage() {
   const handlePayment = async (e: React.FormEvent) => {
     e.preventDefault();
     if (items.length === 0) return;
+    if (freeByCode) {
+      setCheckoutError("");
+      setIsProcessing(true);
+      try { await openWithCode(); } catch { setCheckoutError("There is no connection. Please try again."); } finally { setIsProcessing(false); }
+      return;
+    }
     if (!termsAreCurrent) { setTermsError(true); return; }
     if (!checkoutFormRef.current?.reportValidity()) return;
 
-    if (paymentMethod === "razorpay" && !window.Razorpay) {
+    if (!paidByLoves && paymentMethod === "razorpay" && !window.Razorpay) {
       alert("Razorpay is still loading. Please try again in a moment.");
       return;
     }
 
     setCheckoutError("");
     setIsProcessing(true);
+
+    if (paidByLoves) {
+      try {
+        const response = await fetch("/api/checkout/accept-terms", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...consentInput, items }) });
+        const accepted = (await response.json()) as { consentId?: string; error?: string };
+        if (!response.ok || !accepted.consentId) { setCheckoutError(accepted.error || "We could not record your terms acceptance."); return; }
+        const payment = await fetch("/api/checkout/loves", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ consentId: accepted.consentId }) });
+        const paid = (await payment.json()) as OpenedPayment & { error?: string };
+        if (!payment.ok) { setCheckoutError(paid.error || "Your loves could not be used just now."); return; }
+        await finish(accepted.consentId, accepted.consentId, "loves", paid);
+      } catch (error) { setCheckoutError(error instanceof Error ? error.message : "Unable to continue."); }
+      finally { setIsProcessing(false); }
+      return;
+    }
 
     if (paymentMethod === "wise") {
       try {
@@ -197,21 +254,13 @@ export default function CheckoutPage() {
                 signature: response.razorpay_signature,
               }),
             });
-            const verification = (await verificationResponse.json()) as { error?: string };
+            const verification = (await verificationResponse.json()) as OpenedPayment & { error?: string };
 
             if (!verificationResponse.ok) {
               throw new Error(verification.error || "Razorpay could not verify your payment.");
             }
 
-            let razorpayEmailSent = false;
-            try {
-              const mailRes = await sendOrderConfirmation(response.razorpay_payment_id, "razorpay", acceptance.consentId!);
-              razorpayEmailSent = mailRes.emailSent;
-            } catch (emailError) {
-              console.error("Razorpay confirmation email could not be sent:", emailError);
-            }
-            clearCart();
-            router.push(`/checkout/success?payment_id=${encodeURIComponent(response.razorpay_payment_id)}&consent_id=${encodeURIComponent(acceptance.consentId!)}&method=razorpay&email_sent=${razorpayEmailSent ? "1" : "0"}${courseFlag}`);
+            await finish(response.razorpay_payment_id, acceptance.consentId!, "razorpay", verification);
             return;
           } catch (error) {
             console.error("Razorpay payment confirmation failed:", error);
@@ -249,18 +298,9 @@ export default function CheckoutPage() {
     }
   };
 
-  const handlePayPalSuccess = async (paymentId: string, consentId: string) => {
-    let emailFlag = "0";
-    try {
-      const mailRes = await sendOrderConfirmation(paymentId, "paypal", consentId);
-      emailFlag = mailRes.emailSent ? "1" : "0";
-    } catch (error) {
-      console.error("Failed to send the PayPal order email:", error);
-    } finally {
-      clearCart();
-      router.push(`/checkout/success?payment_id=${encodeURIComponent(paymentId)}&consent_id=${encodeURIComponent(consentId)}&method=paypal&email_sent=${emailFlag}${courseFlag}`);
-      setIsProcessing(false);
-    }
+  const handlePayPalSuccess = async (paymentId: string, consentId: string, opened: OpenedPayment) => {
+    await finish(paymentId, consentId, "paypal", opened);
+    setIsProcessing(false);
   };
 
   if (items.length === 0) {
@@ -274,6 +314,8 @@ export default function CheckoutPage() {
       </div>
     );
   }
+
+  const nameField = <input required minLength={2} type="text" autoComplete="name" aria-label="Full Name" placeholder="Full Name" value={name} onChange={(e) => setName(e.target.value)} className="w-full bg-transparent border-b border-charcoal/20 py-3 text-base md:text-sm focus:outline-none focus:border-saffron transition-colors" />;
 
   return (
     <>
@@ -295,9 +337,16 @@ export default function CheckoutPage() {
                   Contact Information
                 </h2>
                 <div className="space-y-4 w-full">
-                  <input required readOnly={hasCourse} type="email" aria-label="Email Address" placeholder="Email Address" value={email} onChange={(e) => setEmail(e.target.value)} className="w-full bg-transparent border-b border-charcoal/20 py-3 text-base md:text-sm focus:outline-none focus:border-saffron transition-colors" />
-                  <PhoneCountryField phone={phone} setPhone={setPhone} countryCode={phoneCountryCode} setCountryCode={setPhoneCountryCode} />
-                  <div className="pt-2">
+                  {courseOnly && !signedIn && (
+                    <p className="text-sm leading-6 text-charcoal/75">
+                      Your course opens with this email. You need no account before.{" "}
+                      <Link href="/auth/login?next=/checkout" className="underline underline-offset-4 hover:text-charcoal">I have an account, sign in</Link>
+                    </p>
+                  )}
+                  {courseOnly && nameField}
+                  <input required readOnly={hasCourse && signedIn} type="email" autoComplete="email" aria-label="Email Address" placeholder="Email Address" value={email} onChange={(e) => setEmail(e.target.value)} className="w-full bg-transparent border-b border-charcoal/20 py-3 text-base md:text-sm focus:outline-none focus:border-saffron transition-colors" />
+                  {!courseOnly && <PhoneCountryField phone={phone} setPhone={setPhone} countryCode={phoneCountryCode} setCountryCode={setPhoneCountryCode} />}
+                  {!courseOnly && <div className="pt-2">
                     <label htmlFor="referral-code" className="block text-xs uppercase tracking-widest text-charcoal/50 mb-1">
                       Referral Code (Optional)
                     </label>
@@ -313,18 +362,18 @@ export default function CheckoutPage() {
                     <p className="mt-1.5 text-xs text-charcoal/50">
                       Leave empty if you do not have one. For order reference only — no discount or price change applies.
                     </p>
-                  </div>
+                  </div>}
                 </div>
               </section>
 
               {/* Step 2: Shipping */}
-              <section className="w-full">
+              {!freeByCode && <section className="w-full">
                 <h2 className="text-xs tracking-widest uppercase text-charcoal/50 mb-6 flex items-center gap-4">
                   <span className="w-6 h-6 rounded-full bg-charcoal/10 text-charcoal flex items-center justify-center">2</span>
-                  {courseOnly ? "Your Details" : "Shipping Address"}
+                  {courseOnly ? "Your Country" : "Shipping Address"}
                 </h2>
                 <div className="space-y-4 w-full">
-                  <input required type="text" placeholder="Full Name" value={name} onChange={(e) => setName(e.target.value)} className="w-full bg-transparent border-b border-charcoal/20 py-3 text-base md:text-sm focus:outline-none focus:border-saffron transition-colors" />
+                  {!courseOnly && nameField}
                   <LocationFields
                     address={address}
                     setAddress={setAddress}
@@ -341,9 +390,10 @@ export default function CheckoutPage() {
                     countryOnly={courseOnly}
                   />
                 </div>
-              </section>
+              </section>}
               
               {/* Step 3: Payment Method */}
+              {!nothingToPay && <>
               <section>
                 <h2 className="text-xs tracking-widest uppercase text-charcoal/50 mb-6 flex items-center gap-4">
                   <span className="w-6 h-6 rounded-full bg-charcoal/10 text-charcoal flex items-center justify-center">3</span>
@@ -437,14 +487,15 @@ export default function CheckoutPage() {
                   </>
                 )}
               </div>
+              </>}
               
-              <PurchaseTermsAgreement countryCode={countryCode} accepted={termsAreCurrent} onAcceptedChange={(value) => { setTermsAccepted(value); setAcceptedFingerprint(value ? checkoutFingerprint : ""); if (value) setTermsError(false); }} showError={termsError && !termsAreCurrent} />
+              {!freeByCode && <PurchaseTermsAgreement countryCode={countryCode} accepted={termsAreCurrent} onAcceptedChange={(value) => { setTermsAccepted(value); setAcceptedFingerprint(value ? checkoutFingerprint : ""); if (value) setTermsError(false); }} showError={termsError && !termsAreCurrent} />}
               {checkoutError && <p role="alert" className="border border-red-200 bg-red-50 p-4 text-sm text-red-800">{checkoutError}</p>}
               
-              {paymentMethod === "paypal" ? (
+              {!nothingToPay && paymentMethod === "paypal" ? (
                 termsAreCurrent ? <PayPalButton
                           items={items}
-                          couponCode={appliedCoupon?.code}
+                          couponCode={appliedCoupon?.code ?? undefined}
                   consentInput={consentInput}
                   termsAccepted={termsAreCurrent}
                   validateCheckout={() => checkoutFormRef.current?.reportValidity() ?? false}
@@ -454,10 +505,10 @@ export default function CheckoutPage() {
               ) : (
                 <button
                   type="submit"
-                  disabled={isProcessing || !termsAreCurrent}
+                  disabled={isProcessing || (!freeByCode && !termsAreCurrent)}
                   className="w-full py-4 bg-forest text-ivory uppercase tracking-widest text-xs hover:bg-forest/90 transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
                 >
-                  {isProcessing ? "Processing..." : "Agree & Continue to Payment"}
+                  {isProcessing ? "Processing..." : freeByCode ? "Open my course" : paidByLoves ? "Agree & Use my loves" : "Agree & Continue to Payment"}
                 </button>
               )}
             </form>
@@ -479,11 +530,11 @@ export default function CheckoutPage() {
                     </div>
                     <div>
                       <h3 className="font-serif text-charcoal">{item.name}</h3>
-                      {isCourseProduct(item.id) && <CourseOfferNote className="mt-1 text-xs text-[#567262]" />}
+                      {isCourseProduct(item.id) && COURSES[item.id].offerPriceEUR < COURSES[item.id].mainPriceEUR && <CourseOfferNote className="mt-1 text-xs text-[#567262]" />}
                     </div>
                   </div>
                   <div className="shrink-0 pl-3 text-right text-sm tracking-widest">
-                    {offerActive && isCourseProduct(item.id) && (
+                    {offerActive && isCourseProduct(item.id) && COURSES[item.id].offerPriceEUR < COURSES[item.id].mainPriceEUR && (
                       <s className="mr-2 text-charcoal/50">
                         <span className="sr-only">Old price </span>
                         {formatEUR(COURSES[item.id].mainPriceEUR)}
@@ -496,13 +547,14 @@ export default function CheckoutPage() {
             </div>
             
             <div className="border-t border-charcoal/10 pt-6 pb-6">
-              <label htmlFor="coupon-code" className="block text-xs uppercase tracking-widest text-charcoal/60 mb-3">Coupon code</label>
+              <label htmlFor="coupon-code" className="block text-xs uppercase tracking-widest text-charcoal/60 mb-3">Do you have a code?</label>
               <div className="flex gap-2">
                 <input id="coupon-code" value={couponInput} onChange={(event) => setCouponInput(event.target.value.toUpperCase())} placeholder="Enter code" className="min-w-0 flex-1 bg-transparent border border-charcoal/20 px-3 py-2 text-sm uppercase focus:outline-none focus:border-saffron" />
-                <button type="button" onClick={applyCoupon} className="border border-forest px-4 py-2 text-xs uppercase tracking-widest text-forest hover:bg-forest hover:text-ivory">Apply</button>
+                <button type="button" disabled={!couponInput.trim()} onClick={() => void applyCoupon()} className="border border-forest px-4 py-2 text-xs uppercase tracking-widest text-forest hover:bg-forest hover:text-ivory">Apply</button>
               </div>
-              {appliedCoupon && <p className="mt-2 text-sm text-forest">{appliedCoupon.description} applied.</p>}
+              {appliedCoupon && <p role="status" className="mt-2 text-sm text-forest">{appliedCoupon.description}{appliedCoupon.kind === "coupon" ? " applied" : ""}. <button type="button" onClick={() => { setAppliedCoupon(null); setCouponInput(""); }} className="cursor-pointer underline underline-offset-4">Take it off</button></p>}
               {couponError && <p className="mt-2 text-sm text-red-700" role="alert">{couponError}</p>}
+              <LovesLine items={items} applied={appliedCoupon} onApply={(gift) => { setCouponError(""); setCouponInput(""); setAppliedCoupon(gift); }} />
             </div>
 
             <div className="border-t border-charcoal/10 pt-6 space-y-4 mb-6">
@@ -512,8 +564,8 @@ export default function CheckoutPage() {
               </div>
               {appliedCoupon && (
                 <div className="flex justify-between text-sm text-forest">
-                  <span>Discount ({appliedCoupon.code})</span>
-                  <span>-EUR {appliedCoupon.discount.toLocaleString()}</span>
+                  <span>{appliedCoupon.kind === "loves" ? `Your gift (${appliedCoupon.loves} loves)` : `Discount (${appliedCoupon.code})`}</span>
+                  <span>-{formatEUR(appliedCoupon.discount)}</span>
                 </div>
               )}
               {!courseOnly && <div className="flex justify-between text-sm text-charcoal/60">

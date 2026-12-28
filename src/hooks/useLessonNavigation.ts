@@ -58,7 +58,7 @@ export type SwitchLessonPayload = {
   quizzes: Array<{ id: string; title: string; scope: string }>;
   navigation: {
     previous: { id: string; lesson_number: string; title: string } | null;
-    next: { id: string; lesson_number: string; title: string } | null;
+    next: { id: string; lesson_number: string; title: string; open: boolean } | null;
   };
 };
 
@@ -198,9 +198,11 @@ export function useLessonNavigation(params: {
     return () => window.removeEventListener("popstate", onPopState);
   }, [switchLesson]);
 
+  const next = current.navigation.next;
+  const nextOpen = next?.open;
   // Smart idle preloading ONLY for the immediate next lesson (respects mobile data/2G limits)
   useEffect(() => {
-    const nextId = current.navigation.next?.id;
+    const nextId = nextOpen ? next?.id : undefined;
     if (!nextId) return;
     if (!shouldPreloadNextLesson()) return;
 
@@ -220,7 +222,7 @@ export function useLessonNavigation(params: {
     }, 1200);
 
     return () => window.clearTimeout(timer);
-  }, [current.lesson.id, current.navigation.next?.id, fetchLessonSwitch, isEntryFresh, putCache]);
+  }, [current.lesson.id, next?.id, nextOpen, fetchLessonSwitch, isEntryFresh, putCache]);
 
   // Cleanup aborted fetches on unmount
   useEffect(() => {

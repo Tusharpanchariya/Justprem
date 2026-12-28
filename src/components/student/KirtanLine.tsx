@@ -19,14 +19,20 @@ export function KirtanLine({
   positions,
   onChord,
   onMove,
+  onWord,
+  chordLabel = "Play",
 }: {
-  line: KirtanLyricLine;
+  line: Pick<KirtanLyricLine, "line_order" | "segments">;
   semitones: number;
   activeChord: string;
   moving: boolean;
   positions: ChordPositions;
-  onChord: (chord: string) => void;
+  onChord: (chord: string, key: string) => void;
   onMove: (key: string, offset: number) => void;
+  /** In the song editor: puts a chord above this word. */
+  onWord?: (key: string) => void;
+  /** What a tap on a chord does, for screen readers. */
+  chordLabel?: string;
 }) {
   const row = useRef<HTMLParagraphElement>(null);
   const drag = useRef<{ key: string; startX: number; from: number } | null>(null);
@@ -82,7 +88,7 @@ export function KirtanLine({
               <button
                 type="button"
                 data-chord={key}
-                onClick={() => onChord(chord)}
+                onClick={() => onChord(chord, key)}
                 onPointerDown={(event) => startDrag(event, key)}
                 onPointerMove={(event) => {
                   if (drag.current?.key === key) move(event.currentTarget, key, drag.current.from + event.clientX - drag.current.startX);
@@ -90,7 +96,7 @@ export function KirtanLine({
                 onPointerUp={() => (drag.current = null)}
                 onPointerCancel={() => (drag.current = null)}
                 onKeyDown={(event) => onKeyDown(event, key)}
-                aria-label={moving ? `Move ${displayChord(chord)} with the left and right arrow keys` : `Show ${displayChord(chord)} on the keyboard`}
+                aria-label={moving ? `Move ${displayChord(chord)} with the left and right arrow keys` : `${chordLabel} ${displayChord(chord)}`}
                 className={`jp-notation relative z-10 -mx-1.5 min-h-9 min-w-9 rounded-md px-1.5 text-left text-base font-semibold transition-colors ${
                   moving
                     ? "cursor-ew-resize touch-pan-y select-none bg-[var(--jp-sage)] text-[var(--jp-ink)]"
@@ -104,7 +110,13 @@ export function KirtanLine({
             ) : (
               <span aria-hidden="true" className="min-h-9" />
             )}
-            {segment.text}
+            {onWord && segment.text ? (
+              <button type="button" onClick={() => onWord(key)} className="min-h-11 min-w-8 cursor-pointer rounded-md text-left hover:bg-[var(--jp-sage)]">
+                {segment.text}
+              </button>
+            ) : (
+              segment.text
+            )}
           </span>
         );
       })}

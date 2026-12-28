@@ -1,5 +1,6 @@
 "use client";
 
+import { TEAM_EMAIL } from "@/lib/teamEmail";
 import { useState } from "react";
 import { Laptop, Smartphone, Tablet, ShieldAlert, LogOut, CheckCircle2 } from "lucide-react";
 import { studentApiFetch } from "@/lib/student/clientDataCache";
@@ -136,11 +137,12 @@ export function DeviceLimitView({
         </div>
         <div>
           <p className="jp-page-eyebrow">
-            Account Security · Two-Device Limit
+            Your devices
           </p>
-          <h2 className="mt-1 font-serif text-2xl text-[var(--jp-ink)]">Maximum Active Devices Reached</h2>
+          <h2 className="mt-1 font-serif text-2xl text-[var(--jp-ink)]">Please choose a device to sign out</h2>
           <p className="mt-2 text-sm leading-relaxed text-[var(--jp-muted)]">
-            You have reached your maximum of two active devices. Please sign out from another device before continuing.
+            This login is already in use on two devices. Sign out on one of them, or write to us at{" "}
+            <a className="underline" href={`mailto:${TEAM_EMAIL}`}>{TEAM_EMAIL}</a> and we will help you.
           </p>
         </div>
       </div>
@@ -150,7 +152,7 @@ export function DeviceLimitView({
       )}
       {statusMessage && (
         <p role="status" className="jp-banner jp-banner--success mt-4 flex items-center gap-2 text-xs">
-          <CheckCircle2 className="h-4 w-4 text-[var(--jp-accent)]" />
+          <CheckCircle2 className="h-4 w-4 text-[var(--jp-accent-ink)]" />
           {statusMessage}
         </p>
       )}
@@ -171,7 +173,7 @@ export function DeviceLimitView({
                 className="flex flex-col justify-between gap-3 p-4 sm:flex-row sm:items-center"
               >
                 <div className="flex items-start gap-3">
-                  <Icon className="mt-0.5 h-5 w-5 shrink-0 text-[var(--jp-accent)]" />
+                  <Icon className="mt-0.5 h-5 w-5 shrink-0 text-[var(--jp-accent-ink)]" />
                   <div className="min-w-0">
                     <p className="text-sm font-semibold text-[var(--jp-ink)]">{device.deviceName}</p>
                     <p className="text-xs text-[var(--jp-muted)]">

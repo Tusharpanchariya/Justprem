@@ -1,9 +1,7 @@
+import { escapeHtml } from "@/lib/escapeHtml";
+import { TEAM_EMAIL } from "@/lib/teamEmail";
 import { Resend } from "resend";
 import nodemailer from "nodemailer";
-
-function escapeHtml(value: string) {
-  return value.replace(/[&<>'"]/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "'": "&#39;", '"': "&quot;" })[char] || char);
-}
 
 function getSmtpTransport() {
   const host = process.env.SMTP_HOST?.trim();
@@ -33,8 +31,8 @@ function getResendClient() {
 }
 
 async function deliverMail(params: { to: string; subject: string; html: string; text: string }) {
-  const fromAddress = (process.env.SMTP_FROM_EMAIL || process.env.RESEND_FROM_EMAIL || "orders@justprem.shop").trim();
-  const replyTo = (process.env.SMTP_ADMIN_EMAIL || process.env.RESEND_ADMIN_EMAIL || "connect@justprem.shop").trim();
+  const fromAddress = (process.env.SMTP_FROM_EMAIL || process.env.RESEND_FROM_EMAIL || "orders@justpremstore.shop").trim();
+  const replyTo = (process.env.SMTP_ADMIN_EMAIL || process.env.RESEND_ADMIN_EMAIL || TEAM_EMAIL).trim();
   const from = `JustPrem Academy <${fromAddress}>`;
 
   let smtpErrorMessage: string | undefined;

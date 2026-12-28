@@ -1,24 +1,9 @@
 import { NextResponse } from "next/server";
-import Razorpay from "razorpay";
 import { requirePayableOrder, updateCheckoutPayment } from "@/lib/checkoutConsent";
+import { razorpay } from "@/lib/payments/razorpay";
 
 function getErrorMessage(error: unknown) {
   return error instanceof Error ? error.message : "Unable to create the Razorpay order.";
-}
-
-function getRazorpayClient() {
-  const keyId = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
-  const keySecret = process.env.RAZORPAY_KEY_SECRET;
-
-  if (!keyId || !keySecret || keyId.includes("placeholder") || keySecret.includes("placeholder")) {
-    throw new Error("Razorpay is not configured. Add valid Razorpay API keys to the server environment.");
-  }
-
-  if (!/^rzp_(test|live)_/.test(keyId)) {
-    throw new Error("The Razorpay key ID must be a Razorpay key beginning with rzp_test_ or rzp_live_.");
-  }
-
-  return new Razorpay({ key_id: keyId, key_secret: keySecret });
 }
 
 export async function POST(request: Request) {
@@ -31,7 +16,7 @@ export async function POST(request: Request) {
       throw new Error("RAZORPAY_CURRENCY must be a three-letter currency code.");
     }
 
-    const order = await getRazorpayClient().orders.create({
+    const order = await razorpay().client.orders.create({
       amount: Math.round(total * 100),
       currency,
       receipt: `jp_${crypto.randomUUID().replaceAll("-", "").slice(0, 32)}`,

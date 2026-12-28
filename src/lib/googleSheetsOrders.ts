@@ -1,7 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
-import { COURSE_META } from "@/data/courseData";
-
-const COURSE_SKU_IDS = new Set<string>([COURSE_META.id, "2-months-bhakti-foundation"]);
+import { isCourseProduct } from "@/lib/coursePricing";
 
 export type CheckoutOrderDbRow = {
   id: string;
@@ -91,13 +89,13 @@ export function isHarmoniumOrderRow(row: CheckoutOrderDbRow): boolean {
   if (items.length === 0) {
     return Boolean(row.harmonium_product && !/sound of devotion|108 harmonium course/i.test(row.harmonium_product));
   }
-  return items.some((item) => !item.id || !COURSE_SKU_IDS.has(item.id));
+  return items.some((item) => !item.id || !isCourseProduct(item.id));
 }
 
 export function mapCheckoutOrderToHarmoniumSheetRow(row: CheckoutOrderDbRow): HarmoniumSheetOrderRow {
   const snapshot = row.order_snapshot ?? {};
   const customer = row.customer_snapshot ?? {};
-  const items = (snapshot.items ?? []).filter((item) => !item.id || !COURSE_SKU_IDS.has(item.id));
+  const items = (snapshot.items ?? []).filter((item) => !item.id || !isCourseProduct(item.id));
 
   const harmoniumProduct =
     items.length > 0

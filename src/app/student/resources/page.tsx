@@ -1,5 +1,9 @@
 "use client";
 
+import { BookOffer } from "@/components/course/BookOffer";
+import { Level2Invitation, LEVEL_2_PREPARING_TEXT } from "@/components/student/Level2Invitation";
+import { useLevel1Pdfs, type Level2Pdf } from "@/hooks/useLevel1Pdfs";
+import { LEVEL_2_ID } from "@/lib/coursePricing";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -46,6 +50,22 @@ type DashboardModulesResponse = {
   }>;
 };
 
+function Level2Resources({ files, onOpen }: { files: Level2Pdf[]; onOpen: (file: Level2Pdf) => void }) {
+  if (!files.length) return <PortalBanner>{LEVEL_2_PREPARING_TEXT}</PortalBanner>;
+  return (
+    <section aria-labelledby="level-2-pdfs">
+      <h2 id="level-2-pdfs" className="font-serif text-2xl text-[var(--jp-ink)]">Level 2 · Bhāva</h2>
+      <PortalSurface className="mt-3 divide-y divide-[var(--jp-border)]">
+        {files.map((file) => (
+          <button key={file.id} type="button" onClick={() => onOpen(file)} className="flex min-h-12 w-full cursor-pointer items-center gap-3.5 px-5 py-3 text-left text-base text-[var(--jp-ink)] hover:bg-[var(--jp-surface-soft)]">
+            <FileText aria-hidden="true" className="h-5 w-5 shrink-0 text-[var(--jp-copper-ink)]" /> {file.title}
+          </button>
+        ))}
+      </PortalSurface>
+    </section>
+  );
+}
+
 export default function StudentResourcesPage() {
   const router = useRouter();
   const [data, setData] = useState<DashboardModulesResponse | null>(null);
@@ -54,9 +74,11 @@ export default function StudentResourcesPage() {
   const [search, setSearch] = useState("");
   const [selectedModuleId, setSelectedModuleId] = useState("all");
   const [busyKey, setBusyKey] = useState<string | null>(null);
+  const pdfs = useLevel1Pdfs();
   const [previewPdf, setPreviewPdf] = useState<{
     target: PdfPreviewTarget;
     scope: "module" | "lesson";
+    courseId?: string;
     resourceId: string;
     moduleId?: string;
     lessonId?: string | null;
@@ -89,6 +111,7 @@ export default function StudentResourcesPage() {
     item: ResourceItem,
     scope: "module" | "lesson",
     disposition: "download" | "preview",
+    courseId = data?.course.id,
   ) => {
     if (!data) return;
     setNotice("");
@@ -100,7 +123,7 @@ export default function StudentResourcesPage() {
         body: JSON.stringify({
           scope,
           resourceId: item.id,
-          courseId: data.course.id,
+          courseId,
           moduleId: scope === "module" ? item.module_id : undefined,
           lessonId: scope === "lesson" ? item.lesson_id ?? undefined : undefined,
           disposition,
@@ -114,6 +137,7 @@ export default function StudentResourcesPage() {
       if (disposition === "preview") {
         setPreviewPdf({
           scope,
+          courseId,
           resourceId: item.id,
           moduleId: item.module_id,
           lessonId: item.lesson_id,
@@ -130,6 +154,9 @@ export default function StudentResourcesPage() {
       setBusyKey(null);
     }
   };
+
+  const openLevel2 = (file: Level2Pdf) =>
+    void accessPdf({ id: file.id, title: file.title, module_id: file.moduleId, lesson_id: file.lessonId, file_name: `${file.title}.pdf`, file_size_bytes: 0 }, file.scope, "preview", LEVEL_2_ID);
 
   const filteredModules = useMemo(() => {
     if (!data) return [];
@@ -207,7 +234,7 @@ export default function StudentResourcesPage() {
 
         {notice && <PortalBanner tone="warning">{notice}</PortalBanner>}
 
-        {data?.enrolled && !search && selectedModuleId === "all" && <Level1Resources />}
+        {!search && selectedModuleId === "all" && <Level1Resources />}
 
         {loading ? (
           <PortalLoadingSkeleton rows={4} />
@@ -317,7 +344,7 @@ export default function StudentResourcesPage() {
                             className="flex flex-col justify-between gap-4 px-6 py-4 sm:flex-row sm:items-center"
                           >
                             <div className="flex min-w-0 items-start gap-3.5">
-                              <FileText className="mt-0.5 h-5 w-5 shrink-0 text-[var(--jp-accent)]" />
+                              <FileText className="mt-0.5 h-5 w-5 shrink-0 text-[var(--jp-accent-ink)]" />
                               <div className="min-w-0">
                                 {les && (
                                   <Link
@@ -368,6 +395,9 @@ export default function StudentResourcesPage() {
             })}
           </div>
         )}
+
+        {pdfs.status === "ready" && !pdfs.enrolled && !pdfs.ownsBook && <BookOffer className="text-[var(--jp-ink)]" />}
+        {pdfs.status === "ready" && (pdfs.hasLevel2 ? <Level2Resources files={pdfs.level2} onOpen={openLevel2} /> : <Level2Invitation />)}
       </div>
 
       <PdfPreviewModal
@@ -387,6 +417,7 @@ export default function StudentResourcesPage() {
                   },
                   previewPdf.scope,
                   "download",
+                  previewPdf.courseId,
                 )
             : undefined
         }

@@ -29,7 +29,9 @@ writeFileSync(
 -- My Library uses these rows. The older kirtans are hidden, not deleted, because students may have arrangements of them.
 begin;
 
-update public.kirtans set is_published = false where id not in (${ids});
+-- Level 2 kirtans, added in admin, stay as they are.
+update public.kirtans as k set is_published = false
+where id not in (${ids}) and coalesce(to_jsonb(k)->>'course_id', 'recorded-bhakti-foundation') = 'recorded-bhakti-foundation';
 
 insert into public.kirtans (id, slug, title, level, deity_category, original_key, learning_key, scale_type, tempo, description, meaning, is_public_preview, is_published, sort_order)
 values

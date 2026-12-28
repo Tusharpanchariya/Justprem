@@ -1,3 +1,4 @@
+import { escapeHtml } from "@/lib/escapeHtml";
 import path from "path";
 import { stat, readFile } from "fs/promises";
 import {
@@ -15,15 +16,6 @@ type ClassApplication = {
   bookingDate: string;
   referralCode?: string;
 };
-
-function escapeHtml(value: string) {
-  return value.replace(
-    /[&<>"']/g,
-    (character) =>
-      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character] ||
-      character,
-  );
-}
 
 function formattedDate(value: string) {
   return new Intl.DateTimeFormat("en-GB", {

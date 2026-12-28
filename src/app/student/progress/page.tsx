@@ -161,7 +161,7 @@ export default function StudentProgressPage() {
                           className="flex min-h-11 items-center gap-3 px-2 py-2 text-base text-[var(--jp-ink)] transition-colors hover:bg-[var(--jp-surface)]"
                         >
                           {lesson.status === "completed" ? (
-                            <CheckCircle2 aria-hidden="true" className="h-4 w-4 shrink-0 text-[var(--jp-accent)]" />
+                            <CheckCircle2 aria-hidden="true" className="h-4 w-4 shrink-0 text-[var(--jp-accent-ink)]" />
                           ) : (
                             <Play aria-hidden="true" className="h-4 w-4 shrink-0 fill-current text-[var(--jp-copper-ink)]" />
                           )}
@@ -187,7 +187,7 @@ export default function StudentProgressPage() {
                     <li key={milestone.id} className="flex min-h-11 items-center gap-3 px-2 py-2 text-base">
                       <CheckCircle2
                         aria-hidden="true"
-                        className={`h-5 w-5 shrink-0 ${milestone.achieved ? "text-[var(--jp-accent)]" : "text-[var(--jp-muted)]/40"}`}
+                        className={`h-5 w-5 shrink-0 ${milestone.achieved ? "text-[var(--jp-accent-ink)]" : "text-[var(--jp-muted)]/40"}`}
                       />
                       <span className={milestone.achieved ? "text-[var(--jp-ink)]" : "text-[var(--jp-muted)]"}>
                         {milestone.description}

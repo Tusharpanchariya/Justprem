@@ -1,3 +1,4 @@
+import { TEAM_EMAIL } from "@/lib/teamEmail";
 import nodemailer from "nodemailer";
 import { Resend } from "resend";
 
@@ -59,7 +60,7 @@ export function resolveAdminEmail(): string {
     process.env.SMTP_ADMIN_EMAIL?.trim() ||
     process.env.RESEND_ADMIN_EMAIL?.trim() ||
     process.env.SMTP_USER?.trim() ||
-    "connect@justprem.shop"
+    TEAM_EMAIL
   );
 }
 
@@ -68,7 +69,7 @@ export function resolveSmtpFromEmail(): string {
   return (
     process.env.SMTP_FROM_EMAIL?.trim() ||
     process.env.SMTP_USER?.trim() ||
-    "connect@justprem.shop"
+    TEAM_EMAIL
   );
 }
 
@@ -76,7 +77,7 @@ export function resolveResendFromEmail(): string {
   return (
     process.env.RESEND_FROM_EMAIL?.trim() ||
     process.env.SMTP_FROM_EMAIL?.trim() ||
-    "orders@justprem.shop"
+    "orders@justpremstore.shop"
   );
 }
 

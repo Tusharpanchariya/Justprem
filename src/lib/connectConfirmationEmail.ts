@@ -1,3 +1,4 @@
+import { escapeHtml } from "@/lib/escapeHtml";
 import { resolveAdminEmail, sendTransactionalEmails } from "@/lib/mailer";
 
 type ConnectInquiry = {
@@ -6,20 +7,6 @@ type ConnectInquiry = {
   email: string;
   message: string;
 };
-
-function escapeHtml(value: string) {
-  return value.replace(
-    /[&<>"']/g,
-    (character) =>
-      ({
-        "&": "&amp;",
-        "<": "&lt;",
-        ">": "&gt;",
-        '"': "&quot;",
-        "'": "&#39;",
-      })[character] || character,
-  );
-}
 
 export async function sendConnectConfirmationEmail(inquiry: ConnectInquiry) {
   const adminEmail = resolveAdminEmail();

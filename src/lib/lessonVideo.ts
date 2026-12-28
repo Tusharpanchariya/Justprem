@@ -1,5 +1,5 @@
 import { requireStudentApi } from "@/lib/student/apiAuth";
-import { getCachedCourseCatalog } from "@/lib/student/studentRepository";
+import { getCourseCurriculumData } from "@/lib/student/studentRepository";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 const COURSE_ID = "recorded-bhakti-foundation";
@@ -40,14 +40,16 @@ export async function getStudentLessonLink(request: Request, lessonId: string) {
   const auth = await requireStudentApi(request);
   if (!auth.ok) return auth.response;
 
-  const lesson = (await getCachedCourseCatalog(COURSE_ID)).lessons.find((item) => item.id === lessonId);
+  const { lessons, openLessons } = await getCourseCurriculumData(COURSE_ID, auth.ctx.userId);
+  const lesson = lessons.find((item) => item.id === lessonId);
   if (!lesson) return new Response("Lesson not found", { status: 404 });
   if (!lesson.is_preview && !auth.ctx.isEnrolledInCourse(COURSE_ID)) {
     return new Response("This lesson opens with the course", { status: 403 });
   }
+  if (!lesson.is_preview && !openLessons.has(lesson.id)) return new Response("This lesson is not open yet", { status: 403 });
 
-  // "5.10" is stored as 05.10.mp4
-  const file = lesson.lesson_number.split(".").map((part) => part.padStart(2, "0")).join(".");
+  // Lesson id "5.10" is stored as 05.10.mp4. The number a student sees can change, the id cannot.
+  const file = lesson.id.split(".").map((part) => part.padStart(2, "0")).join(".");
   const supabase = await createSupabaseServerClient();
   const { data } = await supabase.auth.getSession();
   const link = await getLessonLink(file, data.session?.access_token);

@@ -3,7 +3,11 @@
  * Every page, the cart and the checkout read from here, on the server as well as in the browser.
  */
 export const LEVEL_1_ID = "recorded-bhakti-foundation";
+/** The Level 1 page with the payment step open. */
+export const ENROLL_URL = "/sound-of-devotion/recorded-foundation?enroll=1";
 export const LEVEL_2_ID = "2-months-bhakti-foundation";
+/** The digital book, sold on its own. Its owners open only the book, no lessons. */
+export const BOOK_ID = "level-1-book";
 /** Sold out: it is not in COURSES below, so the checkout refuses it. */
 export const SIX_MONTH_ID = "6-months-deep-immersion";
 
@@ -53,6 +57,16 @@ export const COURSES: Record<string, CourseProduct> = {
     mainPriceEUR: 850,
     offerPriceEUR: 425,
   },
+  [BOOK_ID]: {
+    id: BOOK_ID,
+    level: "Digital book",
+    name: "Just Play Sing Prem · Level One",
+    orderName: "Just Play Sing Prem – Level One, digital book",
+    slug: "just-play-sing-prem-level-one",
+    route: "/sound-of-devotion/recorded-foundation#book",
+    mainPriceEUR: 10,
+    offerPriceEUR: 10,
+  },
 };
 
 export const isCourseProduct = (id: string) => Object.hasOwn(COURSES, id);
@@ -61,7 +75,7 @@ export const isCourseOfferActive = (now: number = Date.now()) => now < Date.pars
 
 export function getCoursePrice(courseId: string, offerActive: boolean = isCourseOfferActive()) {
   const { mainPriceEUR, offerPriceEUR } = COURSES[courseId];
-  return { mainPriceEUR, priceEUR: offerActive ? offerPriceEUR : mainPriceEUR, offerActive };
+  return { mainPriceEUR, priceEUR: offerActive ? offerPriceEUR : mainPriceEUR, offerActive: offerActive && offerPriceEUR < mainPriceEUR };
 }
 
 export const formatEUR = (amount: number) =>

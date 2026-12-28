@@ -1,5 +1,6 @@
 "use client";
 
+import { ThemeChoices } from "@/components/student/ThemeChoices";
 import { FormEvent, Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -7,8 +8,6 @@ import {
   User,
   Shield,
   Sun,
-  Moon,
-  Monitor,
   Bell,
   Lock,
   HelpCircle,
@@ -20,7 +19,6 @@ import {
 } from "lucide-react";
 import {
   StudentShell,
-  useStudentPortal,
   type ThemePreference,
 } from "@/components/student/StudentShell";
 import { DeviceLimitView, type DeviceSessionItem } from "@/components/student/DeviceLimitView";
@@ -65,42 +63,7 @@ type SettingsResponse = {
   };
 };
 
-function AppearanceSelector({ current }: { current: ThemePreference }) {
-  const { themePreference, setThemePreference } = useStudentPortal();
-  const active = themePreference || current;
-
-  const choices: Array<{ id: ThemePreference; label: string; desc: string; icon: typeof Sun }> = [
-    { id: "light", label: "JustPrem Light", desc: "Clear neutral surfaces for daytime learning", icon: Sun },
-    { id: "dark", label: "JustPrem Dark", desc: "A calm, high-contrast forest theme", icon: Moon },
-    { id: "system", label: "System Default", desc: "Automatically matches your device appearance", icon: Monitor },
-  ];
-
-  return (
-    <div className="grid gap-3.5 sm:grid-cols-3">
-      {choices.map((c) => {
-        const Icon = c.icon;
-        const selected = active === c.id;
-        return (
-          <button
-            key={c.id}
-            type="button"
-            onClick={() => void setThemePreference(c.id)}
-            aria-pressed={selected}
-            className={`rounded-xl border p-5 text-left transition ${
-              selected
-                ? "border-[var(--jp-accent)] bg-[var(--jp-sage)]/55 shadow-xs"
-                : "border-[var(--jp-border)] bg-[var(--jp-bg)] hover:border-[var(--jp-accent)]/60"
-            }`}
-          >
-            <Icon className={`h-5 w-5 ${selected ? "text-[var(--jp-accent)]" : "text-[var(--jp-muted)]"}`} />
-            <p className="mt-3 text-sm font-semibold text-[var(--jp-ink)]">{c.label}</p>
-            <p className="mt-1 text-xs leading-relaxed text-[var(--jp-muted)]">{c.desc}</p>
-          </button>
-        );
-      })}
-    </div>
-  );
-}
+const DEVICE_WORDS: Record<number, string> = { 1: "one", 2: "two", 3: "three", 4: "four", 5: "five" };
 
 function SettingsContent() {
   const router = useRouter();
@@ -384,7 +347,7 @@ function SettingsContent() {
         ) : (
           <div className="space-y-6">
             {statusMsg && (
-              <PortalBanner tone="success" icon={<CheckCircle2 className="h-4 w-4 text-[var(--jp-accent)]" />}>
+              <PortalBanner tone="success" icon={<CheckCircle2 className="h-4 w-4 text-[var(--jp-accent-ink)]" />}>
                 {statusMsg}
               </PortalBanner>
             )}
@@ -466,11 +429,11 @@ function SettingsContent() {
                       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--jp-border)] p-6">
                         <div>
                           <p className="jp-page-eyebrow">
-                            {maxDevices === null
-                              ? "Multi-Device Access Enabled"
-                              : `Maximum ${maxDevices} Active Devices`}
+                            {`${devices.filter((device) => device.status === "active").length} of ${maxDevices ?? 2} in use`}
                           </p>
-                          <h2 className="mt-1 font-serif text-2xl text-[var(--jp-ink)]">Active Devices</h2>
+                          <h2 className="mt-1 font-serif text-2xl text-[var(--jp-ink)]">
+                            Your {DEVICE_WORDS[maxDevices ?? 2] ?? maxDevices} devices
+                          </h2>
                         </div>
                         <PortalButton variant="secondary" size="sm" onClick={() => void revokeOtherDevices()}>
                           Sign Out All Other Devices
@@ -488,7 +451,7 @@ function SettingsContent() {
                                 className="flex flex-wrap items-center justify-between gap-4 px-6 py-4 text-sm"
                               >
                                 <div className="flex items-start gap-3.5">
-                                  <Icon className="mt-0.5 h-5 w-5 shrink-0 text-[var(--jp-accent)]" />
+                                  <Icon className="mt-0.5 h-5 w-5 shrink-0 text-[var(--jp-accent-ink)]" />
                                   <div>
                                     <div className="flex flex-wrap items-center gap-2">
                                       <p className="font-semibold text-[var(--jp-ink)]">{d.deviceName}</p>
@@ -602,7 +565,7 @@ function SettingsContent() {
                         Applies seamlessly across your Dashboard, Curriculum, Lesson Player, Kirtan Guide, and Settings.
                       </p>
                     </div>
-                    <AppearanceSelector current={data?.settings.theme || "light"} />
+                    <ThemeChoices />
                   </PortalSurface>
                 )}
 
@@ -664,10 +627,10 @@ function SettingsContent() {
                   <PortalSurface className="space-y-4 p-6 sm:p-8">
                     <h2 className="font-serif text-2xl text-[var(--jp-ink)]">General &amp; Policies</h2>
                     <div className="flex flex-col gap-3 pt-1 text-sm">
-                      <Link href="/student/help" className="font-semibold text-[var(--jp-accent)] hover:underline">
+                      <Link href="/student/help" className="font-semibold text-[var(--jp-accent-ink)] hover:underline">
                         Help &amp; Support Center →
                       </Link>
-                      <Link href="/harmonium-purchase-terms" className="font-semibold text-[var(--jp-accent)] hover:underline">
+                      <Link href="/harmonium-purchase-terms" className="font-semibold text-[var(--jp-accent-ink)] hover:underline">
                         Terms &amp; Conditions →
                       </Link>
                     </div>

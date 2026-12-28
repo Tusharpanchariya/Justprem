@@ -7,6 +7,7 @@ import {
   syncAllHarmoniumOrdersToGoogleSheet,
   syncHarmoniumOrderById,
 } from "@/lib/googleSheetsOrders";
+import { confirmBankTransfer, openOrder } from "@/lib/academy/orders";
 import { sendOrderConfirmationOnce } from "@/lib/orderConfirmation";
 
 export const runtime = "nodejs";
@@ -93,17 +94,23 @@ export async function POST(request: Request) {
       }
 
       if (orderRow.payment_status === "paid") {
+        await openOrder(db, orderRow.id);
         await syncHarmoniumOrderById(orderRow.id);
         return NextResponse.json({ ok: true, alreadyPaid: true });
       }
 
-      const { error: updateErr } = await db
-        .from("checkout_orders")
-        .update({ payment_status: "paid" })
-        .eq("id", orderRow.id);
-
-      if (updateErr) {
-        return NextResponse.json({ error: "Failed to update Wise order payment status." }, { status: 500 });
+      if (orderRow.payment_status === "refunded") {
+        return NextResponse.json({ error: "This order was refunded." }, { status: 409 });
+      }
+      if (orderRow.payment_provider === "wise") {
+        // Level 1 opens with every paid harmonium.
+        await confirmBankTransfer(db, orderRow.id);
+      } else {
+        const { error: updateErr } = await db.from("checkout_orders").update({ payment_status: "paid" }).eq("id", orderRow.id);
+        if (updateErr) {
+          return NextResponse.json({ error: "Failed to update the payment status." }, { status: 500 });
+        }
+        await openOrder(db, orderRow.id);
       }
 
       // Trigger paid confirmation email if consentId is available

@@ -1,19 +1,23 @@
-import { LEVEL_1_ID } from "@/lib/coursePricing";
+import { BOOK_ID, LEVEL_1_ID } from "@/lib/coursePricing";
 import { requireStudentApi } from "@/lib/student/apiAuth";
 import { getLevel1PdfLink } from "@/lib/student/level1PdfFiles";
-import { LEVEL_1_PDFS } from "@/lib/student/level1Pdfs";
+import { LEVEL_1_PDFS, mayOpenLevel1Pdf } from "@/lib/student/level1Pdfs";
 
 export const maxDuration = 60;
 
 /**
- * A Level 1 PDF, only for a signed-in student who bought the course. The address itself opens nothing for others.
+ * A Level 1 PDF, only for a signed-in student who bought the course, or the book for its two covers. The address itself opens nothing for others.
  * The viewer asks for small ranges, so a large book does not have to load as a whole on a phone.
  */
 export async function GET(request: Request, context: { params: Promise<{ key: string }> }) {
-  const auth = await requireStudentApi(request, { requireCourseId: LEVEL_1_ID });
+  const auth = await requireStudentApi(request);
   if (!auth.ok) return auth.response;
 
   const { key } = await context.params;
+  const owns = { course: auth.ctx.isEnrolledInCourse(LEVEL_1_ID), book: auth.ctx.isEnrolledInCourse(BOOK_ID) };
+  if (!mayOpenLevel1Pdf(key, owns)) {
+    return Response.json({ error: "This PDF is not part of what you have bought.", code: "ENROLLMENT_REQUIRED" }, { status: 403 });
+  }
   const pdf = LEVEL_1_PDFS.find((item) => item.key === key);
   const link = pdf && (await getLevel1PdfLink(pdf.key));
   if (!link) return Response.json({ error: "This PDF is not available yet." }, { status: 404 });

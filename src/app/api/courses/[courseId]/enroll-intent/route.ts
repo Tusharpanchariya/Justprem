@@ -2,11 +2,7 @@ import { NextResponse } from "next/server";
 import { getAuthenticatedStudent } from "@/lib/supabase/server";
 import { isCourseComingSoon } from "@/lib/courseAvailability";
 import { ensureStudentProfileAndRole } from "@/lib/auth/accountGuards";
-
-const KNOWN_COURSE_ROUTES: Record<string, string> = {
-  "recorded-bhakti-foundation": "/sound-of-devotion/recorded-foundation",
-  "2-months-bhakti-foundation": "/sound-of-devotion/level-2",
-};
+import { BOOK_ID, isCourseProduct, LEVEL_1_ID } from "@/lib/coursePricing";
 
 export async function POST(
   _request: Request,
@@ -14,9 +10,8 @@ export async function POST(
 ) {
   try {
     const { courseId } = await context.params;
-    const courseRoute = KNOWN_COURSE_ROUTES[courseId] || "/sound-of-devotion";
 
-    if (!KNOWN_COURSE_ROUTES[courseId]) {
+    if (!isCourseProduct(courseId)) {
       return NextResponse.json({ error: "Unknown course identifier." }, { status: 404 });
     }
 
@@ -28,26 +23,20 @@ export async function POST(
     }
 
     const { supabase, user, roles } = await getAuthenticatedStudent();
-    if (!user) {
-      const next = `${courseRoute}?enroll=1`;
-      return NextResponse.json(
-        {
-          error: "Please sign in or create your student account to enroll.",
-          loginUrl: `/auth/login?next=${encodeURIComponent(next)}&course=${encodeURIComponent(courseId)}`,
-        },
-        { status: 401 },
-      );
-    }
+    // Pay first, the account is made afterwards with the email of the payment.
+    if (!user) return NextResponse.json({ authorized: true, courseId, student: null });
 
     await ensureStudentProfileAndRole(supabase, user);
 
-    const [{ data: enrollment }, { data: profile }] = await Promise.all([
+    const [{ data: owned }, { data: profile }] = await Promise.all([
       supabase
         .from("course_enrollments")
-        .select("id, status, enrolled_at")
+        .select("id")
         .eq("user_id", user.id)
-        .eq("course_id", courseId)
-        .maybeSingle(),
+        .eq("status", "active")
+        // The book is part of Level 1.
+        .in("course_id", courseId === BOOK_ID ? [BOOK_ID, LEVEL_1_ID] : [courseId])
+        .limit(1),
       supabase
         .from("profiles")
         .select("full_name, email, phone")
@@ -55,16 +44,7 @@ export async function POST(
         .maybeSingle(),
     ]);
 
-    if (enrollment?.status === "active") {
-      return NextResponse.json(
-        {
-          authorized: false,
-          courseId,
-          alreadyEnrolled: true,
-          enrollment,
-        },
-      );
-    }
+    if (owned?.length) return NextResponse.json({ authorized: false, courseId, alreadyEnrolled: true });
 
     return NextResponse.json({
       authorized: true,

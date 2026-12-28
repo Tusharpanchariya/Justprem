@@ -1,90 +1,94 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { FileText, X } from "lucide-react";
-import { PdfCover, PdfViewer } from "@/components/student/PdfViewer";
+import { useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Download, FileText } from "lucide-react";
+import { PdfDialog } from "@/components/student/PdfDialog";
+import { PdfCover, pdfUrl } from "@/components/student/PdfViewer";
 import { PortalBanner, PortalEmptyState, PortalLoadingSkeleton, PortalSurface } from "@/components/student/PortalUI";
-import { useLevel1Pdfs } from "@/hooks/useLevel1Pdfs";
-import { COURSES, LEVEL_1_ID } from "@/lib/coursePricing";
-import { LEVEL_1_BOOKS, LEVEL_1_LESSON_PDFS, type Level1Pdf } from "@/lib/student/level1Pdfs";
+import { COURSE_MODULES } from "@/data/courseData";
+import { findLevel1Pdf, useLevel1Pdfs } from "@/hooks/useLevel1Pdfs";
+import { LEVEL_1_BOOK_COVERS, LEVEL_1_LESSON_PDFS, LEVEL_1_STUDY_BOOK, type Level1Pdf } from "@/lib/student/level1Pdfs";
 
-/** The two books and every lesson PDF of Level 1. Level 2 gets its own group later. */
+/** The books, then the lesson PDFs in five sections with the names and the order of My Courses. */
 export function Level1Resources() {
-  const { status, available } = useLevel1Pdfs();
+  const { status, enrolled, available } = useLevel1Pdfs();
+  const asked = useSearchParams().get("pdf");
   const [open, setOpen] = useState<Level1Pdf | null>(null);
-  const books = LEVEL_1_BOOKS.filter((pdf) => available.has(pdf.key));
-  const lessons = LEVEL_1_LESSON_PDFS.filter((pdf) => available.has(pdf.key));
+  const covers = LEVEL_1_BOOK_COVERS.filter((pdf) => available.has(pdf.key));
+
+  // "Open the PDF" in the Kirtan Guide leads here.
+  useEffect(() => {
+    if (status !== "ready" || !asked || !available.has(asked)) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setOpen(findLevel1Pdf(asked) ?? null);
+  }, [status, asked, available]);
+
+  if (status === "loading") return <PortalLoadingSkeleton rows={3} />;
+  if (status === "failed") return <PortalBanner tone="danger">The PDFs could not be loaded. Please reload the page.</PortalBanner>;
+  if (!available.size) {
+    return enrolled ? <PortalEmptyState icon={<FileText className="h-5 w-5" />} title="The books and lesson PDFs will be here soon" /> : null;
+  }
 
   return (
-    <section aria-labelledby="level-1-pdfs" className="space-y-6">
-      <h2 id="level-1-pdfs" className="font-serif text-2xl text-[var(--jp-ink)]">
-        {COURSES[LEVEL_1_ID].level} · {COURSES[LEVEL_1_ID].name}
-      </h2>
-
-      {status === "loading" && <PortalLoadingSkeleton rows={2} />}
-      {status === "failed" && <PortalBanner tone="danger">The PDFs could not be loaded. Please reload the page.</PortalBanner>}
-      {status === "ready" && books.length + lessons.length === 0 && (
-        <PortalEmptyState icon={<FileText className="h-5 w-5" />} title="The books and lesson PDFs will be here soon" />
-      )}
-
-      {books.length > 0 && (
-        <ul className="grid gap-5 sm:grid-cols-2">
-          {books.map((book) => (
-            <li key={book.key}>
-              <button type="button" onClick={() => setOpen(book)} className="group flex w-full cursor-pointer items-center gap-5 text-left">
-                <span className="w-28 shrink-0 transition-transform duration-300 group-hover:-translate-y-1 sm:w-36"><PdfCover pdfKey={book.key} /></span>
-                <span className="min-w-0">
-                  <span className="block font-serif text-xl leading-tight text-[var(--jp-ink)]">{book.title}</span>
-                  <span className="mt-2 block text-sm leading-relaxed text-[var(--jp-muted)]">{book.description}</span>
-                  <span className="mt-3 block text-sm font-semibold text-[var(--jp-accent)] group-hover:underline">Open the book</span>
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-
-      {lessons.length > 0 && (
-        <div>
-          <h3 className="font-serif text-xl text-[var(--jp-ink)]">Lesson PDFs</h3>
-          <PortalSurface className="mt-3 divide-y divide-[var(--jp-border)]">
-            {lessons.map((pdf) => (
-              <button
-                key={pdf.key}
-                type="button"
-                onClick={() => setOpen(pdf)}
-                className="flex min-h-12 w-full cursor-pointer items-center gap-3.5 px-5 py-3 text-left text-base text-[var(--jp-ink)] transition-colors hover:bg-[var(--jp-surface-soft)]"
-              >
-                <FileText aria-hidden="true" className="h-5 w-5 shrink-0 text-[var(--jp-copper-ink)]" />
-                {pdf.title}
-              </button>
+    <div className="space-y-9">
+      {covers.length > 0 && (
+        <section aria-labelledby="level-one-book">
+          <h2 id="level-one-book" className="font-serif text-2xl text-[var(--jp-ink)]">Your Level One book. Choose the cover you love.</h2>
+          <ul className="mt-5 grid max-w-xl grid-cols-2 gap-5 sm:gap-8">
+            {covers.map((book) => (
+              <li key={book.key}>
+                <button type="button" onClick={() => setOpen(book)} aria-label={`Open ${book.title}. ${book.description}`} className="group block w-full cursor-pointer transition-transform duration-300 hover:-translate-y-1">
+                  <PdfCover pdfKey={book.key} />
+                </button>
+                <a href={`${pdfUrl(book.key)}?download`} className="mt-2 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-[var(--jp-copper-ink)] hover:underline">
+                  <Download aria-hidden="true" className="h-4 w-4" /> Download
+                </a>
+              </li>
             ))}
-          </PortalSurface>
-        </div>
+          </ul>
+        </section>
       )}
+
+      {available.has(LEVEL_1_STUDY_BOOK.key) && (
+        <PortalSurface>
+          <PdfRow pdf={LEVEL_1_STUDY_BOOK} onOpen={setOpen} />
+        </PortalSurface>
+      )}
+
+      {COURSE_MODULES.map((module, index) => {
+        const pdfs = LEVEL_1_LESSON_PDFS.filter((pdf) => pdf.moduleId === `module-${index + 1}` && available.has(pdf.key));
+        if (!pdfs.length) return null;
+        return (
+          <section key={module.title} aria-labelledby={`pdfs-${index + 1}`}>
+            <h2 id={`pdfs-${index + 1}`} className="font-serif text-xl text-[var(--jp-ink)] sm:text-2xl">
+              <span className="mr-3 text-[var(--jp-copper-ink)]">{index + 1}</span>
+              {module.title}
+            </h2>
+            <PortalSurface className="mt-3 divide-y divide-[var(--jp-border)]">
+              {pdfs.map((pdf) => <PdfRow key={pdf.key} pdf={pdf} onOpen={setOpen} />)}
+            </PortalSurface>
+          </section>
+        );
+      })}
 
       {open && <PdfDialog pdf={open} onClose={() => setOpen(null)} />}
-    </section>
+    </div>
   );
 }
 
-function PdfDialog({ pdf, onClose }: { pdf: Level1Pdf; onClose: () => void }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => dialog.current?.showModal(), []);
-
+function PdfRow({ pdf, onOpen }: { pdf: Level1Pdf; onOpen: (pdf: Level1Pdf) => void }) {
   return (
-    <dialog
-      ref={dialog}
-      onClose={onClose}
-      aria-label={pdf.title}
-      className="m-auto w-[min(64rem,100vw)] max-w-none bg-transparent p-2 backdrop:bg-black/60 sm:p-4"
+    <button
+      type="button"
+      onClick={() => onOpen(pdf)}
+      className="flex min-h-12 w-full cursor-pointer items-center gap-3.5 px-5 py-3 text-left text-base text-[var(--jp-ink)] transition-colors hover:bg-[var(--jp-surface-soft)]"
     >
-      <div className="mb-2 flex justify-end">
-        <button type="button" onClick={() => dialog.current?.close()} className="jp-button jp-button--secondary jp-button--sm">
-          <X aria-hidden="true" className="h-4 w-4" /> Close
-        </button>
-      </div>
-      <PdfViewer pdf={pdf} />
-    </dialog>
+      <FileText aria-hidden="true" className="h-5 w-5 shrink-0 text-[var(--jp-copper-ink)]" />
+      <span>
+        {pdf.title}
+        {pdf.description && <span className="block text-sm text-[var(--jp-muted)]">{pdf.description}</span>}
+      </span>
+    </button>
   );
 }

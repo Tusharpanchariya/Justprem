@@ -1,106 +1,61 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useRef } from "react";
 import { studentApiFetch } from "@/lib/student/clientDataCache";
+import type { PlayedRanges } from "@/lib/student/lessonOrder";
 
 export type LessonProgressStatus = "not_started" | "in_progress" | "completed";
 
-export function useVideoProgress(params: {
+type VideoState = { positionSeconds: number; durationSeconds: number; played: PlayedRanges };
+const SAVE_EVERY_MS = 12_000;
+
+/** Tells the server which parts were played. Only the server decides when a lesson is finished. */
+export function useVideoProgress({
+  courseId,
+  onSaved,
+}: {
   courseId: string;
-  onStatusUpdated?: (lessonId: string, status: LessonProgressStatus) => void;
+  onSaved: (lessonId: string, result: { status: LessonProgressStatus; justFinished: boolean }) => void;
 }) {
-  const { courseId, onStatusUpdated } = params;
-  const [savingProgress, setSavingProgress] = useState(false);
+  const inFlight = useRef(new Set<string>());
+  const lastSaved = useRef(new Map<string, number>());
 
-  const inFlightMapRef = useRef<Set<string>>(new Set());
-  const lastSavedTickRef = useRef<Record<string, { at: number; position: number }>>({});
-  const latestPositionRef = useRef<Record<string, number>>({});
-
-  const trackCurrentPosition = useCallback((lessonId: string, positionSeconds: number) => {
-    if (positionSeconds > 0) {
-      latestPositionRef.current[lessonId] = Math.floor(positionSeconds);
-    }
-  }, []);
-
-  const saveProgress = useCallback(
-    async (
-      lessonId: string,
-      opts: {
-        status?: "in_progress" | "completed";
-        positionSeconds?: number;
-        watchSeconds?: number;
-        force?: boolean;
-        keepalive?: boolean;
-      },
-    ) => {
-      const pos = Math.floor(
-        opts.positionSeconds ?? latestPositionRef.current[lessonId] ?? 0,
-      );
-      if (pos > 0) latestPositionRef.current[lessonId] = pos;
-
-      const last = lastSavedTickRef.current[lessonId];
+  return useCallback(
+    async (lessonId: string, video: VideoState, opts?: { force?: boolean; keepalive?: boolean }) => {
       const now = Date.now();
-
-      // Throttle routine ticks to >=12s apart unless explicit status/pause/force flush
-      if (!opts.force && !opts.status && last && now - last.at < 12_000) {
-        return;
-      }
-
-      // Coalesce concurrent saves for the same lesson unless forced completion/switch flush
-      if (!opts.force && inFlightMapRef.current.has(lessonId)) {
-        return;
-      }
-
-      inFlightMapRef.current.add(lessonId);
-      if (opts.status) setSavingProgress(true);
-      lastSavedTickRef.current[lessonId] = { at: now, position: pos };
-
+      if (!opts?.force && (inFlight.current.has(lessonId) || now - (lastSaved.current.get(lessonId) ?? 0) < SAVE_EVERY_MS)) return;
+      inFlight.current.add(lessonId);
+      lastSaved.current.set(lessonId, now);
       try {
         const res = await studentApiFetch(`/api/student/lessons/${encodeURIComponent(lessonId)}`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          keepalive: Boolean(opts.keepalive),
+          keepalive: Boolean(opts?.keepalive),
           body: JSON.stringify({
             courseId,
-            status: opts.status,
-            lastPositionSeconds: pos,
-            watchSeconds: opts.watchSeconds,
+            lastPositionSeconds: Math.floor(video.positionSeconds),
+            durationSeconds: Math.floor(video.durationSeconds) || 0,
+            played: video.played,
           }),
         });
-        if (res.ok && opts.status) {
-          onStatusUpdated?.(lessonId, opts.status);
-        } else if (res.ok && pos > 1) {
-          onStatusUpdated?.(lessonId, "in_progress");
-        }
+        if (!res.ok) return;
+        const { progress, justFinished } = (await res.json()) as { progress: { status: LessonProgressStatus }; justFinished: boolean };
+        onSaved(lessonId, { status: progress.status, justFinished });
       } catch {
-        // Never interrupt video playback on transient network errors
+        // Never interrupt the video for a lost connection. The next report holds the same parts again.
       } finally {
-        inFlightMapRef.current.delete(lessonId);
-        if (opts.status) setSavingProgress(false);
+        inFlight.current.delete(lessonId);
       }
     },
-    [courseId, onStatusUpdated],
+    [courseId, onSaved],
   );
+}
 
-  const flushLessonProgress = useCallback(
-    (lessonId: string, status?: LessonProgressStatus) => {
-      const pos = latestPositionRef.current[lessonId] ?? 0;
-      if (pos <= 1 && !status) return;
-      void saveProgress(lessonId, {
-        status: status === "not_started" ? undefined : status,
-        positionSeconds: pos,
-        watchSeconds: pos,
-        force: true,
-        keepalive: true,
-      });
-    },
-    [saveProgress],
-  );
-
-  return {
-    savingProgress,
-    trackCurrentPosition,
-    saveProgress,
-    flushLessonProgress,
-  };
+/** What the browser really played, in whole seconds. */
+export function readVideo(video: HTMLVideoElement): VideoState {
+  const played: PlayedRanges = [];
+  for (let index = 0; index < Math.min(video.played.length, 300); index += 1) {
+    played.push([Math.floor(video.played.start(index)), Math.ceil(video.played.end(index))]);
+  }
+  return { positionSeconds: video.currentTime, durationSeconds: Number.isFinite(video.duration) ? video.duration : 0, played };
 }

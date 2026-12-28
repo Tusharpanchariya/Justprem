@@ -401,7 +401,7 @@ function PublicPracticeStudioContent() {
         </div>
 
         {statusNotice && (
-          <PortalBanner tone="success" icon={<CheckCircle2 className="h-4 w-4 text-[var(--jp-accent)]" />}>
+          <PortalBanner tone="success" icon={<CheckCircle2 className="h-4 w-4 text-[var(--jp-accent-ink)]" />}>
             {statusNotice}
           </PortalBanner>
         )}
@@ -485,7 +485,7 @@ function PublicPracticeStudioContent() {
                       <span>
                         {routineCompletedSteps.length} of {DAILY_PRACTICE_STEPS.length} daily steps complete
                       </span>
-                      <span className="jp-notation font-semibold text-[var(--jp-accent)]">
+                      <span className="jp-notation font-semibold text-[var(--jp-accent-ink)]">
                         {Math.round((routineCompletedSteps.length / DAILY_PRACTICE_STEPS.length) * 100)}%
                       </span>
                     </div>
@@ -579,7 +579,7 @@ function PublicPracticeStudioContent() {
                             <p className="font-medium text-[var(--jp-ink)]">{tool.label}</p>
                             <p className="text-xs text-[var(--jp-muted)]">{tool.sub}</p>
                           </div>
-                          <span className="shrink-0 text-xs font-semibold text-[var(--jp-accent)]">Open</span>
+                          <span className="shrink-0 text-xs font-semibold text-[var(--jp-accent-ink)]">Open</span>
                         </button>
                       ))}
                     </PortalSurface>
@@ -610,7 +610,7 @@ function PublicPracticeStudioContent() {
                               Key {ex.recommended_key} · {ex.recommended_bpm} BPM · {ex.duration_minutes} min
                             </p>
                           </div>
-                          <span className="shrink-0 text-xs font-semibold text-[var(--jp-accent)]">Open</span>
+                          <span className="shrink-0 text-xs font-semibold text-[var(--jp-accent-ink)]">Open</span>
                         </button>
                       ))}
                     </PortalSurface>
@@ -744,7 +744,7 @@ function PublicPracticeStudioContent() {
                           <p className="jp-notation mt-2 text-xs font-semibold text-[var(--jp-ink)]">
                             {getChordNotes(chord.symbol).noteNames.join(" · ")}
                           </p>
-                          <p className="jp-notation mt-1 text-xs text-[var(--jp-accent)]">{chord.fingering}</p>
+                          <p className="jp-notation mt-1 text-xs text-[var(--jp-accent-ink)]">{chord.fingering}</p>
                           <p className="mt-1.5 text-xs text-[var(--jp-muted)]">
                             Intervals {chord.intervals.join("–")} · {chord.mood}
                           </p>
@@ -994,7 +994,7 @@ function PublicPracticeStudioContent() {
                       </p>
                     </div>
                     <div className="rounded-lg bg-[var(--jp-sage)]/55 p-4">
-                      <p className="text-xs font-semibold uppercase tracking-wider text-[var(--jp-accent)]">
+                      <p className="text-xs font-semibold uppercase tracking-wider text-[var(--jp-accent-ink)]">
                         Transposed Key ({currentTransposedKey})
                       </p>
                       <div className="mt-2 flex flex-wrap gap-2">

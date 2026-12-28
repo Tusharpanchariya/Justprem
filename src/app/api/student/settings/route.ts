@@ -1,3 +1,4 @@
+import { THEME_COLOUR_IDS } from "@/lib/student/themeColours";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
@@ -7,6 +8,7 @@ import { isLocalhostHostname, LOCAL_TEST_COOKIE_NAME, LOCAL_TEST_USER_ID } from 
 
 const updateSettingsSchema = z.object({
   theme: z.enum(["light", "dark", "system"]).optional(),
+  colour: z.enum(THEME_COLOUR_IDS).optional(),
   learning_reminders: z.boolean().optional(),
   course_updates: z.boolean().optional(),
   account_notifications: z.boolean().optional(),
@@ -78,6 +80,7 @@ export async function PATCH(request: Request) {
   };
 
   if (parsed.data.theme !== undefined) updateFields.theme = parsed.data.theme;
+  if (parsed.data.colour !== undefined) updateFields.colour = parsed.data.colour;
   if (parsed.data.learning_reminders !== undefined) updateFields.learning_reminders = parsed.data.learning_reminders;
   if (parsed.data.course_updates !== undefined) updateFields.course_updates = parsed.data.course_updates;
   if (parsed.data.account_notifications !== undefined) updateFields.account_notifications = parsed.data.account_notifications;

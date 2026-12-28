@@ -1,3 +1,4 @@
+import { LEVEL_1_ID, LEVEL_2_ID } from "@/lib/coursePricing";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
@@ -42,7 +43,7 @@ export async function GET(request: Request) {
   if (!auth.ok) return auth.response;
   const { ctx } = auth;
 
-  const enrolled = ctx.isEnrolledInCourse("recorded-bhakti-foundation");
+  const enrolled = ctx.isEnrolledInCourse(LEVEL_1_ID);
   const studio = await getStudentStudioData(ctx.userId);
 
   return jsonWithDeviceCookie(ctx, {
@@ -52,7 +53,8 @@ export async function GET(request: Request) {
       avatarUrl: ctx.profile.avatarUrl,
     },
     enrolled,
-    kirtans: enrolled ? studio.kirtans : studio.kirtans.filter((k) => k.is_public_preview),
+    hasLevel2: ctx.isEnrolledInCourse(LEVEL_2_ID),
+    kirtans: studio.kirtans.filter((k) => k.is_public_preview || ctx.isEnrolledInCourse(k.course_id)),
     scales: enrolled ? studio.scales : studio.scales.filter((s) => s.is_public_preview),
     ragas: enrolled ? studio.ragas : studio.ragas.filter((r) => r.is_public_preview),
     chords: enrolled ? studio.chords : [],

@@ -64,6 +64,9 @@ button, a, input, select, textarea {
   --jp-ink: #252B28;
   --jp-muted: #6B746E;
   --jp-accent: #31594D;
+  --jp-accent-ink: var(--jp-accent);
+  --jp-on-accent: #FFFFFF;
+  --jp-on-active: #FFFFFF;
   --jp-deep: #243A33;
   --jp-copper: #B98559;
   --jp-copper-ink: #8C5E37;
@@ -101,6 +104,7 @@ button, a, input, select, textarea {
   --jp-ink: #F2F3EE;
   --jp-muted: #A9B3AD;
   --jp-accent: #82A898;
+  --jp-on-accent: #111916;
   --jp-deep: #243A33;
   --jp-copper: #C9966B;
   --jp-copper-ink: #DEC09F;
@@ -114,8 +118,22 @@ button, a, input, select, textarea {
   color: var(--jp-ink);
 }
 
-.jp-student-portal[data-jp-theme="dark"] .bg-\[var\(--jp-accent\)\] {
-  color: #111916;
+/* The six colours: buttons, lines and the active menu item. Sage is the default above.
+   Text on Marigold and Brass is dark, and the same colour used as text has a deeper shade. */
+.jp-student-portal[data-jp-colour="himalaya"] { --jp-accent: #173F42; --jp-deep: #0E2B2E; --jp-sidebar-active: #1E5458; --jp-sage: #E4EDED; }
+.jp-student-portal[data-jp-colour="marigold"] { --jp-accent: #E08A2B; --jp-accent-ink: #8F4F0B; --jp-on-accent: #2B1A05; --jp-on-active: #2B1A05; --jp-deep: #C97517; --jp-sidebar-active: #E08A2B; --jp-sage: #FBEFDF; }
+.jp-student-portal[data-jp-colour="bhakti"] { --jp-accent: #6B2A36; --jp-deep: #4E1C26; --jp-sidebar-active: #6B2A36; --jp-sage: #F5E8EA; }
+.jp-student-portal[data-jp-colour="harmonium"] { --jp-accent: #6D2C6E; --jp-deep: #501E51; --jp-sidebar-active: #6D2C6E; --jp-sage: #F3E7F3; }
+.jp-student-portal[data-jp-colour="brass"] { --jp-accent: #B08D4F; --jp-accent-ink: #6F5523; --jp-on-accent: #231A08; --jp-on-active: #231A08; --jp-deep: #9A783B; --jp-sidebar-active: #B08D4F; --jp-sage: #F5EEDF; }
+
+.jp-student-portal[data-jp-theme="dark"][data-jp-colour="himalaya"] { --jp-accent: #6FB0B3; --jp-on-accent: #0D1F20; --jp-sage: #1D3536; }
+.jp-student-portal[data-jp-theme="dark"][data-jp-colour="marigold"] { --jp-accent: #EDA04C; --jp-accent-ink: #EDA04C; --jp-sage: #3A2C19; }
+.jp-student-portal[data-jp-theme="dark"][data-jp-colour="bhakti"] { --jp-accent: #DB95A1; --jp-on-accent: #2A1015; --jp-sage: #3A2429; }
+.jp-student-portal[data-jp-theme="dark"][data-jp-colour="harmonium"] { --jp-accent: #CB95CC; --jp-on-accent: #281029; --jp-sage: #35253A; }
+.jp-student-portal[data-jp-theme="dark"][data-jp-colour="brass"] { --jp-accent: #CFAE73; --jp-accent-ink: #CFAE73; --jp-sage: #342C1C; }
+
+.jp-student-portal .bg-\[var\(--jp-accent\)\] {
+  color: var(--jp-on-accent);
 }
 
 .jp-student-portal .font-serif {
@@ -229,7 +247,7 @@ button, a, input, select, textarea {
 }
 
 .jp-button:disabled { cursor: not-allowed; opacity: 0.5; }
-.jp-button--primary { background: var(--jp-accent); color: #fff; }
+.jp-button--primary { background: var(--jp-accent); color: var(--jp-on-accent); }
 .jp-button--primary:hover:not(:disabled) { background: var(--jp-deep); }
 .jp-button--secondary { border-color: var(--jp-border); background: var(--jp-surface); color: var(--jp-ink); }
 .jp-button--secondary:hover:not(:disabled) { border-color: var(--jp-accent); background: var(--jp-surface-soft); }
@@ -239,7 +257,6 @@ button, a, input, select, textarea {
 .jp-button--quiet:hover:not(:disabled) { background: var(--jp-surface-soft); }
 .jp-button--danger { border-color: var(--jp-danger-border); background: var(--jp-danger-bg); color: var(--jp-danger-text); }
 .jp-button--danger:hover:not(:disabled) { filter: brightness(0.96); }
-.jp-student-portal[data-jp-theme="dark"] .jp-button--primary { color: #111916; }
 .jp-student-portal[data-jp-theme="dark"] .jp-button--primary:hover:not(:disabled) { filter: brightness(1.08); background: var(--jp-accent); }
 
 .jp-page-heading {

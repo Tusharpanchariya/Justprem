@@ -1,5 +1,6 @@
 "use client";
 
+import { CodeLink } from "@/components/course/CodeLink";
 import { LogoHeart } from "@/components/layout/Logo";
 import { FormEvent, Suspense, useEffect, useState } from "react";
 import Link from "next/link";
@@ -307,6 +308,7 @@ function SignupContent() {
             Sign In
           </Link>
         </p>
+        <CodeLink />
       </div>
     </main>
   );

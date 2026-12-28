@@ -111,6 +111,10 @@ export const COURSE_PILLARS = [
   },
 ];
 
+/**
+ * The one place for the names, numbers and order of modules and lessons.
+ * A lesson's `id` never changes: its video, thumbnail, progress, quiz and saved mark belong to the id, not to the number.
+ */
 export const COURSE_MODULES: CourseModule[] = [
   { id: "module-1", moduleNumber: "01", title: "The Awakening of Sound", subtitle: "Discover music as a path of devotion", purpose: "A gentle introduction to the people, ideas and devotional practices at the heart of Just Prem – Sound of Devotion.", duration: "4 lessons", lessonCount: 4, talkingPoints: ["Meet the course teachers and team", "Discover the inspiration behind the course", "Understand the foundations of Bhakti Yoga", "Explore Nada Yoga, sound, chanting and mantra"], lessons: [
     { id: "1.1", lessonNumber: "1.1", title: "Welcome to Sound of Devotion", description: "Meet your teachers and team, and learn how to find your way through the course.", duration: "1:29", type: "video", isPreview: true },
@@ -133,23 +137,23 @@ export const COURSE_MODULES: CourseModule[] = [
     { id: "3.3", lessonNumber: "3.3", title: "Sargam with the Harmonium", description: "Sing Sa Re Ga Ma Pa Dha Ni Sa together with the keys.", duration: "2:40", type: "practice" },
   ] },
   { id: "module-4", moduleNumber: "04", title: "The Language of Music", subtitle: "Learn the basics you need to start playing", purpose: "Make scales and chords approachable, with a few foundational examples and a simple way to understand which chords work together.", duration: "4 lessons", lessonCount: 4, talkingPoints: ["Understand the difference between major and minor", "Learn A, B, C and D major and minor scales", "Learn A, B, C and D major and minor chords", "Discover simple chord families"], lessons: [
-    { id: "4.1", lessonNumber: "4.1", title: "Your First Five Major Scales", description: "Play your first five major scales.", duration: "3:39", type: "practice" },
-    { id: "4.2", lessonNumber: "4.2", title: "Natural Minor Scales", description: "Play the natural minor scales and hear how they differ.", duration: "2:37", type: "practice" },
-    { id: "4.3", lessonNumber: "4.3", title: "Building Major & Minor Chords", description: "Build major and minor chords from three notes.", duration: "2:10", type: "practice" },
-    { id: "4.4", lessonNumber: "4.4", title: "Basic Chord Progressions", description: "Join chords together so they can carry a song.", duration: "1:51", type: "practice" },
+    { id: "4.1", lessonNumber: "4.1", title: "Scales", description: "Play your first five major scales.", duration: "3:39", type: "practice" },
+    { id: "4.2", lessonNumber: "4.2", title: "Minor Scales", description: "Play the natural minor scales and hear how they differ.", duration: "2:37", type: "practice" },
+    { id: "4.3", lessonNumber: "4.3", title: "Chords: Major & Minor", description: "Build major and minor chords from three notes.", duration: "2:10", type: "practice" },
+    { id: "4.4", lessonNumber: "4.4", title: "Chord Families", description: "Join chords together so they can carry a song.", duration: "1:51", type: "practice" },
   ] },
   { id: "module-5", moduleNumber: "05", title: "Your First Kirtans", subtitle: "Bring the foundations together through devotional music", purpose: "Explore how chords support a song, learn beginner-friendly kirtans and bring voice and harmonium together in practice.", duration: "11 lessons", lessonCount: 11, talkingPoints: ["Understand simple chord progressions", "Learn your first devotional songs", "Practise singing and playing together", "Continue with guided musical meditation and free singing"], lessons: [
-    { id: "5.1", lessonNumber: "5.1", title: "Namah Sri Vitthala", description: "Kirtan chapter 1 in Module 05: learn to play and sing Namah Sri Vitthala.", duration: "1:12", type: "song" },
-    { id: "5.2", lessonNumber: "5.2", title: "Mahadev Shambho", description: "Kirtan chapter 2 in Module 05: learn to play and sing Mahadev Shambho.", duration: "1:12", type: "song" },
-    { id: "5.3", lessonNumber: "5.3", title: "Radhe Radhe Govinda", description: "Kirtan chapter 3 in Module 05: learn to play and sing Radhe Radhe Govinda.", duration: "1:07", type: "song" },
-    { id: "5.4", lessonNumber: "5.4", title: "Om Siddhi Buddhi", description: "Kirtan chapter 4 in Module 05: learn to play and sing Om Siddhi Buddhi.", duration: "1:12", type: "song" },
-    { id: "5.5", lessonNumber: "5.5", title: "Narayani Narayani", description: "Kirtan chapter 5 in Module 05: learn to play and sing Narayani Narayani.", duration: "1:55", type: "song" },
-    { id: "5.6", lessonNumber: "5.6", title: "Guru Dev Guru Dev Namo", description: "Kirtan chapter 6 in Module 05: learn to play and sing Guru Dev Guru Dev Namo.", duration: "1:10", type: "song" },
-    { id: "5.7", lessonNumber: "5.7", title: "Om Mata Kali", description: "Kirtan chapter 7 in Module 05: learn to play and sing Om Mata Kali.", duration: "1:12", type: "song" },
-    { id: "5.8", lessonNumber: "5.8", title: "Ganapati Bappa Morya", description: "Kirtan chapter 8 in Module 05: learn to play and sing Ganapati Bappa Morya.", duration: "1:34", type: "song" },
-    { id: "5.9", lessonNumber: "5.9", title: "Sitaram, Sitaram", description: "Kirtan chapter 9 in Module 05: learn to play and sing Sitaram, Sitaram.", duration: "1:14", type: "song" },
-    { id: "5.10", lessonNumber: "5.10", title: "Aadi Parashakti Maa", description: "Kirtan chapter 10 in Module 05: learn to play and sing Aadi Parashakti Maa.", duration: "1:14", type: "song" },
-    { id: "5.11", lessonNumber: "5.11", title: "Hare Krishna", description: "Kirtan chapter 11 in Module 05: learn to play and sing Hare Krishna.", duration: "2:07", type: "song" },
+    { id: "5.8", lessonNumber: "5.1", title: "Om Gan Ganpataye", description: "Learn to play and sing Om Gan Ganpataye.", duration: "1:34", type: "song" },
+    { id: "5.9", lessonNumber: "5.2", title: "Shri Ram Jai Ram", description: "Learn to play and sing Shri Ram Jai Ram.", duration: "1:14", type: "song" },
+    { id: "5.10", lessonNumber: "5.3", title: "Jagadambe Maa", description: "Learn to play and sing Jagadambe Maa.", duration: "1:14", type: "song" },
+    { id: "5.6", lessonNumber: "5.4", title: "Om Namo Gurudev Namo", description: "Learn to play and sing Om Namo Gurudev Namo.", duration: "1:10", type: "song" },
+    { id: "5.2", lessonNumber: "5.5", title: "Shiva Shiva Shambho", description: "Learn to play and sing Shiva Shiva Shambho.", duration: "1:12", type: "song" },
+    { id: "5.7", lessonNumber: "5.6", title: "Om Mata Kali", description: "Learn to play and sing Om Mata Kali.", duration: "1:12", type: "song" },
+    { id: "5.5", lessonNumber: "5.7", title: "Om Namo Narayani", description: "Learn to play and sing Om Namo Narayani.", duration: "1:55", type: "song" },
+    { id: "5.1", lessonNumber: "5.8", title: "Sri Vitthala Giridhari", description: "Learn to play and sing Sri Vitthala Giridhari.", duration: "1:12", type: "song" },
+    { id: "5.3", lessonNumber: "5.9", title: "Radhe Radhe Govinda", description: "Learn to play and sing Radhe Radhe Govinda.", duration: "1:07", type: "song" },
+    { id: "5.4", lessonNumber: "5.10", title: "Siddhi Buddhi", description: "Learn to play and sing Siddhi Buddhi.", duration: "1:12", type: "song" },
+    { id: "5.11", lessonNumber: "5.11", title: "Hare Krishna", description: "Learn to play and sing Hare Krishna.", duration: "2:07", type: "song" },
   ] },
 ];
 

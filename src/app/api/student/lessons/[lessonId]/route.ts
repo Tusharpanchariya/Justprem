@@ -1,3 +1,5 @@
+import { getCourseCurriculumData } from "@/lib/student/studentRepository";
+import { addPlayed, isPlayedToTheEnd, mergeRanges, playedSeconds, WAITING_TEXT, type PlayedRanges } from "@/lib/student/lessonOrder";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
@@ -7,9 +9,9 @@ import { LOCAL_TEST_USER_ID } from "@/lib/student/localTestMode";
 
 const updateProgressSchema = z.object({
   courseId: z.string().trim().min(2).max(100).default("recorded-bhakti-foundation"),
-  status: z.enum(["not_started", "in_progress", "completed"]).optional(),
-  lastPositionSeconds: z.number().int().min(0).max(86_400).optional(),
-  watchSeconds: z.number().int().min(0).max(86_400).optional(),
+  lastPositionSeconds: z.number().int().min(0).max(86_400).default(0),
+  durationSeconds: z.number().int().min(0).max(86_400).default(0),
+  played: z.array(z.tuple([z.number().int().min(0).max(86_400), z.number().int().min(0).max(86_401)])).max(300).default([]),
 });
 
 export async function GET(
@@ -27,6 +29,9 @@ export async function GET(
   const result = await buildLessonPlayerViewModel(ctx, courseId, lessonId);
   if (result.status === "not_found") {
     return NextResponse.json({ error: "Lesson not found." }, { status: 404 });
+  }
+  if (result.status === "waiting") {
+    return NextResponse.json({ error: WAITING_TEXT, code: "LESSON_WAITING" }, { status: 403 });
   }
   if (result.status === "forbidden") {
     return NextResponse.json(
@@ -47,27 +52,24 @@ export async function POST(
   const { ctx } = auth;
 
   const { lessonId } = await context.params;
-  const body = await request.json();
+  const body = await request.json().catch(() => null);
   const parsed = updateProgressSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json({ error: "Invalid progress payload." }, { status: 400 });
   }
 
-  const { courseId, status, lastPositionSeconds, watchSeconds } = parsed.data;
+  const { courseId, lastPositionSeconds, durationSeconds, played } = parsed.data;
   if (!ctx.isEnrolledInCourse(courseId)) {
     return NextResponse.json({ error: "Course enrollment required." }, { status: 403 });
   }
 
   if (ctx.userId === LOCAL_TEST_USER_ID) {
+    const status = isPlayedToTheEnd(mergeRanges(played), 0, durationSeconds) ? "completed" : "in_progress";
     return jsonWithDeviceCookie(ctx, {
       success: true,
       mode: "local_preview",
-      progress: {
-        lesson_id: lessonId,
-        status: status || "in_progress",
-        last_position_seconds: lastPositionSeconds ?? 0,
-        watch_seconds: watchSeconds ?? 0,
-      },
+      progress: { lesson_id: lessonId, status, last_position_seconds: lastPositionSeconds, watch_seconds: 0 },
+      justFinished: status === "completed",
     });
   }
 
@@ -76,37 +78,47 @@ export async function POST(
     return NextResponse.json({ error: "Database service unavailable." }, { status: 503 });
   }
 
-  const { data: existing } = await admin
-    .from("lesson_progress")
-    .select("status, watch_seconds, last_position_seconds, completed_at")
-    .eq("user_id", ctx.userId)
-    .eq("lesson_id", lessonId)
-    .maybeSingle();
+  const [curriculum, { data: existing }] = await Promise.all([
+    getCourseCurriculumData(courseId, ctx.userId),
+    admin
+      .from("lesson_progress")
+      .select("status, watch_seconds, completed_at, played_ranges, played_at")
+      .eq("user_id", ctx.userId)
+      .eq("lesson_id", lessonId)
+      .maybeSingle(),
+  ]);
+  const lesson = curriculum.lessons.find((item) => item.id === lessonId);
+  if (!lesson) return NextResponse.json({ error: "Lesson not found." }, { status: 404 });
+  // A progress row keeps a lesson open, so it may only be written for a lesson that is open already.
+  if (!curriculum.openLessons.has(lessonId)) {
+    return NextResponse.json({ error: WAITING_TEXT, code: "LESSON_WAITING" }, { status: 403 });
+  }
 
-  const resolvedStatus =
-    status === "completed" || existing?.status === "completed"
-      ? status ?? "completed"
-      : status ?? "in_progress";
-
-  const payload = {
-    user_id: ctx.userId,
-    course_id: courseId,
-    lesson_id: lessonId,
-    status: resolvedStatus,
-    last_position_seconds: lastPositionSeconds ?? existing?.last_position_seconds ?? 0,
-    watch_seconds: Math.max(watchSeconds ?? 0, existing?.watch_seconds ?? 0),
-    last_accessed_at: new Date().toISOString(),
-    completed_at:
-      resolvedStatus === "completed"
-        ? existing?.completed_at ?? new Date().toISOString()
-        : null,
-    updated_at: new Date().toISOString(),
-  };
+  const now = new Date();
+  const sinceLast = existing?.played_at ? (now.getTime() - Date.parse(existing.played_at)) / 1000 : 0;
+  const ranges = addPlayed((existing?.played_ranges as PlayedRanges | null) ?? [], played, sinceLast);
+  const wasFinished = existing?.status === "completed";
+  const finished = wasFinished || isPlayedToTheEnd(ranges, lesson.duration_seconds, durationSeconds);
 
   const { data, error } = await admin
     .from("lesson_progress")
-    .upsert(payload, { onConflict: "user_id,lesson_id" })
-    .select()
+    .upsert(
+      {
+        user_id: ctx.userId,
+        course_id: courseId,
+        lesson_id: lessonId,
+        status: finished ? "completed" : "in_progress",
+        last_position_seconds: lastPositionSeconds,
+        watch_seconds: Math.max(playedSeconds(ranges), existing?.watch_seconds ?? 0),
+        played_ranges: ranges,
+        played_at: now.toISOString(),
+        last_accessed_at: now.toISOString(),
+        completed_at: finished ? existing?.completed_at ?? now.toISOString() : null,
+        updated_at: now.toISOString(),
+      },
+      { onConflict: "user_id,lesson_id" },
+    )
+    .select("lesson_id, status, last_position_seconds, watch_seconds")
     .maybeSingle();
 
   if (error) {
@@ -114,5 +126,5 @@ export async function POST(
     return NextResponse.json({ error: "Unable to save lesson progress." }, { status: 500 });
   }
 
-  return jsonWithDeviceCookie(ctx, { success: true, progress: data });
+  return jsonWithDeviceCookie(ctx, { success: true, progress: data, justFinished: finished && !wasFinished });
 }
