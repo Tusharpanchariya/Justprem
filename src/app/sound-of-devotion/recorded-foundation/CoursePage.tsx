@@ -16,9 +16,9 @@ import { LEVEL_1_ID } from "@/lib/coursePricing";
 /** Lesson one, free, beside the whole course. Its locked lessons lead back here with ?enroll=1. */
 const LESSONS_URL = "/sound-of-devotion/recorded-foundation/watch";
 
-type Props = { family: number | null; reviews: CourseReview[] };
+type Props = { reviews: CourseReview[] };
 
-function RecordedFoundationPage({ family, reviews }: Props) {
+function RecordedFoundationPage({ reviews }: Props) {
   const { enroll, checking, notice, clearNotice } = useCourseEnrollment(LEVEL_1_ID);
 
   return (
@@ -26,7 +26,7 @@ function RecordedFoundationPage({ family, reviews }: Props) {
       {notice && <EnrollmentNotice message={notice} onDismiss={clearNotice} />}
 
       {/* Hero Section */}
-      <CourseHero family={family} lessonsUrl={LESSONS_URL} isOpening={checking} onEnroll={() => void enroll()} />
+      <CourseHero lessonsUrl={LESSONS_URL} isOpening={checking} onEnroll={() => void enroll()} />
 
       <div className="mx-auto max-w-4xl space-y-16 px-4 pb-20 pt-6 sm:px-6">
         <CourseCurriculumAccordion
