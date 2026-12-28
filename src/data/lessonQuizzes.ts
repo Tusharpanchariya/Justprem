@@ -13,8 +13,8 @@ export const LESSON_QUIZZES: { lessonId: string; moduleId: string; title: string
     moduleId: "module-2",
     title: "Krishna at Vidura’s door",
     story: [
-      "Krishna came to Hastinapura to ask for peace before the great war. Prince Duryodhana prepared a royal feast for him. Krishna thanked him and did not eat it.",
-      "Instead he walked to the simple home of Vidura, who loved him. There he sat down, ate and rested. A palace had offered him everything except love.",
+      "Krishna came to Hastinapura to ask for peace before the great war. Prince Duryodhana prepared a royal feast for him. Krishna did not eat it. He said: “You have not moved me to love, and I am not in need.”",
+      "Then he went to the home of Vidura, who loved him. There he ate and rested. The palace had offered him everything except love.",
       "The harmonium also came from far away. It found its home in kirtan, where people welcomed it with love.",
     ],
     source: "Mahabharata, Udyoga Parva",
@@ -29,10 +29,10 @@ export const LESSON_QUIZZES: { lessonId: string; moduleId: string; title: string
     title: "Where does God live?",
     story: [
       "The sage Narada travelled through all the worlds with his veena, always singing. One day he asked Vishnu: “Where can I find you?”",
-      "Vishnu answered: “I do not stay only in heaven, or only in the hearts of yogis. Where my devotees sing, there I am, Narada.”",
+      "Vishnu answered: “I do not live in heaven, or in the hearts of yogis. Where my devotees sing, there I stay, Narada.”",
       "This is why we sing. The harmonium holds the note, and the heart does the rest.",
     ],
-    source: "A verse loved in the bhakti tradition, linked with the Padma Purana",
+    source: "Padma Purana, Uttara Khanda, chapter 92 (Karttika Mahatmya)",
     questions: [
       ["Where does Vishnu say he can be found?", ["Only in heaven", "On the highest mountain", "Where his devotees sing"], 2, "Every kirtan is such a place."],
       ["Why do we sing with the harmonium?", ["To come closer with the heart", "To be louder than others", "To impress people"], 0, "The song is a meeting, not a show."],
@@ -47,7 +47,7 @@ export const LESSON_QUIZZES: { lessonId: string; moduleId: string; title: string
       "Those who love this story give an answer: the flute is empty inside. It keeps nothing for itself, so Krishna’s breath can become music in it.",
       "Inside your harmonium there is also only air, moving over the reeds. When we become a little empty, something beautiful can sing through us.",
     ],
-    source: "Srimad Bhagavatam, Book 10, chapter 21. The answer comes from later bhakti teachers",
+    source: "Srimad Bhagavatam, Book 10, chapter 21. The answer comes from later teachers, such as Swami Rama Tirtha",
     questions: [
       ["Why can the flute make Krishna’s music?", ["It is made of gold", "It is empty inside", "It is very loud"], 1, "It leaves room for his breath."],
       ["What makes the reeds of your harmonium sing?", ["Moving air", "Strings", "Small hammers"], 0, "The bellows give the breath, and the reeds sing."],
@@ -88,9 +88,9 @@ export const LESSON_QUIZZES: { lessonId: string; moduleId: string; title: string
     moduleId: "module-2",
     title: "The eye of the bird",
     story: [
-      "The teacher Drona put a wooden bird on a tree and called his students one by one. “What do you see?” he asked.",
+      "The teacher Drona had a bird made, set it on a tree and called his students one by one. “What do you see?” he asked.",
       "“The tree, the bird, my brothers and you,” said one after another. Drona sent them back to their place.",
-      "Then came Arjuna. “I see the bird.” “Tell me more.” “I see only its head.” Drona smiled. “Now let the arrow go.”",
+      "Then came Arjuna. “I see the bird.” “Tell me more.” “I see only its head.” Drona was full of joy. “Now let the arrow go.”",
       "The keyboard has many keys. You need only one at a time.",
     ],
     source: "Mahabharata, Adi Parva",
@@ -105,12 +105,12 @@ export const LESSON_QUIZZES: { lessonId: string; moduleId: string; title: string
     title: "Arjuna chooses",
     story: [
       "Before the war, Arjuna and Duryodhana both came to Krishna for help. Krishna said: “One of you can have my whole army. The other can have me, alone, and I will not fight.”",
-      "Arjuna could choose first. He did not think long. He chose Krishna. Duryodhana was happy too, because he got the army.",
-      "Later Krishna held the reins of Arjuna’s chariot, and that changed everything. Arjuna did not choose what looked big. He chose what was close to his heart.",
+      "Arjuna could choose first. He chose Krishna. Duryodhana was happy too, because he got the army.",
+      "Later Krishna held the reins of Arjuna’s chariot, and that changed everything. Arjuna did not choose what looked big. He had long wished to have Krishna beside him.",
     ],
     source: "Mahabharata, Udyoga Parva",
     questions: [
-      ["What did Arjuna choose?", ["The large army", "A golden chariot", "Krishna himself, without weapons"], 2, "He wanted Krishna beside him, nothing more."],
+      ["What did Arjuna choose?", ["The large army", "A golden chariot", "Krishna himself, without weapons"], 2, "He had long wished to have Krishna drive his chariot."],
       ["How do you choose your harmonium?", ["Only the biggest one", "The one you love to sit and sing with", "The one others admire"], 1, "Size, weight and sound matter when they help you to sing."],
     ],
   },
@@ -119,8 +119,8 @@ export const LESSON_QUIZZES: { lessonId: string; moduleId: string; title: string
     moduleId: "module-3",
     title: "“I am the sound”",
     story: [
-      "Arjuna asked Krishna a question that many of us carry: “How can I know you? Where shall I look for you, day by day?”",
-      "Krishna named simple things that are near to us. “I am the taste in water. I am the light of the moon and the sun. I am Om, and I am the sound in space.”",
+      "Where can we find God on an ordinary day? Krishna told Arjuna, and he named simple things that are near to us.",
+      "“I am the taste in water. I am the light of the moon and the sun. I am Om, and I am the sound in space.” Later Arjuna asked: “How can I always think of you?” And Krishna gave him many more.",
       "So when you hum a soft Om to warm your voice, it is more than an exercise. You are already close.",
     ],
     source: "Bhagavad Gita, chapter 7, verse 8, and chapter 10, verse 17",
@@ -135,7 +135,7 @@ export const LESSON_QUIZZES: { lessonId: string; moduleId: string; title: string
     title: "Sudama’s handful of rice",
     story: [
       "Sudama and Krishna were friends as boys. Krishna became a king. Sudama stayed so poor that he had only a little flattened rice to bring as a gift.",
-      "At the palace he felt ashamed and hid it. But Krishna ran to him, held him close and washed his feet. Then he found the rice and ate it with joy, like a treasure.",
+      "At the palace he felt ashamed and hid it. But Krishna stood up at once, held him close and washed his feet. Then he found the rice and ate a handful with joy, like a treasure.",
       "Sudama asked for nothing and went home. There he found that everything he needed had been given. True friends stay close. Sa and Pa are like that: one is home, the other is its closest friend.",
     ],
     source: "Srimad Bhagavatam, Book 10, chapters 80 and 81",
@@ -153,7 +153,7 @@ export const LESSON_QUIZZES: { lessonId: string; moduleId: string; title: string
       "A little squirrel rolled in the sand, ran to the bridge and shook off a few grains. Again and again. Some laughed. Rama did not. He took the squirrel in his hand and stroked its back with love. People say its stripes are the marks of his fingers.",
       "Sa, Re, Ga, Ma. Each note is only a grain of sand. With them you build the bridge.",
     ],
-    source: "A folk story of the Ramayana, told all over India",
+    source: "A folk story told all over India, also in the Telugu Ranganatha Ramayana",
     questions: [
       ["What did Rama see in the squirrel?", ["Its whole heart in a small work", "A funny animal", "Someone in the way"], 0, "Nothing given with the whole heart is small."],
       ["What is the right order?", ["Sa Ga Re Ma", "Sa Re Ga Ma", "Re Sa Ma Ga"], 1, "Step by step: Sa Re Ga Ma Pa Dha Ni Sa."],
@@ -165,11 +165,11 @@ export const LESSON_QUIZZES: { lessonId: string; moduleId: string; title: string
     title: "Hanuman remembers",
     story: [
       "The ocean lay before them, and Sita was on the other side. No one could jump so far. Hanuman sat apart, silent.",
-      "Old Jambavan went to him: “Why are you so quiet? Have you forgotten who you are? You have the strength of the wind.”",
-      "As he listened, Hanuman remembered. He grew and grew, thought of Rama, and leapt.",
+      "Old Jambavan went to him: “Why are you so quiet? You are the son of the wind. Stand up and cross the ocean!”",
+      "As he listened, Hanuman felt his strength again. He grew and grew, thought of Rama, and leapt.",
       "Your first scales may feel like an ocean too. The strength is already in you. It only wants to be reminded, one step at a time.",
     ],
-    source: "Ramayana, end of the Kishkindha Kanda",
+    source: "Ramayana, end of the Kishkindha Kanda. That Hanuman had forgotten his strength comes from another telling",
     questions: [
       ["What did Hanuman need?", ["A boat", "New arms", "Someone to remind him who he is"], 2, "A good friend reminds us of our strength."],
       ["How does a major scale begin?", ["Tone, tone, semitone", "Semitone, semitone, tone", "Any way you like"], 0, "In C major that is C, D, E, F."],
@@ -196,7 +196,7 @@ export const LESSON_QUIZZES: { lessonId: string; moduleId: string; title: string
     moduleId: "module-4",
     title: "Three on the forest path",
     story: [
-      "Rama had to leave his kingdom for fourteen years. He wanted to go alone. But Sita said: “Where you are, there is my home.” And his brother Lakshmana took his bow and came too.",
+      "Rama had to leave his kingdom for fourteen years. He wanted to go alone. But Sita said: “Without you, even heaven would not please me.” And his brother Lakshmana took his bow and came too.",
       "So they walked through the forest: Rama in front, Sita in the middle, Lakshmana behind, watching over them. They had lost a palace. They had not lost each other.",
       "A chord is also three who walk together. The middle note is the one that decides its feeling.",
     ],
@@ -211,9 +211,9 @@ export const LESSON_QUIZZES: { lessonId: string; moduleId: string; title: string
     moduleId: "module-4",
     title: "The dog at heaven’s gate",
     story: [
-      "At the end of his life, King Yudhishthira climbed the high mountains. On the way he lost everyone he loved. Only a dog still walked with him.",
-      "Then Indra came with a shining chariot: “Come to heaven. But leave the dog.” Yudhishthira answered: “He came to me and stayed with me. I will not leave him, not even for heaven.”",
-      "In that moment the dog showed his true form. He was Dharma, Yudhishthira’s own father. It had been the last test.",
+      "At the end of his life, King Yudhishthira climbed the high mountains. On the way he lost his brothers and Draupadi. Only a dog still walked with him.",
+      "Then Indra came with a shining chariot: “Come to heaven. But leave the dog.” Yudhishthira answered: “He is devoted to me. I will not leave him, not even for heaven.”",
+      "In that moment the dog showed his true form. He was Dharma, Yudhishthira’s own father, and he was pleased with his son.",
       "A family holds together. In music, chords have families too, and a song feels at home in them.",
     ],
     source: "Mahabharata, Mahaprasthanika Parva",
@@ -242,11 +242,11 @@ export const LESSON_QUIZZES: { lessonId: string; moduleId: string; title: string
     moduleId: "module-5",
     title: "Shabari waits for Rama",
     story: [
-      "Shabari was an old woman in the forest. Her teacher had told her: “One day Rama will come to you.” So every day she swept the path and picked fruit. Years went by. She kept waiting.",
+      "Shabari was an old woman in the forest. Her teachers had told her: “One day Rama will come to you.” So every day she swept the path and picked fruit. Years went by. She kept waiting.",
       "And one day he came. With shaking hands she gave him berries. She had tasted each one first, to give him only the sweet ones. Rama ate them with joy, because he tasted her love.",
       "She had no riches and no great learning. She had his name, every day.",
     ],
-    source: "Ramayana, Aranya Kanda. The tasted berries come from later tellings",
+    source: "Ramayana, Aranya Kanda. The daily waiting and the tasted berries come from later tellings",
     questions: [
       ["What did Rama taste in the berries?", ["That they were expensive", "Nothing special", "Shabari’s love"], 2, "Love made them sweet."],
       ["What does “Jai” mean in “Shri Ram Jai Ram”?", ["Glory, victory", "Wait", "Berry"], 0, "Glory to Rama, sung every day."],
@@ -303,7 +303,7 @@ export const LESSON_QUIZZES: { lessonId: string; moduleId: string; title: string
     title: "Kali and the thousand fears",
     story: [
       "There was a demon called Raktabija. Each time a drop of his blood touched the ground, a new demon stood up, as strong as he was. Soon they filled the battlefield, and the gods were afraid.",
-      "Then Kali came. She caught every drop before it reached the earth. No new demon could rise, and the last one fell.",
+      "Then Kali came. She caught every drop before it reached the earth. No new demon could rise, and the Goddess struck down the last one.",
       "Our fears are like this. We fight one, and ten new ones appear. The Mother looks wild, but she is wild for us. She stops fear where it begins.",
     ],
     source: "Devi Mahatmya, chapter 8",
@@ -318,7 +318,7 @@ export const LESSON_QUIZZES: { lessonId: string; moduleId: string; title: string
     title: "One grain of rice",
     story: [
       "The Pandavas lived in the forest. One day the sage Durvasa came with many students, all hungry. But Draupadi’s pot was already empty, and the sage was known for his anger.",
-      "She closed her eyes and called Krishna. He came at once and said: “I am hungry too. Show me the pot.” One small bit of rice was left on the rim. He ate it and said: “May all be satisfied.” At the river, the sage and his students suddenly felt full.",
+      "She closed her eyes and called Krishna. He came at once and said: “I am hungry too. Show me the pot.” One small bit of rice and vegetable was left on the rim. He ate it and said: “May this satisfy the Lord of all.” At the river, the sage and his students suddenly felt full.",
       "“Devi Sharanam”, we sing: you are my refuge. When our pot is empty, we can still call.",
     ],
     source: "Mahabharata, Vana Parva, in many traditional editions",
@@ -336,7 +336,7 @@ export const LESSON_QUIZZES: { lessonId: string; moduleId: string; title: string
       "Pundalik did not stop. He gave Krishna a brick to stand on and said: “Please wait. I am still serving my parents.” Krishna was not angry. He put his hands on his hips, smiled and waited.",
       "In Pandharpur he stands on that brick until today. They call him Vitthala. Loving the people near you is also prayer.",
     ],
-    source: "The story of the temple of Pandharpur, in Maharashtra",
+    source: "The legend of the temple of Pandharpur, in Maharashtra, told in several versions",
     questions: [
       ["Why did Krishna wait?", ["He was lost", "Pundalik’s loving care touched him", "He was tired"], 1, "Service with love was already worship."],
       ["Vitthala is also “Giridhari”. What does it mean?", ["The one who holds the mountain", "The one who sleeps", "The king of the sea"], 0, "Krishna lifted Govardhana hill to protect everyone."],
@@ -348,12 +348,12 @@ export const LESSON_QUIZZES: { lessonId: string; moduleId: string; title: string
     title: "What Uddhava learned",
     story: [
       "Krishna had left Vrindavan, and the people there missed him every hour. He sent his wise friend Uddhava to comfort them with knowledge.",
-      "Uddhava explained that God is everywhere. The gopis listened. But they saw Krishna in every tree, every cloud, every breath already, because they loved him.",
+      "Uddhava gave them Krishna’s message: “I am in everyone. You are never apart from me.” The gopis listened. But every river, every hill and every forest path already reminded them of Krishna, because they loved him.",
       "Uddhava had come as a teacher. Now he bowed and prayed: “Let me be a small plant here, so that the dust of their feet may touch me.”",
     ],
     source: "Srimad Bhagavatam, Book 10, chapters 46 and 47",
     questions: [
-      ["What did Uddhava learn from the gopis?", ["A new language", "How to cook", "That love sees God everywhere"], 2, "Knowledge bowed to love."],
+      ["What did Uddhava learn from the gopis?", ["A new language", "How to cook", "That love finds God everywhere"], 2, "Knowledge bowed to love."],
       ["“Govinda” is a name of…", ["Krishna", "Shiva", "Uddhava"], 0, "Radhe Govinda: the heart of love, and the one it loves."],
     ],
   },
@@ -363,7 +363,7 @@ export const LESSON_QUIZZES: { lessonId: string; moduleId: string; title: string
     title: "Lakshmi rises from the ocean",
     story: [
       "Gods and demons churned the ocean of milk to find nectar. The first thing that came up was not a treasure. It was poison. Shiva drank it to protect all beings.",
-      "They kept on churning. Then wonderful things appeared, one after another. And then Lakshmi rose on a lotus, shining, and everything became bright.",
+      "They kept on churning. Then wonderful things appeared, one after another. And then Lakshmi rose, shining like lightning, with a lotus in her hand.",
       "Practice is like this. First come tired fingers and doubts. Stay with it, gently. The beauty is already on its way.",
     ],
     source: "Srimad Bhagavatam, Book 8, chapters 7 and 8",
@@ -378,7 +378,7 @@ export const LESSON_QUIZZES: { lessonId: string; moduleId: string; title: string
     title: "“Now do as you feel is right”",
     story: [
       "Krishna had told Arjuna everything: about work and love, about fear and the soul. Then he did something beautiful. He gave no order. He said: “Think about it deeply. Then do as you wish.”",
-      "And then his last secret: “Keep me in your heart. Come to me. Do not grieve.” Arjuna stood up. “My confusion is gone. I remember who I am.”",
+      "And then his last secret: “Keep me in your heart. Come to me. Do not grieve.” Arjuna stood up. “My confusion is gone. I remember.”",
       "This is the last video, and the beginning of your own path. You came to learn the harmonium. Maybe you also remembered something.",
     ],
     source: "Bhagavad Gita, chapter 18, verses 63 to 66 and 73",
