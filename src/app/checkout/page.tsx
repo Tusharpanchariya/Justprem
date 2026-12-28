@@ -12,7 +12,7 @@ import Link from "next/link";
 import { CourseOfferNote } from "@/components/course/CoursePrice";
 import { useCoursePrice, useLivePrices } from "@/hooks/useLivePrices";
 import { getCoursePrice } from "@/lib/livePrices";
-import { courseQuote, displayPrice, DIGITAL_POLICY_VERSION, DIGITAL_TERMS, paymentDefaults, type CourseMethod } from "@/lib/academy/courseCheckout";
+import { courseQuote, displayPrice, DIGITAL_POLICY_VERSION, DIGITAL_TERMS, paymentDefaults, transferCode, type CourseMethod } from "@/lib/academy/courseCheckout";
 import { LEVEL_1_ID, formatEUR, isCourseProduct, PAYPAL_COURSE_FEE_PERCENT } from "@/lib/coursePricing";
 import { getDeliveryFee, getPayPalFee, type OrderDiscount } from "@/lib/pricing";
 import { LovesLine } from "@/components/commerce/LovesLine";
@@ -227,7 +227,7 @@ export default function CheckoutPage() {
           const res=await fetch("/api/checkout/accept-terms",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...consentInput,items,couponCode:appliedCoupon?.code})});
           const result=await res.json();
           if(!res.ok) throw Error(result.error);
-          reserve({fingerprint:checkoutFingerprint,consentId:result.consentId,order:result.orderId});
+          reserve({fingerprint:checkoutFingerprint,consentId:result.consentId,order:transferCode(result.orderId)});
           return;
         }
         const res=await fetch("/api/checkout/wise",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({consentId:wiseOrder.consentId,reported:true})});
@@ -561,7 +561,8 @@ export default function CheckoutPage() {
                 <p>1. Open Wise and pay {formatEUR(orderTotal)}. Include this order number in your message.</p>
                 <strong className="block break-all">{wiseOrder.order}</strong>
                 <a href={settings.wiseUrl} target="_blank" rel="noopener noreferrer" className="inline-block bg-forest px-5 py-3 text-ivory">Open Wise</a>
-                <p>2. Return here after paying. Your course opens when the team has received your transfer.</p>
+                <p>2. Come back and press “I have paid”. Your course opens when your money arrives, and we send your access by email.</p>
+                <p className="text-sm text-charcoal/75">Your order is saved. These steps are in your email too.</p>
               </div>}
               {!nothingToPay && paymentMethod === "paypal" ? (
                 termsAreCurrent ? <PayPalButton

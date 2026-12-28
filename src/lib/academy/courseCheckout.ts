@@ -7,6 +7,8 @@ export const paymentDefaults = {
   paypalEUR: 54,
   wiseUrl: "https://wise.com/pay/r/lw_kgbTJn2OdBuk",
 };
+/** The short order number a buyer writes in a bank transfer. */
+export const transferCode = (orderId: string) => "JP-" + orderId.replace(/-/g, "").slice(0, 8).toUpperCase();
 export type CourseMethod = "razorpay" | "upi" | "wise" | "paypal";
 /** The UPI and PayPal prices in the settings were written for this course price. */
 const SETTINGS_PRICE_EUR = COURSES[LEVEL_1_ID].offerPriceEUR;

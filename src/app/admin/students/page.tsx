@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { ADMIN_BUTTON, ADMIN_CARD, ADMIN_FIELD, ADMIN_LIGHT, AdminPage, adminDate } from "@/components/admin/AdminPage";
 import { useAdminData } from "@/hooks/useAdminData";
+import { transferCode } from "@/lib/academy/courseCheckout";
 import { courseLabel } from "@/lib/academy/courseHome";
 import { ACCESS_REASONS, SOURCE_LABELS } from "@/lib/academy/reasons";
 import { COURSES, formatEUR, LEVEL_1_ID } from "@/lib/coursePricing";
@@ -106,7 +107,7 @@ export default function AdminStudentsPage() {
             {data?.transfers.map((order) => (
               <li key={order.id} id={"order-"+order.id} className="scroll-mt-32 target:bg-amber-50 flex flex-wrap items-center gap-x-6 gap-y-2 py-3 text-sm">
                 <span className="min-w-0 flex-1 basis-56"><strong className="font-medium">{order.name || order.email}</strong><br />{order.email}</span>
-                <span className="basis-56">{order.items}</span>
+                <span className="basis-56">{order.items}<br />{transferCode(order.id)}</span>
                 <span>{formatEUR(order.total)}, {adminDate(order.createdAt)}</span>
                 {order.reported?<div className="flex flex-wrap gap-2"><span className="w-full break-all">{order.id}</span>
                 <button className={ADMIN_BUTTON} disabled={busy} onClick={()=>window.confirm("Confirm Wise payment for "+order.email+"?")&&void send({action:"review_wise",orderId:order.id,received:true})}>Money received</button>

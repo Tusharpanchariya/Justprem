@@ -1,3 +1,4 @@
+import { recheckPayments } from "@/lib/academy/recheckPayments";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import { studentPeople } from "@/lib/student/studentPeople";
 import { TEAM_EMAIL } from "@/lib/teamEmail";
@@ -10,6 +11,7 @@ export async function GET(request: Request) {
     return new Response(null, { status: 401 });
   const db = createSupabaseAdminClient();
   if (!db) return new Response(null, { status: 503 });
+  await recheckPayments(db).catch((error) => console.error("Payment check:", error));
   const now = new Date(),
     month = new Date(now);
   month.setUTCMonth(month.getUTCMonth() + 1);

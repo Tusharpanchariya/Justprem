@@ -143,6 +143,21 @@ export async function openWaitingOrders(admin: SupabaseClient, { since, limit = 
   return { opened, failed, left: Math.max(0, orders.length - opened) };
 }
 
+/** A paid course order of the last days that is still closed, for example after a server error, opens here. Older ones wait for the button on the Students page. */
+export async function openRecentPaid(admin: SupabaseClient, since: Date) {
+  const { data, error } = await admin.from("checkout_orders").select(ORDER).eq("payment_status", "paid").is("opened_at", null).gte("created_at", since.toISOString()).order("created_at").limit(20);
+  if (error) throw new Error(error.message);
+  let opened = 0;
+  for (const order of ((data ?? []) as OrderRow[]).filter(hasCourse)) {
+    try {
+      if ((await openOrder(admin, order.id)).length) opened += 1;
+    } catch (reason) {
+      console.error("Paid order could not be opened:", order.id, reason);
+    }
+  }
+  return opened;
+}
+
 /** For the Students page: how many earlier orders wait, and which bank transfers have not arrived. */
 export async function waitingOrders(admin: SupabaseClient) {
   const [{ data: paid }, { data: transfers }] = await Promise.all([
