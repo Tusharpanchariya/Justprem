@@ -4,20 +4,23 @@ import { getCardImageUrl } from "@/lib/media/harmoniumImages";
 import { motion } from "framer-motion";
 import Link from "next/link";
 import { getHarmoniumImageUrl } from "@/lib/media/harmoniumImages";
+import { useLivePrices } from "@/hooks/useLivePrices";
 
 const previewImageUrl = getHarmoniumImageUrl("preview-section.webp");
 
+/** `id` is the number of the harmonium in the panel, where its price comes from. `price` shows only when the panel has none. */
 const products = [
-  { slug: "saffron", image: getHarmoniumImageUrl("saffron/saffron.webp"), name: "Just Prem \"Saffron\" (32 Keys) ON DEMAND", price: "\u20AC850.00", originalPrice: "\u20AC1,200.00" },
-  { slug: "sage", image: getHarmoniumImageUrl("sage/sage2.webp"), name: "Just Prem \"Sage\" (32 Keys) ON DEMAND", price: "\u20AC850.00", originalPrice: "\u20AC1,200.00" },
-  { slug: "kirtan-mini-deluxe", image: getHarmoniumImageUrl("kirtan/kirtan1.webp"), name: "Kirtan Mini Deluxe Harmonium (27 keys) ON DEMAND", price: "\u20AC950.00", originalPrice: "\u20AC1,350.00" },
+  { id: "8", href: "/harmoniums/saffron", image: getHarmoniumImageUrl("saffron/saffron.webp"), name: "Just Prem \"Saffron\" (32 Keys) ON DEMAND", price: 850, originalPrice: "\u20AC1,200.00" },
+  { id: "10", href: "/harmoniums/ganga", image: getHarmoniumImageUrl("sage/sage2.webp"), name: "Just Prem \"Sage\" (32 Keys) ON DEMAND", price: 850, originalPrice: "\u20AC1,200.00" },
+  { id: "6", href: "/harmoniums", image: getHarmoniumImageUrl("kirtan/kirtan1.webp"), name: "Kirtan Mini Deluxe Harmonium (27 keys) ON DEMAND", price: 950, originalPrice: "\u20AC1,350.00" },
   // { slug: "eclipse", image: getHarmoniumImageUrl("eclipse/eclipse.webp"), name: "Just Prem \"Eclipse\" (32 keys) ON DEMAND", price: "\u20AC850.00", originalPrice: "\u20AC1,200.00" },
-  { slug: "aura-mini", image: getHarmoniumImageUrl("aura-mini/auramini.webp"), name: "Just Prem \"Aura\" Mini (27 keys) ON DEMAND", price: "\u20AC850.00", originalPrice: "\u20AC1,200.00" },
+  { id: "9", href: "/harmoniums/aura-mini", image: getHarmoniumImageUrl("aura-mini/auramini.webp"), name: "Just Prem \"Aura\" Mini (27 keys) ON DEMAND", price: 850, originalPrice: "\u20AC1,200.00" },
   // { slug: "essence", image: getHarmoniumImageUrl("essence/essence.webp"), name: "Just Prem \"Essence\" (27 Keys) ON DEMAND", price: "\u20AC850.00", originalPrice: "\u20AC1,200.00" },
   // { slug: "ocean-bhakti", image: getHarmoniumImageUrl("ocean-bhakti/ocean-bhakti2.jpg"), name: "OCEAN BHAKTI (32 Keys) | Prem Sāgara", price: "\u20AC500.00", availabilityLabel: "On Demand" },
 ];
 
 export function OnDemandProducts() {
+  const { harmoniums } = useLivePrices().prices;
   return (
     <section className="bg-ivory px-6 pb-20 pt-12 md:pb-32 md:pt-16">
       <div className="mx-auto max-w-7xl">
@@ -34,15 +37,15 @@ export function OnDemandProducts() {
           </motion.div>
 
           {products.map((product, index) => (
-            <motion.div key={product.slug} initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.8, delay: (index + 1) * 0.1 }} className="group flex flex-col">
-              <Link href={`/harmoniums/${product.slug}`} className="flex flex-col">
+            <motion.div key={product.id} initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.8, delay: (index + 1) * 0.1 }} className="group flex flex-col">
+              <Link href={product.href} className="flex flex-col">
                 <div className="relative mb-4 aspect-[4/5] overflow-hidden rounded-sm bg-sandstone/20">
                   {/* <div className="absolute right-3 top-3 z-10 bg-charcoal px-2.5 py-1 text-[9px] font-medium uppercase tracking-widest text-ivory">{product.availabilityLabel ?? "Sold Out"}</div> */}
                   <div className="absolute inset-0 bg-cover bg-center transition-transform duration-1000 group-hover:scale-105" style={{ backgroundImage: `url(${getCardImageUrl(product.image)})` }} />
                   <div className="absolute inset-0 bg-black/5 opacity-0 transition-opacity duration-500 group-hover:opacity-100" />
                 </div>
                 <h3 className="mb-1 font-serif text-sm leading-snug text-charcoal md:text-base">{product.name}</h3>
-                <div className="flex items-center gap-2 text-xs tracking-widest md:text-sm"><span className="text-charcoal/80">{product.price}</span>{product.originalPrice && <span className="text-charcoal/40 line-through">{product.originalPrice}</span>}</div>
+                <div className="flex items-center gap-2 text-xs tracking-widest md:text-sm"><span className="text-charcoal/80">€{(harmoniums[product.id] ?? product.price).toFixed(2)}</span>{product.originalPrice && <span className="text-charcoal/40 line-through">{product.originalPrice}</span>}</div>
               </Link>
             </motion.div>
           ))}

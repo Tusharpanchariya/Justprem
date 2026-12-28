@@ -40,9 +40,12 @@ const amount = (value: unknown) => {
   return Number.isFinite(price) && price > 0 ? price : null;
 };
 
+/** Shown on the home page, without a page of its own. */
+const HOME_ONLY = { id: "6", slug: "kirtan-mini-deluxe" };
+
 export function pricesFromRows(products: ProductRow[], courses: CourseRow[]): LivePrices {
   const harmoniums = { ...CODE_PRICES.harmoniums };
-  for (const { id, slug } of mockHarmoniums) {
+  for (const { id, slug } of [...mockHarmoniums, HOME_ONLY]) {
     const price = amount(products.find((row) => row.id === (PRODUCT_IDS[slug] ?? slug))?.price_eur);
     if (price) harmoniums[id] = price;
   }
