@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { sendWelcome } from "@/lib/academy/access";
 import { fulfilPayment, openRecentPaid } from "@/lib/academy/orders";
 import { paypalRequest } from "@/lib/payments/paypal";
 import { razorpay } from "@/lib/payments/razorpay";
@@ -50,6 +51,22 @@ export async function recheckPayments(admin: SupabaseClient) {
   return found + (await openRecentPaid(admin, new Date(now - 3 * 86_400_000)));
 }
 
+/** Open courses of the last days, from a code or the team, whose welcome email is still missing: it goes out here, once. */
+async function sendMissingWelcomes(admin: SupabaseClient) {
+  const now = Date.now();
+  const { data, error } = await admin
+    .from("course_enrollments")
+    .select("user_id,course_id")
+    .eq("status", "active")
+    .in("source", ["code", "team"])
+    .is("welcome_sent_at", null)
+    .gte("enrolled_at", new Date(now - 3 * 86_400_000).toISOString())
+    .lte("enrolled_at", new Date(now - 3 * 60_000).toISOString())
+    .limit(20);
+  if (error) throw new Error(error.message);
+  for (const row of data ?? []) await sendWelcome(admin, row.user_id, row.course_id);
+}
+
 const EVERY_MS = 3 * 60_000;
 let last = 0;
 
@@ -59,9 +76,6 @@ export async function recheckPaymentsNowAndThen() {
   last = Date.now();
   const admin = createSupabaseAdminClient();
   if (!admin) return;
-  try {
-    await recheckPayments(admin);
-  } catch (error) {
-    console.error("Payment check:", error);
-  }
+  await recheckPayments(admin).catch((error) => console.error("Payment check:", error));
+  await sendMissingWelcomes(admin).catch((error) => console.error("Missing welcome emails:", error));
 }
