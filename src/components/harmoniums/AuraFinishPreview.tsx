@@ -1,22 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-
-export const AURA_MINI_FINISHES = [
-  { name: "#70291D", hex: "#70291D" },
-  { name: "#65366F", hex: "#65366F" },
-  { name: "#C49A3A", hex: "#C49A3A" },
-  { name: "#8A503B", hex: "#8A503B" },
-  { name: "#D5B875", hex: "#D5B875" },
-  { name: "#60432F", hex: "#60432F" },
-  { name: "#8B5A35", hex: "#8B5A35" },
-  { name: "#A9784F", hex: "#A9784F" },
-  { name: "#2F1C0E", hex: "#2F1C0E" },
-  { name: "#8E5C2F", hex: "#8E5C2F" },
-  { name: "#F2CFA0", hex: "#F2CFA0" },
-  { name: "#633A78", hex: "#633A78" },
-  { name: "#3B174D", hex: "#3B174D" },
-];
+import { AURA_MINI_FINISHES } from "@/lib/data/auraFinishes";
 
 function hslFromHex(hex: string) {
   const red = parseInt(hex.slice(1, 3), 16) / 255;

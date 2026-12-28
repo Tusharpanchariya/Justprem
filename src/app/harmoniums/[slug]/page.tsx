@@ -7,7 +7,8 @@ import { motion } from "framer-motion";
 import { useHarmoniums } from "@/hooks/useLivePrices";
 import { useCart } from "@/lib/context/CartContext";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { AURA_MINI_FINISHES, AuraFinishPreview } from "@/components/harmoniums/AuraFinishPreview";
+import { AuraFinishPreview } from "@/components/harmoniums/AuraFinishPreview";
+import { AURA_MINI_FINISHES } from "@/lib/data/auraFinishes";
 
 export default function HarmoniumDetailPage({ params }: { params: Promise<{ slug: string }> }) {
   const resolvedParams = use(params);
@@ -26,7 +27,7 @@ export default function HarmoniumDetailPage({ params }: { params: Promise<{ slug
   }
 
   const [activeImageIdx, setActiveImageIdx] = useState(0);
-  const [selectedFinish, setSelectedFinish] = useState("#70291D");
+  const [selectedFinish, setSelectedFinish] = useState(AURA_MINI_FINISHES[0].name);
   
   const handleAddToCart = () => {
     addItem({

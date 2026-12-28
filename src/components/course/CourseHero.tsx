@@ -1,16 +1,17 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import {FeaturedReviews} from "./FeaturedReviews";
 import { CourseAmount, CourseOfferUntil, CoursePrice } from "@/components/course/CoursePrice";
 import { COURSE_META } from "@/data/courseData";
 import { COURSES, LEVEL_1_ID } from "@/lib/coursePricing";
 
 export function CourseHero({
+  family,
   lessonsUrl,
   isOpening,
   onEnroll,
 }: {
+  family: number | null;
   lessonsUrl: string;
   isOpening: boolean;
   onEnroll: () => void;
@@ -37,7 +38,11 @@ export function CourseHero({
             {COURSES[LEVEL_1_ID].level} · Learn the harmonium from the very beginning, and sing your first kirtans.
           </p>
 
-          <FeaturedReviews/>
+          {family && (
+            <p className="mt-5 max-w-xl font-serif text-xl leading-8 text-[#8e5239]">
+              Around {family} of us are already learning and singing together. Come and join the family.
+            </p>
+          )}
           <div className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-1 border-y border-charcoal/15 py-3 text-sm text-charcoal/75">
             <span>
               <CoursePrice courseId={LEVEL_1_ID} className="text-lg font-medium text-charcoal" />

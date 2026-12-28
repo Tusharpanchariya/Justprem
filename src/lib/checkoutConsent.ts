@@ -1,3 +1,5 @@
+import { AURA_MINI_FINISHES } from "@/lib/data/auraFinishes";
+import { cleanSource, type VisitSource } from "@/lib/visitSource";
 import { getAcademySettings } from "@/lib/academySettings";
 import { courseQuote, DIGITAL_POLICY_VERSION, DIGITAL_TERMS } from "@/lib/academy/courseCheckout";
 import { createClient } from "@supabase/supabase-js";
@@ -35,6 +37,8 @@ export type OrderSnapshot = {
   loves?: number;
   paypalFee?: number;
   studentId?: string | null;
+  /** Where the buyer came from, such as Instagram, from the tags of the link. */
+  utm?: VisitSource;
 };
 
 export type CheckoutConsentInput = {
@@ -58,6 +62,7 @@ export type CheckoutConsentInput = {
   /** The total on the customer's screen. A different price is never charged without showing it first. */
   shownTotal?: number;
   shownCurrency?: string;
+  utm?: unknown;
 };
 
 function database() {
@@ -81,8 +86,8 @@ export function priceLines(items: Array<{ id: string; quantity: number; name?: s
     const product = mockHarmoniums.find((entry) => entry.id === id);
     if (!product || !Number.isInteger(quantity) || quantity < 1 || quantity > 10 || product.availability === "SOLD_OUT") throw new Error("Your cart contains an invalid or unavailable product.");
     // The colour chosen for an Aura Mini belongs on the order. Nothing else of the name comes from the browser.
-    const finish = product.slug === "aura-mini" ? String(name ?? "").match(/ · (#[0-9A-F]{6}) finish$/i)?.[1] : undefined;
-    return { id: product.id, name: product.name + (finish ? ` · ${finish.toUpperCase()} finish` : ""), quantity, priceEUR: prices.harmoniums[product.id] ?? product.priceEUR };
+    const finish = product.slug === "aura-mini" ? AURA_MINI_FINISHES.find((colour) => [colour.name, colour.hex].some((word) => String(name ?? "").endsWith(` · ${word} finish`)))?.name : undefined;
+    return { id: product.id, name: product.name + (finish ? ` · ${finish} finish` : ""), quantity, priceEUR: prices.harmoniums[product.id] ?? product.priceEUR };
   });
 }
 
@@ -145,11 +150,12 @@ export async function recordCheckoutConsent(input: CheckoutConsentInput) {
   if (typeof input.shownTotal === "number" && Math.abs(input.shownTotal - pricing.total) > 0.01) {
     throw new Error("The price has changed since you opened this page. Please reload it and check the new total before paying.");
   }
+  const utm = cleanSource(input.utm);
   const referralCode = typeof input.referralCode === "string" ? input.referralCode.trim().slice(0, 100) || null : null;
   const { data, error } = await database().rpc("create_checkout_consent", {
     p_email: email, p_country_code: countryCode,
     p_currency: currency, p_order_total: pricing.total,
-    p_order_snapshot: { method, ...(foundation ? {currency} : {}), items: lines, subtotal: pricing.subtotal, deliveryFee: pricing.deliveryFee, discount: pricing.discount, paypalFee: pricing.paypalFee, couponCode: applied?.code ?? null, codeCourseId: applied?.courseId ?? null, loves: applied?.loves ?? 0, referralCode, studentId: student?.id ?? null },
+    p_order_snapshot: { method, ...(foundation ? {currency} : {}), items: lines, subtotal: pricing.subtotal, deliveryFee: pricing.deliveryFee, discount: pricing.discount, paypalFee: pricing.paypalFee, couponCode: applied?.code ?? null, codeCourseId: applied?.courseId ?? null, loves: applied?.loves ?? 0, referralCode, studentId: student?.id ?? null, ...(utm ? { utm } : {}) },
     p_customer_snapshot: { name: input.name, phone: input.phone ?? "", address: input.address ?? "", city: input.city ?? "", region: input.region ?? "", country: input.country ?? "", postalCode: input.postalCode ?? "" },
     p_policy_version: version, p_policy_snapshot: digital ? {version, terms:DIGITAL_TERMS} : buildPurchasePolicySnapshot(countryCode),
   });

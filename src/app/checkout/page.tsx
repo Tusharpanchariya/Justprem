@@ -14,6 +14,7 @@ import { useCoursePrice, useLivePrices } from "@/hooks/useLivePrices";
 import { getCoursePrice } from "@/lib/livePrices";
 import { courseQuote, displayPrice, DIGITAL_POLICY_VERSION, DIGITAL_TERMS, paymentDefaults, transferCode, type CourseMethod } from "@/lib/academy/courseCheckout";
 import { LEVEL_1_ID, formatEUR, isCourseProduct, PAYPAL_COURSE_FEE_PERCENT } from "@/lib/coursePricing";
+import { visitSource } from "@/lib/visitSource";
 import { getDeliveryFee, getPayPalFee, type OrderDiscount } from "@/lib/pricing";
 import { LovesLine } from "@/components/commerce/LovesLine";
 import { PurchaseTermsAgreement } from "@/components/commerce/PurchaseTermsAgreement";
@@ -209,7 +210,7 @@ export default function CheckoutPage() {
 
     if (paidByLoves) {
       try {
-        const response = await fetch("/api/checkout/accept-terms", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...consentInput, items }) });
+        const response = await fetch("/api/checkout/accept-terms", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...consentInput, utm: visitSource(), items }) });
         const accepted = (await response.json()) as { consentId?: string; error?: string };
         if (!response.ok || !accepted.consentId) { setCheckoutError(accepted.error || "We could not record your terms acceptance."); return; }
         const payment = await fetch("/api/checkout/loves", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ consentId: accepted.consentId }) });
@@ -224,7 +225,7 @@ export default function CheckoutPage() {
     if(foundation&&paymentMethod==="wise"){
       try{
         if(!wiseOrder){
-          const res=await fetch("/api/checkout/accept-terms",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...consentInput,items,couponCode:appliedCoupon?.code})});
+          const res=await fetch("/api/checkout/accept-terms",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...consentInput,utm:visitSource(),items,couponCode:appliedCoupon?.code})});
           const result=await res.json();
           if(!res.ok) throw Error(result.error);
           reserve({fingerprint:checkoutFingerprint,consentId:result.consentId,order:transferCode(result.orderId)});
@@ -239,7 +240,7 @@ export default function CheckoutPage() {
     }
     if (paymentMethod === "wise") {
       try {
-        const response = await fetch("/api/checkout/accept-terms", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...consentInput, items, couponCode: appliedCoupon?.code }) });
+        const response = await fetch("/api/checkout/accept-terms", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...consentInput, utm: visitSource(), items, couponCode: appliedCoupon?.code }) });
         const result = (await response.json()) as { consentId?: string; error?: string };
         if (!response.ok || !result.consentId) { setCheckoutError(result.error || "We could not record your terms acceptance."); return; }
         const reservation = await fetch("/api/checkout/wise", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ consentId: result.consentId }) });
@@ -259,7 +260,7 @@ export default function CheckoutPage() {
     }
 
     try {
-      const acceptanceResponse = await fetch("/api/checkout/accept-terms", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...consentInput, items, couponCode: appliedCoupon?.code }) });
+      const acceptanceResponse = await fetch("/api/checkout/accept-terms", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...consentInput, utm: visitSource(), items, couponCode: appliedCoupon?.code }) });
       const acceptance = (await acceptanceResponse.json()) as { consentId?: string; error?: string };
       if (!acceptanceResponse.ok || !acceptance.consentId) { setCheckoutError(acceptance.error || "We could not record your terms acceptance."); return; }
       // 1. Create order on backend
@@ -642,7 +643,7 @@ export default function CheckoutPage() {
               )}
               {!courseOnly && <div className="flex justify-between text-sm text-charcoal/60">
                 <span>Shipping</span>
-                <span>{deliveryFee ? `€${deliveryFee.toLocaleString()}` : "Calculated next step"}</span>
+                <span>{deliveryFee ? `€${deliveryFee.toLocaleString()}` : "Included"}</span>
               </div>}
               {paypalFee > 0 && (
                 <div className="flex justify-between text-sm text-charcoal">

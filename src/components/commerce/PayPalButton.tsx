@@ -1,5 +1,6 @@
 "use client";
 
+import { visitSource } from "@/lib/visitSource";
 import { useEffect, useRef, useState } from "react";
 import Script from "next/script";
 import type { CartItem } from "@/lib/context/CartContext";
@@ -92,7 +93,7 @@ export function PayPalButton({
           const response = await fetch("/api/checkout/accept-terms", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ ...latestRef.current.consentInput, accepted: latestRef.current.termsAccepted, items: latestRef.current.items, couponCode: latestRef.current.couponCode, policyVersion: latestRef.current.consentInput.policyVersion }),
+            body: JSON.stringify({ ...latestRef.current.consentInput, utm: visitSource(), accepted: latestRef.current.termsAccepted, items: latestRef.current.items, couponCode: latestRef.current.couponCode, policyVersion: latestRef.current.consentInput.policyVersion }),
           });
           const order = (await response.json()) as { id?: string; error?: string; consentId?: string };
 
