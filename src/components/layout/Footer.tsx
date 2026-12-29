@@ -47,6 +47,7 @@ export function Footer() {
           <div className="flex flex-col items-center md:items-end text-center md:text-right text-xs space-y-1.5 text-neutral-300">
             <Link href="/withdraw-from-contract" className="hover:underline hover:text-white transition-colors">Withdraw from contract here</Link>
             <Link href="/harmonium-purchase-terms" className="hover:underline hover:text-white transition-colors">Harmonium purchase terms</Link>
+            <Link href="/course-terms" className="hover:underline hover:text-white transition-colors">Course terms &amp; refund policy</Link>
             <a
               href="mailto:connect@justprem.in"
               className="hover:underline hover:text-white transition-colors"

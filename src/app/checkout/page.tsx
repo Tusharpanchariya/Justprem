@@ -12,7 +12,7 @@ import Link from "next/link";
 import { CourseOfferNote } from "@/components/course/CoursePrice";
 import { useCoursePrice, useLivePrices } from "@/hooks/useLivePrices";
 import { getCoursePrice } from "@/lib/livePrices";
-import { courseQuote, displayPrice, formatMoney, hasRupeePrice, DIGITAL_POLICY_VERSION, DIGITAL_TERMS, paymentDefaults, transferCode, type CourseMethod } from "@/lib/academy/courseCheckout";
+import { courseQuote, displayPrice, formatMoney, hasRupeePrice, DIGITAL_POLICY_VERSION, digitalTerms, paymentDefaults, transferCode, type CourseMethod } from "@/lib/academy/courseCheckout";
 import { LEVEL_1_ID, formatEUR, isCourseProduct, PAYPAL_COURSE_FEE_PERCENT } from "@/lib/coursePricing";
 import { wiseLinkFor } from "@/lib/wiseLinks";
 import { INSTALLMENT_COURSE_ID, installmentDay, installmentDue, installmentsOf, installmentTerms, rupeeInstallmentsOf } from "@/lib/installments";
@@ -600,8 +600,8 @@ export default function CheckoutPage() {
               </div>
               </>}
               
-              {!freeByCode && courseOnly && <label className="flex gap-3 text-sm leading-relaxed"><input required type="checkbox" checked={termsAreCurrent} onChange={e=>{setTermsAccepted(e.target.checked);setAcceptedFingerprint(e.target.checked?checkoutFingerprint:"");setTermsError(false)}}/><span>{DIGITAL_TERMS}{splitting && ` ${installmentTerms(parts, now, currency)}`}</span></label>}
-              {!freeByCode && !courseOnly && <PurchaseTermsAgreement countryCode={countryCode} accepted={termsAreCurrent} onAcceptedChange={(value) => { setTermsAccepted(value); setAcceptedFingerprint(value ? checkoutFingerprint : ""); if (value) setTermsError(false); }} showError={termsError && !termsAreCurrent} />}
+              {!freeByCode && courseOnly && <label className="flex gap-3 text-sm leading-relaxed"><input required type="checkbox" checked={termsAreCurrent} onChange={e=>{setTermsAccepted(e.target.checked);setAcceptedFingerprint(e.target.checked?checkoutFingerprint:"");setTermsError(false)}}/><span>{digitalTerms(courseIds)}{splitting && ` ${installmentTerms(parts, now, currency)}`}{" "}<Link href="/course-terms" target="_blank" className="underline underline-offset-2">Read the course terms and refund policy</Link></span></label>}
+              {!freeByCode && !courseOnly && <PurchaseTermsAgreement courseTerms={hasCourse ? digitalTerms(courseIds) : undefined} countryCode={countryCode} accepted={termsAreCurrent} onAcceptedChange={(value) => { setTermsAccepted(value); setAcceptedFingerprint(value ? checkoutFingerprint : ""); if (value) setTermsError(false); }} showError={termsError && !termsAreCurrent} />}
               {checkoutError && <p role="alert" className="border border-red-200 bg-red-50 p-4 text-sm text-red-800">{checkoutError}</p>}
               
               {wiseOrder&&termsAreCurrent&&<div className="space-y-3 rounded-lg border border-forest/30 p-5">

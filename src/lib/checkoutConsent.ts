@@ -1,7 +1,7 @@
 import { AURA_MINI_FINISHES } from "@/lib/data/auraFinishes";
 import { cleanSource, type VisitSource } from "@/lib/visitSource";
 import { getAcademySettings } from "@/lib/academySettings";
-import { courseQuote, hasRupeePrice, DIGITAL_POLICY_VERSION, DIGITAL_TERMS } from "@/lib/academy/courseCheckout";
+import { courseQuote, hasRupeePrice, DIGITAL_POLICY_VERSION, digitalTerms, PREVIOUS_DIGITAL_POLICY_VERSION } from "@/lib/academy/courseCheckout";
 import { createClient } from "@supabase/supabase-js";
 import { mockHarmoniums } from "@/lib/data/mockProducts";
 import { isCourseComingSoon } from "@/lib/courseAvailability";
@@ -176,7 +176,7 @@ export async function recordCheckoutConsent(input: CheckoutConsentInput, { inInd
     p_currency: currency, p_order_total: pricing.total,
     p_order_snapshot: { method, ...(quote ? {currency} : {}), items: lines, subtotal: pricing.subtotal, deliveryFee: pricing.deliveryFee, discount: pricing.discount, paypalFee: pricing.paypalFee, couponCode: applied?.code ?? null, codeCourseId: applied?.courseId ?? null, loves: applied?.loves ?? 0, referralCode, studentId: student?.id ?? null, ...(utm ? { utm } : {}), ...(installment ? { installment } : {}) },
     p_customer_snapshot: { name: input.name, phone: input.phone ?? "", address: input.address ?? "", city: input.city ?? "", region: input.region ?? "", country: input.country ?? "", postalCode: input.postalCode ?? "" },
-    p_policy_version: version, p_policy_snapshot: digital ? {version, terms:installment ? `${DIGITAL_TERMS} ${installmentTerms(installment.amounts, installment.startedAt, installment.currency)}` : DIGITAL_TERMS} : buildPurchasePolicySnapshot(countryCode),
+    p_policy_version: version, p_policy_snapshot: digital ? {version, terms:installment ? `${digitalTerms(courseIds)} ${installmentTerms(installment.amounts, installment.startedAt, installment.currency)}` : digitalTerms(courseIds)} : { ...buildPurchasePolicySnapshot(countryCode), ...(courseIds.length ? { terms: digitalTerms(courseIds) } : {}) },
   });
   if (error) {
     console.error("Supabase create_checkout_consent RPC error:", error);
@@ -194,9 +194,9 @@ export async function recordCheckoutConsent(input: CheckoutConsentInput, { inInd
 export async function requireCheckoutConsent(consentId: unknown, requireCurrentPolicy = true) {
   if (typeof consentId !== "string" || !/^[0-9a-f-]{36}$/i.test(consentId)) throw new Error("Please accept the purchase terms before starting payment.");
   const { data, error } = await database().from("checkout_policy_acceptances")
-    .select("id,order_id,accepted,accepted_at,policy_version,country_code,order_total,currency,checkout_orders!inner(id,customer_email,order_snapshot,customer_snapshot,payment_status,payment_provider,payment_reference)")
+    .select("id,order_id,accepted,accepted_at,policy_version,policy_snapshot,country_code,order_total,currency,checkout_orders!inner(id,customer_email,order_snapshot,customer_snapshot,payment_status,payment_provider,payment_reference)")
     .eq("id", consentId).eq("accepted", true).maybeSingle();
-  if (error || !data || (requireCurrentPolicy && ![HARMONIUM_POLICY_VERSION,DIGITAL_POLICY_VERSION].includes(data.policy_version))) throw new Error("A valid current terms acceptance is required before payment.");
+  if (error || !data || (requireCurrentPolicy && ![HARMONIUM_POLICY_VERSION,DIGITAL_POLICY_VERSION,PREVIOUS_DIGITAL_POLICY_VERSION].includes(data.policy_version))) throw new Error("A valid current terms acceptance is required before payment.");
   return data;
 }
 

@@ -9,6 +9,7 @@ type StoredOrderConsent = {
   order_id: string;
   order_total: number;
   policy_version: string;
+  policy_snapshot?: { terms?: string } | null;
   checkout_orders: {
     id: string;
     customer_email: string;
@@ -89,6 +90,7 @@ export function buildOrderDetailsFromConsent(
     paymentId,
     paymentMethod,
     policyVersion: consent.policy_version,
+    acceptedCourseTerms: consent.policy_snapshot?.terms,
     referralCode: snapshot.referralCode ?? undefined,
     installment: installmentNote(order.id, snapshot.installment),
   };

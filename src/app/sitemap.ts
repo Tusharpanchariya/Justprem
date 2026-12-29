@@ -8,6 +8,7 @@ const PAGES = [
   "/sound-of-devotion",
   "/sound-of-devotion/recorded-foundation",
   "/sound-of-devotion/level-2",
+  "/course-terms",
   "/our-story",
   "/reviews",
 ];

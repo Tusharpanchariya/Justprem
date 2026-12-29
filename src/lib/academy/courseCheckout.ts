@@ -1,7 +1,21 @@
 import { COURSES, formatEUR, LEVEL_1_ID, LEVEL_2_ID } from "@/lib/coursePricing";
-export const DIGITAL_POLICY_VERSION = "digital-2026-12-28";
-export const DIGITAL_TERMS =
-  "I agree to personal access to the digital content in this order on up to two devices. I request immediate access. I will not share my login or redistribute the materials.";
+/** Change this whenever the words below or the page /course-terms change. */
+export const DIGITAL_POLICY_VERSION = "digital-2026-12-29";
+/** Still valid for an order that was accepted just before the words changed. */
+export const PREVIOUS_DIGITAL_POLICY_VERSION = "digital-2026-12-28";
+
+/**
+ * What the buyer agrees to at checkout. It is saved with the order and repeated in the order email.
+ * In the EU and the UK the 14-day right to withdraw ends for recorded content only with this consent and confirmation.
+ * A course with live lessons keeps that right, so its words are different.
+ */
+export function digitalTerms(courseIds: string[]) {
+  const live = courseIds.includes(LEVEL_2_ID);
+  const refund = live
+    ? "I ask you to start straight away. If I live in the EU or the UK, I can withdraw within 14 days and then pay for what I have already received. Otherwise the course is not refunded once it is open."
+    : "I ask you to open it straight away, and I understand that I lose my 14-day right of withdrawal once it is open. After that it is not refunded.";
+  return `I have read and accept the Course Terms & Refund Policy. My access is personal, on up to two devices, and I will not share my login or the materials. ${refund}`;
+}
 export const paymentDefaults = {
   /** Half the price, for India: 50 rupees for each euro of the course price. */
   upiINR: 2700,

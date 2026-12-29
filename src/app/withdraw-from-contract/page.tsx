@@ -19,9 +19,9 @@ export default function WithdrawFromContractPage() {
   }
   const inputClass = "w-full border-b border-charcoal/20 bg-transparent px-1 py-3 text-sm outline-none focus:border-saffron";
   return <main className="min-h-screen bg-ivory px-6 pb-24 pt-32 text-charcoal"><div className="mx-auto max-w-2xl">
-    <p className="text-xs uppercase tracking-[0.2em] text-saffron">JustPrem Harmoniums</p>
+    <p className="text-xs uppercase tracking-[0.2em] text-saffron">JustPrem</p>
     <h1 className="mt-4 font-serif text-4xl">Withdraw from contract here</h1>
-    <p className="mt-5 text-sm leading-7 text-charcoal/70">If you have a statutory right to withdraw, use this form to send us an unambiguous online statement. For eligible EU consumer distance purchases, the withdrawal period is generally 14 days from delivery, subject to legal exceptions. Submitting a notice does not itself confirm eligibility or remove other consumer rights.</p>
+    <p className="mt-5 text-sm leading-7 text-charcoal/70">If you have a statutory right to withdraw, use this form to send us an unambiguous online statement. For eligible EU consumer distance purchases, the withdrawal period is generally 14 days from delivery of a harmonium, or 14 days from the purchase of a course, subject to legal exceptions. For a recorded course the right ends once you asked us to open it and it is open. Submitting a notice does not itself confirm eligibility or remove other consumer rights.</p>
     <form onSubmit={submit} className="mt-8 space-y-6 border border-wood/15 bg-white/60 p-6 md:p-8">
       <label className="block text-xs uppercase tracking-widest text-charcoal/60">Full name<input required maxLength={160} autoComplete="name" className={inputClass} value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })}/></label>
       <label className="block text-xs uppercase tracking-widest text-charcoal/60">Email for receipt<input required type="email" maxLength={254} autoComplete="email" className={inputClass} value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })}/></label>
