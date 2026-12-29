@@ -85,7 +85,7 @@ export function getCoursePrice(courseId: string, prices: LivePrices = CODE_PRICE
     offerPriceEUR,
     priceEUR: offerActive ? offerPriceEUR : mainPriceEUR,
     offerActive,
-    /** "5 January", in the words of the shop. */
+    /** "10 January", in the words of the shop. */
     endsLabel: endsAt ? new Date(endsAt).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "Europe/Paris" }) : null,
   };
 }

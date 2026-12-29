@@ -11,9 +11,9 @@ export const BOOK_ID = "level-1-book";
 /** Sold out: it is not in COURSES below, so the checkout refuses it. */
 export const SIX_MONTH_ID = "6-months-deep-immersion";
 
-/** 5 January 2027, 23:59, Central European Time. After this moment the main prices apply by themselves. */
+/** 10 January 2027, 23:59, Central European Time. After this moment the main prices apply by themselves. */
 export const COURSE_OFFER = {
-  endsAt: "2027-01-05T23:59:00+01:00",
+  endsAt: "2027-01-10T23:59:00+01:00",
 };
 
 /**
