@@ -199,6 +199,9 @@ function StudentShellFrame({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [themeOpen, setThemeOpen] = useState(false);
+  const mainRef = useRef<HTMLElement>(null);
+  const scrollPositions = useRef(new Map<string, number>());
+  const wentBack = useRef(false);
   const mobileNavRef = useRef<HTMLDivElement>(null);
   const mobileMenuCloseRef = useRef<HTMLButtonElement>(null);
   const [collapsed, setCollapsed] = useState(false);
@@ -212,6 +215,45 @@ function StudentShellFrame({
   });
   const [colour, setColourState] = useState<ThemeColour>("sage");
   const [systemPrefersDark, setSystemPrefersDark] = useState(false);
+
+  // <main> scrolls and stays mounted, so a new page has to start at the top and Back has to return to its place.
+  useEffect(() => {
+    const onPopState = () => { wentBack.current = true; };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
+
+  useEffect(() => {
+    const main = mainRef.current;
+    if (!main || !pathname) return;
+    const positions = scrollPositions.current;
+    const place = wentBack.current ? (positions.get(pathname) ?? 0) : 0;
+    wentBack.current = false;
+    let frame = 0;
+    const stop = () => cancelAnimationFrame(frame);
+    if (place > 0) {
+      // The page may still be loading and too short, so keep trying until it fits or the student scrolls.
+      const giveUp = performance.now() + 3000;
+      const restore = () => {
+        main.scrollTo({ top: place, behavior: "instant" });
+        if (main.scrollTop < place - 1 && performance.now() < giveUp) frame = requestAnimationFrame(restore);
+      };
+      restore();
+    } else if (!window.location.hash) {
+      main.scrollTo({ top: 0, behavior: "instant" });
+    }
+    // While the next page replaces this one, the shorter content moves the scroll; that is not the student's place.
+    const remember = () => { if (window.location.pathname === pathname) positions.set(pathname, main.scrollTop); };
+    main.addEventListener("scroll", remember, { passive: true });
+    main.addEventListener("touchstart", stop, { passive: true });
+    main.addEventListener("wheel", stop, { passive: true });
+    return () => {
+      stop();
+      main.removeEventListener("scroll", remember);
+      main.removeEventListener("touchstart", stop);
+      main.removeEventListener("wheel", stop);
+    };
+  }, [pathname]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -488,7 +530,7 @@ function StudentShellFrame({
       <div
         data-jp-theme={resolvedTheme}
         data-jp-colour={colour}
-        className={`jp-student-portal transition-colors duration-200 ${oneScreen ? "h-dvh overflow-hidden" : "min-h-screen"}`}
+        className={`jp-student-portal transition-colors duration-200 max-md:flex max-md:h-dvh max-md:flex-col max-md:overflow-hidden ${oneScreen ? "md:h-dvh md:overflow-hidden" : "md:min-h-screen"}`}
       >
         <a
           href="#student-main"
@@ -497,7 +539,7 @@ function StudentShellFrame({
           Skip to main content
         </a>
 
-        <div className={`flex w-full ${oneScreen ? "h-full" : "min-h-screen"}`}>
+        <div className={`flex w-full max-md:min-h-0 max-md:flex-1 ${oneScreen ? "md:h-full" : "md:min-h-screen"}`}>
           {/* Tablet Compact Rail (md) & Desktop Collapsible Sidebar (lg+) */}
           <aside
             className={`sticky top-0 hidden h-dvh shrink-0 flex-col justify-between overflow-y-auto border-r border-white/10 bg-[var(--jp-sidebar)] text-[var(--jp-sidebar-text)] transition-[width] duration-200 md:flex ${
@@ -591,7 +633,7 @@ function StudentShellFrame({
           </aside>
 
           {/* Main Application Frame */}
-          <div className="jp-portal-main-frame flex min-w-0 flex-1 flex-col">
+          <div className="flex min-w-0 flex-1 flex-col">
             {/* Unified Top Bar */}
             <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 border-b border-[var(--jp-border)] bg-[var(--jp-surface)]/95 px-3.5 backdrop-blur-md sm:h-16 sm:px-6 lg:px-10">
               <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
@@ -759,14 +801,15 @@ function StudentShellFrame({
             </header>
 
             <main
+              ref={mainRef}
               id="student-main"
               tabIndex={-1}
               className={
                 currentFullBleed
-                  ? "flex-1"
+                  ? "flex-1 max-md:min-h-0 max-md:overflow-y-auto"
                   : oneScreen
                     ? "mx-auto min-h-0 w-full max-w-6xl flex-1 overflow-y-auto px-4 py-4 sm:px-6 lg:px-10 lg:py-6"
-                  : "mx-auto w-full max-w-6xl flex-1 px-4 py-5 sm:px-6 sm:py-7 lg:px-10 lg:py-9"
+                  : "mx-auto w-full max-w-6xl flex-1 px-4 py-5 max-md:min-h-0 max-md:overflow-y-auto sm:px-6 sm:py-7 lg:px-10 lg:py-9"
               }
             >
               <ChoosePassword />
@@ -846,10 +889,11 @@ function StudentShellFrame({
           </div>
         )}
 
-        {/* Mobile Bottom App Navigation Bar (Phones only, <768px) */}
+        {/* Bottom menu, phones only. It is part of the page column and only <main> scrolls, never the document:
+            iPhone Safari can misplace fixed and sticky bars when its address bar shrinks on scroll. */}
         <nav
           aria-label="Mobile quick navigation"
-          className="jp-mobile-bottom-nav fixed bottom-0 left-0 right-0 z-40 grid grid-cols-5 border-t border-[var(--jp-border)] bg-[var(--jp-surface)]/95 pt-1 text-[11px] backdrop-blur-md md:hidden"
+          className="jp-mobile-bottom-nav relative z-40 grid shrink-0 grid-cols-5 border-t border-[var(--jp-border)] bg-[var(--jp-surface)]/95 pt-1 text-[11px] backdrop-blur-md md:hidden"
         >
           {[
             {

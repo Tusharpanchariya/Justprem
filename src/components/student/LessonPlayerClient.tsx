@@ -347,6 +347,8 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
     (targetId: string) => {
       void switchLesson(targetId);
       if (typeof window !== "undefined" && window.innerWidth < 1280) {
+        // On phones <main> scrolls, on tablets the document does.
+        document.getElementById("student-main")?.scrollTo({ top: 0, behavior: "smooth" });
         window.scrollTo({ top: 0, behavior: "smooth" });
       }
     },

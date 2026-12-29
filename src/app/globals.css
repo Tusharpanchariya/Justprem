@@ -320,14 +320,6 @@ button, a, input, select, textarea {
   padding-bottom: max(0.35rem, env(safe-area-inset-bottom));
 }
 
-.jp-portal-main-frame {
-  padding-bottom: calc(4.75rem + env(safe-area-inset-bottom));
-}
-@media (min-width: 768px) {
-  .jp-portal-main-frame {
-    padding-bottom: 0;
-  }
-}
 
 .jp-progress { height: 0.375rem; overflow: hidden; border-radius: 999px; background: var(--jp-surface-soft); }
 .jp-progress > span { display: block; height: 100%; border-radius: inherit; background: var(--jp-accent); transition: width 350ms ease; }

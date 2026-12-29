@@ -278,7 +278,7 @@ function KirtanSheet({
           ))}
         </div>
 
-        <div className="mt-6 flex items-start justify-between gap-4">
+        <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
           <div className="min-w-0">
             <h2 className="font-serif text-2xl leading-tight text-[var(--jp-ink)] sm:text-3xl">{kirtan.title}</h2>
             <p className="mt-1 text-sm text-[var(--jp-muted)]" aria-live="polite">
@@ -290,7 +290,7 @@ function KirtanSheet({
               )}
             </p>
           </div>
-          <div className="flex shrink-0 items-center gap-1">
+          <div className="-ml-2 flex shrink-0 items-center gap-1 sm:ml-0">
           <button
             type="button"
             onClick={() => void saveToLibrary()}
@@ -298,7 +298,7 @@ function KirtanSheet({
             className="inline-flex min-h-11 cursor-pointer items-center gap-2 px-2 text-sm font-semibold text-[var(--jp-copper-ink)] hover:underline"
           >
             {librarySave === "saved" ? <Check aria-hidden="true" className="h-5 w-5" /> : <BookmarkPlus aria-hidden="true" className="h-5 w-5" />}
-            <span className="max-w-20 text-left leading-tight sm:max-w-none">{librarySave === "saved" ? "Saved" : "Save to My Library"}</span>
+            <span className="text-left leading-tight">{librarySave === "saved" ? "Saved" : "Save to My Library"}</span>
           </button>
           <button
             type="button"
