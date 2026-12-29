@@ -36,7 +36,7 @@ export const mockHarmoniums = [
       { label: "Dimensions", value: "45 × 25 × 21 cm (L × W × H) – ultra compact and very easy to transport." },
       { label: "Weight", value: "6.5 kg approx" },
       { label: "Delivery", value: "Every Just Prem Harmonium includes a premium padded carrying case. Before dispatch, each instrument is individually inspected, tuned, and securely packaged in a reinforced shipping box with protective cushioning to help ensure safe international transportation. It arrives ready to play." },
-      { label: "Taxes/Duties", value: "International delivery is not included. Any applicable import duties, taxes, customs clearance fees, VAT, or other charges imposed by the destination country are not included and remain the responsibility of the purchaser." }
+      { label: "Taxes/Duties", value: "The EUR 200 delivery fee is added to the product price at checkout. Any applicable import duties, taxes, customs clearance fees, VAT, or other charges imposed by the destination country are not included and remain the responsibility of the purchaser." }
     ]
   },
   {
@@ -72,7 +72,7 @@ export const mockHarmoniums = [
       { label: "Dimensions", value: "45 × 25 × 21 cm (L × W × H) – ultra compact and very easy to transport." },
       { label: "Weight", value: "6.5 kg approx" },
       { label: "Delivery", value: "Bag for harmonium is gifted for you. Every Just Prem Harmonium includes a premium padded carrying case. Before dispatch, each instrument is individually inspected, tuned, and securely packaged in a reinforced shipping box with protective cushioning to help ensure safe international transportation. It arrives ready to play." },
-      { label: "Taxes/Duties", value: "International delivery is not included. Any applicable import duties, taxes, customs clearance fees, VAT, or other charges imposed by the destination country are not included and remain the responsibility of the purchaser." }
+      { label: "Taxes/Duties", value: "The EUR 200 delivery fee is added to the product price at checkout. Any applicable import duties, taxes, customs clearance fees, VAT, or other charges imposed by the destination country are not included and remain the responsibility of the purchaser." }
     ]
   },
   {
@@ -105,7 +105,7 @@ export const mockHarmoniums = [
       { label: "Weight", value: "Approximately 6.5 kg." },
       { label: "Travel Bag", value: "A premium padded harmonium carrying bag is included as a gift." },
       { label: "Delivery", value: "Every Just Prem Harmonium is individually inspected, tuned, and carefully prepared before dispatch. Each instrument is securely packaged in a reinforced shipping box with protective cushioning to help ensure safe international transportation." },
-      { label: "Taxes/Duties", value: "International delivery is not included. Any applicable import duties, customs clearance fees, VAT, taxes, or other charges imposed by the destination country are not included and remain the responsibility of the purchaser." }
+      { label: "Taxes/Duties", value: "The EUR 200 delivery fee is added to the product price at checkout. Any applicable import duties, customs clearance fees, VAT, taxes, or other charges imposed by the destination country are not included and remain the responsibility of the purchaser." }
     ]
   },
   {
@@ -133,7 +133,7 @@ export const mockHarmoniums = [
       { label: "Durability", value: "Durable construction for travel and everyday use" },
       { label: "Usage", value: "Perfect for kīrtan, bhajan, meditation, yoga, ceremonies and studio recording" },
       { label: "Included", value: "Includes a premium travel bag" },
-      { label: "Taxes/Duties", value: "International delivery is not included. Any applicable import duties, customs clearance fees, VAT, taxes, or other charges imposed by the destination country are not included and remain the responsibility of the purchaser." }
+      { label: "Taxes/Duties", value: "The EUR 200 delivery fee is added to the product price at checkout. Any applicable import duties, customs clearance fees, VAT, taxes, or other charges imposed by the destination country are not included and remain the responsibility of the purchaser." }
     ]
   },
   {
@@ -165,7 +165,7 @@ export const mockHarmoniums = [
       { label: "Weight", value: "Approximately 6.5 kg." },
       { label: "Travel Bag", value: "A premium padded harmonium carrying bag is included as a gift." },
       { label: "Delivery", value: "Every Just Prem Harmonium is individually inspected, tuned, and carefully prepared before dispatch. Each instrument is securely packaged in a reinforced shipping box with protective cushioning to help ensure safe international transportation." },
-      { label: "Taxes/Duties", value: "International delivery is not included. Any applicable import duties, customs clearance fees, VAT, taxes, or other charges imposed by the destination country are not included and remain the responsibility of the purchaser." }
+      { label: "Taxes/Duties", value: "The EUR 200 delivery fee is added to the product price at checkout. Any applicable import duties, customs clearance fees, VAT, taxes, or other charges imposed by the destination country are not included and remain the responsibility of the purchaser." }
     ]
   },
   // {

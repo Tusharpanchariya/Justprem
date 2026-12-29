@@ -13,7 +13,7 @@ import { INSTALLMENT_COURSE_ID, installmentName, installmentsOf, installmentTerm
 import { codeDiscount, giftDiscount, refuseUsedCoupon } from "@/lib/orderDiscount";
 import { COLLABORATION_REFERRAL, calculateOrderPricing, getPayPalFee, type OrderDiscount } from "@/lib/pricing";
 import { createSupabaseAdminClient, getAuthenticatedStudent } from "@/lib/supabase/server";
-import { buildPurchasePolicySnapshot, HARMONIUM_POLICY_VERSION, PREVIOUS_HARMONIUM_POLICY_VERSION } from "@/lib/harmoniumPurchasePolicies";
+import { buildPurchasePolicySnapshot, HARMONIUM_POLICY_VERSION, PREVIOUS_HARMONIUM_POLICY_VERSIONS } from "@/lib/harmoniumPurchasePolicies";
 
 export type OrderLine = {
   id: string;
@@ -197,7 +197,7 @@ export async function requireCheckoutConsent(consentId: unknown, requireCurrentP
   const { data, error } = await database().from("checkout_policy_acceptances")
     .select("id,order_id,accepted,accepted_at,policy_version,policy_snapshot,country_code,order_total,currency,checkout_orders!inner(id,customer_email,order_snapshot,customer_snapshot,payment_status,payment_provider,payment_reference)")
     .eq("id", consentId).eq("accepted", true).maybeSingle();
-  if (error || !data || (requireCurrentPolicy && ![HARMONIUM_POLICY_VERSION,PREVIOUS_HARMONIUM_POLICY_VERSION,DIGITAL_POLICY_VERSION,PREVIOUS_DIGITAL_POLICY_VERSION].includes(data.policy_version))) throw new Error("A valid current terms acceptance is required before payment.");
+  if (error || !data || (requireCurrentPolicy && ![HARMONIUM_POLICY_VERSION,...PREVIOUS_HARMONIUM_POLICY_VERSIONS,DIGITAL_POLICY_VERSION,PREVIOUS_DIGITAL_POLICY_VERSION].includes(data.policy_version))) throw new Error("A valid current terms acceptance is required before payment.");
   return data;
 }
 

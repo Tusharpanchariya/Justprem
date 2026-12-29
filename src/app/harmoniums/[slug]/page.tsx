@@ -5,6 +5,7 @@ import Image from "next/image";
 import { notFound, useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { useHarmoniums } from "@/hooks/useLivePrices";
+import { HarmoniumPriceNote } from "@/components/commerce/HarmoniumPrices";
 import { SHIPPING_DAYS } from "@/lib/shippingTime";
 import { useCart } from "@/lib/context/CartContext";
 import { OnDemandBadge } from "@/components/harmoniums/OnDemandBadge";
@@ -164,6 +165,8 @@ export default function HarmoniumDetailPage({ params }: { params: Promise<{ slug
               </span>
             )}
           </div>
+
+          {!isSoldOut && <HarmoniumPriceNote product={product} />}
 
           {!isSoldOut && (
             <p className="mb-8 border-l-2 border-saffron pl-4 text-base leading-relaxed text-charcoal">

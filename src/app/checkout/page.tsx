@@ -616,6 +616,7 @@ export default function CheckoutPage() {
                 <p>2. Come back and press “I have paid”. Your course opens when your money arrives, and we send your access by email.</p>
                 <p className="text-sm text-charcoal/75">Your order is saved. These steps are in your email too.</p>
               </div>}
+              {!courseOnly && !termsAreCurrent && <p className="text-sm text-charcoal/80">To continue to payment, please accept the terms above.</p>}
               {!nothingToPay && paymentMethod === "paypal" ? (
                 termsAreCurrent ? <PayPalButton
                           items={items}
@@ -694,7 +695,7 @@ export default function CheckoutPage() {
                 </div>
               )}
               {!courseOnly && <div className="flex justify-between text-sm text-charcoal/60">
-                <span>Shipping</span>
+                <span>Delivery</span>
                 <span>{deliveryFee ? `€${deliveryFee.toLocaleString()}` : "Included"}</span>
               </div>}
               {paypalFee > 0 && (
@@ -712,6 +713,7 @@ export default function CheckoutPage() {
                 {displayPrice(quote?.subtotal??(cartTotal + deliveryFee + (appliedCoupon ? 0 : paypalFee)),currency)}
               </span>
             </div>
+            {!courseOnly && <p className="mt-4 text-sm leading-relaxed text-charcoal/80"><strong className="font-medium">Not included:</strong> customs duty, VAT and import fees in your country. You pay them there when the harmonium arrives.</p>}
             {appliedCoupon && (
               <div className="mt-4 flex justify-between items-end border-t border-forest/30 pt-4 text-forest">
                 <span className="text-sm uppercase tracking-widest">Discounted total</span>

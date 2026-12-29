@@ -10,7 +10,7 @@ export function PurchaseTermsAgreement({ courseTerms, countryCode, accepted, onA
     <div>
       <p className="mb-2 text-[10px] uppercase tracking-[0.2em] text-saffron">Purchase information · {HARMONIUM_POLICY_VERSION}</p>
       <h2 id="purchase-terms-heading" className="font-serif text-2xl text-charcoal">Before You Complete Your Purchase</h2>
-      <p className="mt-3 text-sm leading-6 text-charcoal/70">Every JustPrem harmonium is individually handcrafted. Please review the following important information about craftsmanship, delivery, returns, refunds and warranty before confirming your order.</p>
+      <p className="mt-3 text-sm leading-6 text-charcoal/70">What we are responsible for, and what you are responsible for. Open each line to read it in full.</p>
     </div>
     <div className="divide-y divide-charcoal/10 border-y border-charcoal/10">
       {policies.map((policy) => <details key={policy.id} open={policy.id === "glance"} className="py-3">
@@ -18,11 +18,11 @@ export function PurchaseTermsAgreement({ courseTerms, countryCode, accepted, onA
         <div className="space-y-3 pt-3 text-sm leading-6 text-charcoal/75"><PolicyText text={policy.text} /></div>
       </details>)}
     </div>
-    <p className="text-xs leading-5 text-charcoal/65">Read the <Link className="underline underline-offset-2" href="/harmonium-purchase-terms" target="_blank">complete harmonium purchase terms and policy documents</Link>. Mandatory consumer rights applicable to your purchase remain unaffected.</p>
+    <p className="text-xs leading-5 text-charcoal/65">You can also <Link className="underline underline-offset-2" href="/harmonium-purchase-terms" target="_blank">read all the terms on one page</Link>. Your rights as a consumer in your own country stay the same.</p>
     <label className="flex cursor-pointer items-start gap-3 text-sm leading-6 text-charcoal">
       <input type="checkbox" checked={accepted} onChange={(event) => onAcceptedChange(event.target.checked)} className="mt-1 h-4 w-4 accent-forest" required aria-describedby={showError ? "terms-error" : undefined} />
-      <span>I have read and agree to the JustPrem Harmoniums <Link href="/harmonium-purchase-terms#terms" target="_blank" className="underline">Terms &amp; Conditions</Link>, <Link href="/harmonium-purchase-terms#shipping" target="_blank" className="underline">Shipping &amp; Delivery Policy</Link>, <Link href="/harmonium-purchase-terms#returns" target="_blank" className="underline">Return &amp; Refund Policy</Link>, <Link href="/harmonium-purchase-terms#customs" target="_blank" className="underline">Customs &amp; Import Charges</Link>, <Link href="/harmonium-purchase-terms#handcrafted" target="_blank" className="underline">What Counts as a Problem</Link> and <Link href="/harmonium-purchase-terms#warranty" target="_blank" className="underline">Warranty Policy</Link>. I understand the natural variations associated with handcrafted wooden harmoniums and that I pay any customs duty and VAT in my country, and acknowledge that mandatory consumer rights applicable to my purchase remain unaffected.{courseTerms && <> For the course in this order: {courseTerms} <Link href="/course-terms" target="_blank" className="underline">Course terms and refund policy</Link></>}</span>
+      <span>I have read and accept the <Link href="/harmonium-purchase-terms" target="_blank" className="underline">harmonium terms</Link>. I understand that <strong className="font-medium">customs duty, VAT and import fees in my country are not included</strong> and that I pay them, and that I pay the return courier if I change my mind. Handmade wood varies a little in colour and grain.{courseTerms && <> For the course in this order: {courseTerms} <Link href="/course-terms" target="_blank" className="underline">Course terms and refund policy</Link></>}</span>
     </label>
-    {showError && !accepted && <p id="terms-error" className="text-sm text-red-800" role="alert">Please review and accept the applicable terms and conditions before proceeding.</p>}
+    {showError && !accepted && <p id="terms-error" className="text-sm text-red-800" role="alert">Please read and accept the terms before you continue.</p>}
   </section>;
 }

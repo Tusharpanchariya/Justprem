@@ -126,7 +126,7 @@ export function CartDrawer() {
                   <span className="font-serif text-2xl text-charcoal">€{cartTotal.toLocaleString()}</span>
                 </div>
                 {deliveryFee > 0 && <div className="flex justify-between items-center mb-6"><span className="text-sm tracking-widest uppercase text-charcoal/60">Delivery</span><span className="font-serif text-2xl text-charcoal">€{deliveryFee.toLocaleString()}</span></div>}
-                <p className="text-xs text-charcoal/50 mb-6 text-center italic">{deliveryFee > 0 ? `Total before any coupon: €${(cartTotal + deliveryFee).toLocaleString()}.` : "Shipping and taxes calculated at checkout."}</p>
+                <p className="text-xs text-charcoal/50 mb-6 text-center italic">{deliveryFee > 0 ? `Total before any coupon: €${(cartTotal + deliveryFee).toLocaleString()}. Customs duty and VAT in your country are not included.` : "You see the full total at checkout. For a harmonium, customs duty and VAT in your country are not included."}</p>
                 <div className="flex flex-col gap-3">
                   <Link 
                     href="/checkout" 
