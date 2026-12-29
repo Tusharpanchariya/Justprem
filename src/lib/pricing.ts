@@ -57,3 +57,6 @@ export function calculateOrderPricing(items: PricedCartItem[], applied: OrderDis
 
   return { subtotal, discount: applied?.discount ?? 0, deliveryFee, paypalFee, total };
 }
+
+/** An order with a collaboration code always counts for this person. */
+export const COLLABORATION_REFERRAL = "Shoorasena Das";

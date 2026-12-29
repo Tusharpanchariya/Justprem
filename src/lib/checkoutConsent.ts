@@ -11,7 +11,7 @@ import { getCoursePrice, type LivePrices } from "@/lib/livePrices";
 import { getLivePrices } from "@/lib/livePricesServer";
 import { INSTALLMENT_COURSE_ID, installmentName, installmentsOf, installmentTerms, rupeeInstallmentsOf, type InstallmentMark } from "@/lib/installments";
 import { codeDiscount, giftDiscount, refuseUsedCoupon } from "@/lib/orderDiscount";
-import { calculateOrderPricing, getPayPalFee, type OrderDiscount } from "@/lib/pricing";
+import { COLLABORATION_REFERRAL, calculateOrderPricing, getPayPalFee, type OrderDiscount } from "@/lib/pricing";
 import { createSupabaseAdminClient, getAuthenticatedStudent } from "@/lib/supabase/server";
 import { buildPurchasePolicySnapshot, HARMONIUM_POLICY_VERSION } from "@/lib/harmoniumPurchasePolicies";
 
@@ -171,7 +171,7 @@ export async function recordCheckoutConsent(input: CheckoutConsentInput, { inInd
     throw new Error("The price has changed since you opened this page. Please reload it and check the new total before paying.");
   }
   const utm = cleanSource(input.utm);
-  const referralCode = typeof input.referralCode === "string" ? input.referralCode.trim().slice(0, 100) || null : null;
+  const referralCode = applied?.collaboration ? COLLABORATION_REFERRAL : typeof input.referralCode === "string" ? input.referralCode.trim().slice(0, 100) || null : null;
   const { data, error } = await database().rpc("create_checkout_consent", {
     p_email: email, p_country_code: countryCode,
     p_currency: currency, p_order_total: pricing.total,

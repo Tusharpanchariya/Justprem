@@ -17,7 +17,7 @@ import { LEVEL_1_ID, formatEUR, isCourseProduct, PAYPAL_COURSE_FEE_PERCENT } fro
 import { wiseLinkFor } from "@/lib/wiseLinks";
 import { INSTALLMENT_COURSE_ID, installmentDay, installmentDue, installmentsOf, installmentTerms, rupeeInstallmentsOf } from "@/lib/installments";
 import { visitFromIndia, visitSource } from "@/lib/visitSource";
-import { getDeliveryFee, getPayPalFee, type OrderDiscount } from "@/lib/pricing";
+import { COLLABORATION_REFERRAL, getDeliveryFee, getPayPalFee, type OrderDiscount } from "@/lib/pricing";
 import { LovesLine } from "@/components/commerce/LovesLine";
 import { PurchaseTermsAgreement } from "@/components/commerce/PurchaseTermsAgreement";
 import { HARMONIUM_POLICY_VERSION } from "@/lib/harmoniumPurchasePolicies";
@@ -70,9 +70,11 @@ export default function CheckoutPage() {
   const [country, setCountry] = useState(() => (visitFromIndia() ? "India" : ""));
   const [countryCode, setCountryCode] = useState(() => (visitFromIndia() ? "IN" : ""));
   const [postalCode, setPostalCode] = useState("");
-  const [referralCode, setReferralCode] = useState("");
+  const [typedReferral, setReferralCode] = useState("");
   const [couponInput, setCouponInput] = useState("");
   const [appliedCoupon, setAppliedCoupon] = useState<OrderDiscount | null>(null);
+  const collaboration = Boolean(appliedCoupon?.collaboration);
+  const referralCode = collaboration ? COLLABORATION_REFERRAL : typedReferral;
   const [signedIn, setSignedIn] = useState(false);
   const [couponError, setCouponError] = useState("");
   const [termsAccepted, setTermsAccepted] = useState(false);
@@ -426,7 +428,7 @@ export default function CheckoutPage() {
                   {!courseOnly && <PhoneCountryField phone={phone} setPhone={setPhone} countryCode={phoneCountryCode} setCountryCode={setPhoneCountryCode} />}
                   {!courseOnly && <div className="pt-2">
                     <label htmlFor="referral-code" className="block text-xs uppercase tracking-widest text-charcoal/50 mb-1">
-                      Referral Code (Optional)
+                      {collaboration ? "Referral" : "Referral Code (Optional)"}
                     </label>
                     <input
                       id="referral-code"
@@ -434,11 +436,12 @@ export default function CheckoutPage() {
                       maxLength={100}
                       placeholder="Referral Code (Optional)"
                       value={referralCode}
+                      readOnly={collaboration}
                       onChange={(e) => setReferralCode(e.target.value)}
                       className="w-full bg-transparent border-b border-charcoal/20 py-3 text-base md:text-sm focus:outline-none focus:border-saffron transition-colors"
                     />
                     <p className="mt-1.5 text-xs text-charcoal/50">
-                      Leave empty if you do not have one. For order reference only — no discount or price change applies.
+                      {collaboration ? `Your code comes from ${COLLABORATION_REFERRAL}, so the name is filled in for you.` : "Leave empty if you do not have one. For order reference only — no discount or price change applies."}
                     </p>
                   </div>}
                 </div>
