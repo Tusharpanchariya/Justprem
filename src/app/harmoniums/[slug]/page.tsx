@@ -7,6 +7,7 @@ import { motion } from "framer-motion";
 import { useHarmoniums } from "@/hooks/useLivePrices";
 import { SHIPPING_DAYS } from "@/lib/shippingTime";
 import { useCart } from "@/lib/context/CartContext";
+import { OnDemandBadge } from "@/components/harmoniums/OnDemandBadge";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { AuraFinishPreview } from "@/components/harmoniums/AuraFinishPreview";
 import { AURA_MINI_FINISHES } from "@/lib/data/auraFinishes";
@@ -99,6 +100,7 @@ export default function HarmoniumDetailPage({ params }: { params: Promise<{ slug
             transition={{ duration: 1 }}
             className="group order-1 relative min-w-0 flex-1 overflow-hidden rounded-sm bg-transparent shadow-sm lg:order-none"
           >
+            {onRequest && <OnDemandBadge large />}
             {isAuraMini ? <AuraFinishPreview src={activeImage} finish={selectedAuraFinish} /> : <Image
               src={activeImage}
               alt={product.name}

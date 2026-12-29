@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import Link from "next/link";
 import { useHarmoniums } from "@/hooks/useLivePrices";
 import { shippingLine } from "@/lib/shippingTime";
+import { OnDemandBadge } from "@/components/harmoniums/OnDemandBadge";
 import { getCardImageUrl } from "@/lib/media/harmoniumImages";
 
 const ON_DEMAND_SECTION_IDS = ["8", "9", "10"];
@@ -61,6 +62,7 @@ export function HomeCollection() {
               className="group flex flex-col"
             >
               <Link href={`/harmoniums/${product.slug}`} className="block relative aspect-square md:aspect-[4/5] bg-sandstone/20 overflow-hidden mb-3 md:mb-6 rounded-sm">
+                {product.availability !== "IN_STOCK" && <OnDemandBadge />}
                 <div 
                   className="absolute inset-0 bg-cover bg-center transition-transform duration-1000 group-hover:scale-105"
                   style={{ backgroundImage: `url(${getCardImageUrl(product.image)})` }}

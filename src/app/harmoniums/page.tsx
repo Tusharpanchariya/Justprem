@@ -5,6 +5,7 @@ import { motion } from "framer-motion";
 import Link from "next/link";
 import { useHarmoniums } from "@/hooks/useLivePrices";
 import { shippingLine } from "@/lib/shippingTime";
+import { OnDemandBadge } from "@/components/harmoniums/OnDemandBadge";
 import { Filter } from "lucide-react";
 import { getCardImageUrl } from "@/lib/media/harmoniumImages";
 
@@ -91,17 +92,8 @@ export default function HarmoniumsPage() {
             >
               <Link href={`/harmoniums/${product.slug}`} className="block relative aspect-square md:aspect-[4/5] bg-sandstone/20 overflow-hidden mb-3 md:mb-6 rounded-sm">
                 {/* Status Badge */}
-                {product.availability === "SOLD_OUT" && (
-                  <div className="absolute top-2 left-2 md:top-4 md:left-4 z-10 text-[8px] md:text-[10px] uppercase tracking-widest px-2 py-1 md:px-3 md:py-1 bg-charcoal text-ivory">
-                    On Demand
-                  </div>
-                )}
-                {product.availability === "ON_DEMAND" && (
-                  <div className="absolute top-2 left-2 md:top-4 md:left-4 z-10 text-[8px] md:text-[10px] uppercase tracking-widest px-2 py-1 md:px-3 md:py-1 bg-wood text-ivory">
-                    On Demand
-                  </div>
-                )}
-                
+                {product.availability !== "IN_STOCK" && <OnDemandBadge />}
+
                 {/* Image */}
                 <div 
                   className="absolute inset-0 bg-cover bg-center transition-transform duration-1000 group-hover:scale-105"
