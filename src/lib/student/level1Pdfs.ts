@@ -64,6 +64,13 @@ const KIRTAN_PDFS: [lessonId: string, number: string, name: string, key: string]
   ["5.11", "5.11", "Hare Krishna", "kirtan-hare-krishna"],
 ];
 
+/** The number under which the private video of each kirtan is stored: the number of the book, not the lesson id. */
+const KIRTAN_VIDEO_NUMBERS = new Map(KIRTAN_PDFS.map(([lessonId, number]) => [lessonId, number]));
+
+/** Lesson id "5.8" is Om Gan Ganpataye, the first kirtan of the book, so its file is 05.01.mp4. justprem.in opens the same files. */
+export const lessonVideoFile = (lessonId: string) =>
+  (KIRTAN_VIDEO_NUMBERS.get(lessonId) ?? lessonId).split(".").map((part) => part.padStart(2, "0")).join(".");
+
 const HARMONIUM = "2.1-2.7";
 
 /** In the same order as the lessons. */

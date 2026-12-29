@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { COURSE_MODULES } from "../src/data/courseData.ts";
 import { LEVEL_1_KIRTANS } from "../src/data/kirtansLevel1.ts";
-import { LESSON_PDF_LINKS, LEVEL_1_LESSON_PDFS, mayOpenLevel1Pdf } from "../src/lib/student/level1Pdfs.ts";
+import { LESSON_PDF_LINKS, LEVEL_1_LESSON_PDFS, lessonVideoFile, mayOpenLevel1Pdf } from "../src/lib/student/level1Pdfs.ts";
 import { LESSON_QUIZZES, lessonQuestionId, lessonQuizId, storyText } from "../src/data/lessonQuizzes.ts";
 import { addPlayed, isPlayedToTheEnd, lessonsWithQuizToDo, openLessonIds } from "../src/lib/student/lessonOrder.ts";
 
@@ -31,8 +31,12 @@ for (const [index, [title, key, id]] of book.entries()) {
   assert.deepEqual([lesson.title, lesson.id, lesson.lessonNumber], [title, id, number]);
   const pdf = LEVEL_1_LESSON_PDFS.find((p) => p.key === LESSON_PDF_LINKS[id][0].key);
   assert.equal(pdf.title, number + " " + title);
+  // The video files are stored in the order of the book: 05.01.mp4 is Om Gan Ganpataye.
+  assert.equal(lessonVideoFile(id), "05." + String(index + 1).padStart(2, "0"));
   assert.equal(mayOpenLevel1Pdf(pdf.key, { course: false, book: true }), false);
 }
+for (const lesson of modules.slice(0, 18)) assert.equal(lessonVideoFile(lesson.id), "0" + lesson.id.replace(".", ".0"));
+assert.equal(new Set(modules.map((l) => lessonVideoFile(l.id))).size, 29);
 assert.deepEqual(
   COURSE_MODULES[1].lessons.map((l) => LESSON_PDF_LINKS[l.id][0].page),
   [1, 15, 2, 3, 20, 16, 8],
