@@ -48,10 +48,24 @@ export function addPlayed(known: PlayedRanges, reported: PlayedRanges, secondsSi
 }
 
 /** The browser knows the exact length of the file. The catalogue only guards against a made-up short one. */
+const videoLength = (catalogueSeconds: number, reportedSeconds: number) =>
+  reportedSeconds > 0 && reportedSeconds >= catalogueSeconds * 0.5 ? reportedSeconds : catalogueSeconds;
+
 export function isPlayedToTheEnd(ranges: PlayedRanges, catalogueSeconds: number, reportedSeconds: number) {
-  const length = reportedSeconds > 0 && reportedSeconds >= catalogueSeconds * 0.5 ? reportedSeconds : catalogueSeconds;
+  const length = videoLength(catalogueSeconds, reportedSeconds);
   const withinVideo = mergeRanges(ranges.map(([start, end]) => [Math.max(0, start), Math.min(length, end)]));
   return length > 0 && playedSeconds(withinVideo) >= Math.ceil(length * FINISHED_SHARE);
+}
+
+/** Where the first part starts that was jumped over. A gap of one second is only rounding, so a longer one goes first. */
+export function firstMissingSecond(ranges: PlayedRanges, catalogueSeconds: number, reportedSeconds: number) {
+  const gaps: PlayedRanges = [];
+  let at = 0;
+  for (const [from, to] of [...mergeRanges(ranges), [videoLength(catalogueSeconds, reportedSeconds), Infinity]]) {
+    if (from > at) gaps.push([at, from]);
+    at = Math.max(at, to);
+  }
+  return (gaps.find(([from, to]) => to - from > 1) ?? gaps[0])?.[0] ?? 0;
 }
 
 /**

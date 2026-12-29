@@ -4,7 +4,7 @@ import { COURSE_MODULES } from "../src/data/courseData.ts";
 import { LEVEL_1_KIRTANS } from "../src/data/kirtansLevel1.ts";
 import { LESSON_PDF_LINKS, LEVEL_1_LESSON_PDFS, lessonVideoFile, mayOpenLevel1Pdf } from "../src/lib/student/level1Pdfs.ts";
 import { LESSON_QUIZZES, lessonQuestionId, lessonQuizId, storyText } from "../src/data/lessonQuizzes.ts";
-import { addPlayed, isPlayedToTheEnd, lessonsWithQuizToDo, openLessonIds } from "../src/lib/student/lessonOrder.ts";
+import { addPlayed, firstMissingSecond, isPlayedToTheEnd, lessonsWithQuizToDo, openLessonIds } from "../src/lib/student/lessonOrder.ts";
 
 // Independent reference from the supplied Lotus book, in chapter order.
 const book = [
@@ -55,6 +55,13 @@ assert.equal(
   false,
 );
 assert.equal(isPlayedToTheEnd([[0, 89]], 99, 99), false);
+// A jump to the end, and the part that is missing. Playing it finishes the lesson.
+assert.equal(isPlayedToTheEnd([[0, 3], [86, 90]], 89, 89), false);
+assert.equal(firstMissingSecond([[0, 3], [86, 90]], 89, 89), 3);
+assert.equal(firstMissingSecond([[1, 40], [60, 90]], 89, 89), 40);
+assert.equal(firstMissingSecond([], 89, 89), 0);
+assert.equal(isPlayedToTheEnd(addPlayed([[0, 3], [86, 90]], [[3, 90]], 84), 89, 89), true);
+assert.equal(isPlayedToTheEnd(addPlayed([], [[0, 90]], Infinity), 89, 89), true);
 assert.equal(
   isPlayedToTheEnd(
     [
