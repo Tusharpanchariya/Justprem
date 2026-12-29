@@ -4,6 +4,7 @@ import { useCart } from "@/lib/context/CartContext";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { BOOK_ID, isCourseProduct, LEVEL_1_ID } from "@/lib/coursePricing";
+import { wiseLinkFor } from "@/lib/wiseLinks";
 import { courseHome } from "@/lib/academy/courseHome";
 
 import { Suspense } from "react";
@@ -43,6 +44,8 @@ function CheckoutSuccessContent() {
 
   // "1" is how links from before Level 2 named the first course.
   const courseId = searchParams.get("course") === "1" ? LEVEL_1_ID : searchParams.get("course");
+  // Only our own links are ever shown here, and only for the amount they ask for.
+  const wiseLink = paymentMethod === "wise" && courseId ? wiseLinkFor([{ id: courseId, quantity: 1 }], Number(searchParams.get("total"))) : null;
   const paidCourse = paymentMethod !== "wise" && courseId && isCourseProduct(courseId) ? courseId : null;
   // The email belongs to an account from before, so its link goes to the inbox.
   const byEmail = searchParams.get("by_email") === "1";
@@ -120,6 +123,12 @@ function CheckoutSuccessContent() {
               <p className="text-sm text-charcoal/80 mb-4">
                 Payment has not been received yet. Please transfer the total shown in your checkout to the following bank account. Include your <strong>Order ID</strong> in the reference.
               </p>
+              {wiseLink && (
+                <div className="mb-6">
+                  <a href={wiseLink} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 items-center bg-forest px-6 text-xs uppercase tracking-[.18em] text-ivory hover:bg-forest/90">Pay €{searchParams.get("total")} with Wise</a>
+                  <p className="mt-4 text-sm text-charcoal/80">Or transfer it to this account:</p>
+                </div>
+              )}
               <div className="space-y-3 text-sm text-charcoal mb-6">
                 <div className="grid grid-cols-2"><span className="text-charcoal/60">Account Name:</span> <span className="font-medium">vitthal prem travels llp</span></div>
                 <div className="grid grid-cols-2"><span className="text-charcoal/60">IBAN:</span> <span className="font-medium font-mono">BE75 9059 5938 2951</span></div>

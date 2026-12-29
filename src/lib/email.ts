@@ -1,3 +1,4 @@
+import { wiseLinkFor } from "@/lib/wiseLinks";
 import { escapeHtml } from "@/lib/escapeHtml";
 import path from "path";
 import { readFile } from "fs/promises";
@@ -93,8 +94,9 @@ function createCustomerEmail(details: OrderDetails, adminEmail: string, hasBanne
   const warranty = courseOnly
     ? ""
     : "<strong>Warranty:</strong> JustPrem includes a six-month commercial warranty for eligible manufacturing and workmanship defects. This is additional to statutory consumer guarantees. ";
+  const wiseLink = isPending ? wiseLinkFor(details.items, details.cartTotal) : null;
   const wiseBlock = isPending
-    ? `<tr><td style="padding:22px 28px;background:#f4f0e8;border:1px solid #ddd3c4"><p style="margin:0 0 10px;font-size:13px;font-weight:700;color:#0e1b10;text-transform:uppercase;letter-spacing:.08em">Wise bank transfer</p><p style="margin:0;color:#39423a;font-size:13px;line-height:1.65">If you have not paid yet, please transfer <strong>${money(details.cartTotal)}</strong> and use <strong>${safe(details.paymentId)}</strong> as the payment reference.<br><strong>Account:</strong> vitthal prem travels llp<br><strong>IBAN:</strong> BE75 9059 5938 2951 &nbsp; <strong>Swift/BIC:</strong> TRWIBEB1XXX</p></td></tr>`
+    ? `<tr><td style="padding:22px 28px;background:#f4f0e8;border:1px solid #ddd3c4"><p style="margin:0 0 10px;font-size:13px;font-weight:700;color:#0e1b10;text-transform:uppercase;letter-spacing:.08em">Wise bank transfer</p><p style="margin:0;color:#39423a;font-size:13px;line-height:1.65">If you have not paid yet, please transfer <strong>${money(details.cartTotal)}</strong> and use <strong>${safe(details.paymentId)}</strong> as the payment reference.<br>${wiseLink ? `<a href="${wiseLink}" style="color:#0e1b10;font-weight:bold">Pay with this Wise link</a>, or use the bank details:<br>` : ""}<strong>Account:</strong> vitthal prem travels llp<br><strong>IBAN:</strong> BE75 9059 5938 2951 &nbsp; <strong>Swift/BIC:</strong> TRWIBEB1XXX</p></td></tr>`
     : "";
   const next = details.installment?.next;
   const installmentBlock = next

@@ -17,11 +17,11 @@ export const COURSE_OFFER = {
 };
 
 /**
- * Adds 6% to courses paid with PayPal, shown as its own line before paying.
+ * Adds 6.5% to courses paid with PayPal, shown as its own line before paying.
  * Leave it off until Abhishek confirms: PayPal's user agreement for India does not allow a surcharge.
  */
 export const PAYPAL_COURSE_FEE_ENABLED: boolean = false;
-export const PAYPAL_COURSE_FEE_PERCENT = 6;
+export const PAYPAL_COURSE_FEE_PERCENT = 6.5;
 
 export type CourseProduct = {
   id: string;

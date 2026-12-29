@@ -14,6 +14,7 @@ import { useCoursePrice, useLivePrices } from "@/hooks/useLivePrices";
 import { getCoursePrice } from "@/lib/livePrices";
 import { courseQuote, displayPrice, DIGITAL_POLICY_VERSION, DIGITAL_TERMS, paymentDefaults, transferCode, type CourseMethod } from "@/lib/academy/courseCheckout";
 import { LEVEL_1_ID, formatEUR, isCourseProduct, PAYPAL_COURSE_FEE_PERCENT } from "@/lib/coursePricing";
+import { wiseLinkFor } from "@/lib/wiseLinks";
 import { INSTALLMENT_COURSE_ID, installmentDay, installmentDue, installmentsOf, installmentTerms } from "@/lib/installments";
 import { visitFromIndia, visitSource } from "@/lib/visitSource";
 import { getDeliveryFee, getPayPalFee, type OrderDiscount } from "@/lib/pricing";
@@ -258,7 +259,7 @@ export default function CheckoutPage() {
         if (!reservation.ok) { setCheckoutError(reservationData.error || "Unable to reserve your order."); return; }
         const emailFlag = reservationData.emailSent ? "1" : "0";
         clearCart();
-        router.push(`/checkout/success?payment_id=${encodeURIComponent(result.consentId)}&consent_id=${encodeURIComponent(result.consentId)}&method=wise&email_sent=${emailFlag}${courseFlag}`);
+        router.push(`/checkout/success?payment_id=${encodeURIComponent(result.consentId)}&consent_id=${encodeURIComponent(result.consentId)}&method=wise&email_sent=${emailFlag}${courseFlag}${wiseLinkFor(items, orderTotal) ? `&total=${orderTotal}` : ""}`);
       } catch (error) { setCheckoutError(error instanceof Error ? error.message : "Unable to continue."); }
       finally { setIsProcessing(false); }
       return;
