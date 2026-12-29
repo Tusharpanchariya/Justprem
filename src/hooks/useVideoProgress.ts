@@ -39,6 +39,8 @@ export function useVideoProgress({
           method: "POST",
           headers: { "Content-Type": "application/json" },
           keepalive: Boolean(opts?.keepalive),
+          // A hanging request must not hold back the reports after it.
+          signal: AbortSignal.timeout(10_000),
           body: JSON.stringify({
             courseId,
             lastPositionSeconds: Math.floor(video.positionSeconds),
