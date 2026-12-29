@@ -495,7 +495,7 @@ export const WEEKLY_ROADMAP: WeekPlan[] = [
 ];
 
 /** Every page takes the teacher's name from here, so it is spelled the same everywhere. */
-export const TEACHER_NAME = "Shoorsena Das";
+export const TEACHER_NAME = "Shoorasena Das";
 
 export const INSTRUCTORS: Instructor[] = [
   {
