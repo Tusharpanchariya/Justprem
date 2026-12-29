@@ -20,6 +20,8 @@ export class HarmoniumAudioEngine {
 
   get isDisposed() { return this.disposed; }
 
+  isReady(configuration: ReedConfiguration) { return this.sampler !== null && this.configuration === configuration; }
+
   async load(configuration: ReedConfiguration, onLoad?: () => void, onError?: (error: Error) => void) {
     if (this.disposed) throw new Error("Audio player has been stopped.");
     const sampleSet = getSampleSet(configuration);
@@ -76,19 +78,20 @@ export class HarmoniumAudioEngine {
     if (target !== null && mappedNotes.length && Math.min(...mappedNotes.map((mapped) => Math.abs(mapped - target))) > 5) {
       throw new Error(`No nearby recording is mapped for ${note}; add a sample zone within five semitones.`);
     }
-    this.sampler.triggerAttack(note, undefined, velocity);
+    // Without a time, Tone.js waits a tenth of a second, which is too late for playing by hand.
+    this.sampler.triggerAttack(note, Tone.immediate(), velocity);
     this.activeNotes.add(note);
     return true;
   }
 
   release(note: string) {
     if (!this.sampler || !this.activeNotes.has(note)) return;
-    this.sampler.triggerRelease(note);
+    this.sampler.triggerRelease(note, Tone.immediate());
     this.activeNotes.delete(note);
   }
 
   stop() {
-    for (const note of this.activeNotes) this.sampler?.triggerRelease(note);
+    for (const note of this.activeNotes) this.sampler?.triggerRelease(note, Tone.immediate());
     this.activeNotes.clear();
   }
 

@@ -383,7 +383,7 @@ function KirtanSheet({
       </PortalSurface>
 
       {keyboard && (
-        <ChordKeyboard root={root} chord={activeChord} plays={plays} />
+        <ChordKeyboard root={root} chord={activeChord} plays={plays} minor={minor} />
       )}
 
       <PortalSurface className="p-4 sm:p-7">

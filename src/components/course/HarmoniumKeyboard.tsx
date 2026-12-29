@@ -3,6 +3,7 @@
 import { useRef, type KeyboardEvent, type PointerEvent } from "react";
 import { ChevronLeft, ChevronRight, Crosshair } from "lucide-react";
 import styles from "./HarmoniumScalesLibrary.module.css";
+import { chordsOfKey, useHarmoniumTyping } from "./useHarmoniumTyping";
 
 const BLACK_PITCHES = new Set([1, 3, 6, 8, 10]);
 const NAMES = ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B"];
@@ -47,6 +48,8 @@ type Props = {
   selectedNotes?: ReadonlySet<number>;
   showSwaras?: boolean;
   displayMode?: KeyboardDisplayMode;
+  /** The key is minor: its chords on 1 to 7 are the minor ones. */
+  minor?: boolean;
   activeNotes: ReadonlySet<number>;
   onAttack: (midi: number) => void;
   onRelease: (midi: number) => void;
@@ -61,6 +64,7 @@ export function HarmoniumKeyboard({
   selectedNotes,
   showSwaras = true,
   displayMode = "both",
+  minor = false,
   activeNotes,
   onAttack,
   onRelease,
@@ -69,44 +73,67 @@ export function HarmoniumKeyboard({
   const notes = Array.from({ length: 25 }, (_, index) => 60 + (octave - 4) * 12 + index);
   const baseRootMidi = 60 + (octave - 4) * 12 + root;
 
-  const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>, midi: number) => {
-    if ((event.code === "Space" || event.code === "Enter") && !event.repeat) {
-      event.preventDefault();
-      onAttack(midi);
-    }
-  };
+  const lowest = notes[0];
 
-  const handleKeyUp = (event: KeyboardEvent<HTMLButtonElement>, midi: number) => {
-    if (event.code === "Space" || event.code === "Enter") {
-      event.preventDefault();
-      onRelease(midi);
-    }
-  };
+  // What holds each note down: a finger, the mouse or a key. A note stops when the last of them lets go.
+  const held = useRef(new Map<string, number[]>());
+  const isHeld = (midi: number) => [...held.current.values()].some((midis) => midis.includes(midi));
 
-  const onPointerDown = (event: PointerEvent<HTMLButtonElement>, midi: number) => {
-    if (event.pointerType === "mouse") {
-      if (event.button !== 0) return;
-      event.currentTarget.setPointerCapture(event.pointerId);
-    }
-    onAttack(midi);
+  const press = (source: string, midis: number[]) => {
+    if (held.current.has(source)) return;
+    const fresh = midis.filter((midi) => !isHeld(midi));
+    held.current.set(source, midis);
+    fresh.forEach(onAttack);
   };
-
-  const onPointerUp = (event: PointerEvent<HTMLButtonElement>, midi: number) => {
-    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-      event.currentTarget.releasePointerCapture(event.pointerId);
-    }
-    onRelease(midi);
+  const release = (source: string) => {
+    const midis = held.current.get(source);
+    if (!midis) return;
+    held.current.delete(source);
+    midis.filter((midi) => !isHeld(midi)).forEach(onRelease);
   };
+  const releaseAll = () => [...held.current.keys()].forEach(release);
 
-  const keyProps = (midi: number) => ({
-    onPointerDown: (event: PointerEvent<HTMLButtonElement>) => onPointerDown(event, midi),
-    onPointerUp: (event: PointerEvent<HTMLButtonElement>) => onPointerUp(event, midi),
-    onPointerCancel: (event: PointerEvent<HTMLButtonElement>) => onPointerUp(event, midi),
-    onLostPointerCapture: () => onRelease(midi),
-    onKeyDown: (event: KeyboardEvent<HTMLButtonElement>) => handleKeyDown(event, midi),
-    onKeyUp: (event: KeyboardEvent<HTMLButtonElement>) => handleKeyUp(event, midi),
-    onBlur: () => onRelease(midi),
+  const chords = chordsOfKey(root, minor, lowest);
+  const wrapperRef = useRef<HTMLDivElement>(null);
+  const { used, letterFor, letterOf } = useHarmoniumTyping({
+    wrapper: wrapperRef,
+    lowest,
+    highest: notes[notes.length - 1],
+    chords,
+    press,
+    release,
+    releaseAll,
   });
+
+  const playProps = (midis: number[]) => {
+    const own = `focus:${midis.join()}`;
+    const letGo = (event: PointerEvent<HTMLButtonElement>) => release(`pointer:${event.pointerId}`);
+    return {
+      onPointerDown: (event: PointerEvent<HTMLButtonElement>) => {
+        if (event.pointerType === "mouse" && event.button !== 0) return;
+        event.currentTarget.setPointerCapture(event.pointerId);
+        press(`pointer:${event.pointerId}`, midis);
+      },
+      onPointerUp: letGo,
+      onPointerCancel: letGo,
+      onLostPointerCapture: letGo,
+      onKeyDown: (event: KeyboardEvent<HTMLButtonElement>) => {
+        if (event.code !== "Space" && event.code !== "Enter") return;
+        event.preventDefault();
+        if (!event.repeat) press(own, midis);
+      },
+      onKeyUp: (event: KeyboardEvent<HTMLButtonElement>) => {
+        if (event.code !== "Space" && event.code !== "Enter") return;
+        event.preventDefault();
+        release(own);
+      },
+      onBlur: () => release(own),
+    };
+  };
+  const letterCap = (midi: number) => {
+    const letter = letterOf(midi);
+    return letter && <kbd className={styles["jp-key-letter"]} aria-hidden="true">{letter}</kbd>;
+  };
 
   const scrollByAmount = (offset: number) => {
     if (scrollRef.current) {
@@ -130,7 +157,7 @@ export function HarmoniumKeyboard({
   };
 
   return (
-    <div className={styles["jp-keyboard-wrapper"]}>
+    <div ref={wrapperRef} className={`${styles["jp-keyboard-wrapper"]} ${used ? styles["has-keys"] : ""}`}>
       {/* Mobile Scroll Assistant Bar */}
       <div className={styles["jp-keyboard-nav-mobile"]}>
         <button
@@ -199,9 +226,10 @@ export function HarmoniumKeyboard({
                   `}
                   aria-label={`Play ${noteName(midi)}${selected ? ` · ${isHigherSa ? "Higher Sa (Taar Shadja)" : swara.full}` : ""}`}
                   aria-pressed={active}
-                  {...keyProps(midi)}
+                  {...playProps([midi])}
                 >
                   <div className={styles["jp-key-badge-container"]}>
+                    {letterCap(midi)}
                     {/* Swara Badge */}
                     {selected && showSwaras && displayMode !== "notes" && (
                       <span
@@ -261,9 +289,10 @@ export function HarmoniumKeyboard({
                     `}
                     aria-label={`Play ${noteName(midi)}${selected ? ` · ${isHigherSa ? "Higher Sa (Taar Shadja)" : swara.full}` : ""}`}
                     aria-pressed={active}
-                    {...keyProps(midi)}
+                    {...playProps([midi])}
                   >
                     <div className={styles["jp-key-badge-container"]}>
+                      {letterCap(midi)}
                       {/* Swara Badge */}
                       {selected && showSwaras && displayMode !== "notes" && (
                         <span
@@ -309,6 +338,24 @@ export function HarmoniumKeyboard({
           </div>
         </div>
       </div>
+
+      {/* The chords of this key: hold a button, or a number on the computer keyboard */}
+      <div className={styles["jp-key-chords"]} role="group" aria-label={`Chords in ${NAMES[pitchClass(root)]} ${minor ? "minor" : "major"}`}>
+        {chords.map((chord, index) => (
+          <button key={chord.name} type="button" className={styles["jp-key-chord"]} {...playProps(chord.midis)}>
+            <kbd className={styles["jp-key-letter"]} aria-hidden="true">{index + 1}</kbd>
+            <span>{chord.name}</span>
+          </button>
+        ))}
+      </div>
+      <p className={styles["jp-typing-tip"]}>
+        Play from your computer keyboard: the letters on the keys play the notes, and <kbd>1</kbd> to <kbd>7</kbd> play
+        the chords. Hold several together. <kbd>{letterFor("KeyZ")}</kbd> and <kbd>{letterFor("KeyX")}</kbd> move the
+        letters lower and higher.
+      </p>
+      <p className={styles["jp-touch-tip"]}>
+        Press several keys together, or hold a chord. A connected keyboard plays too: A, S, D for notes, 1 to 7 for chords.
+      </p>
     </div>
   );
 }

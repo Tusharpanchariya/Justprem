@@ -16,6 +16,7 @@ export function StudioKeyboardPlayer({
   chordNotesToPreview,
   autoPreviewRequest,
   onPreviewHandlerReady,
+  minor = highlightedPitches.has((rootSemitone + 3) % 12) && !highlightedPitches.has((rootSemitone + 4) % 12),
 }: {
   rootSemitone?: number;
   highlightedPitches?: ReadonlySet<number>;
@@ -23,10 +24,14 @@ export function StudioKeyboardPlayer({
   chordNotesToPreview?: number[] | null;
   autoPreviewRequest?: AudioPreviewRequest | null;
   onPreviewHandlerReady?: (handler: ((request: AudioPreviewRequest) => void) | null) => void;
+  /** The key is minor. Without it, the highlighted scale or chord on the root decides. */
+  minor?: boolean;
 }) {
   const engineRef = useRef<HarmoniumAudioEngine | null>(null);
   const previewTimeoutRef = useRef<number | null>(null);
   const previewedMidiRef = useRef<number[]>([]);
+  const heldRef = useRef(new Set<number>());
+  const lastPressRef = useRef<number | null>(null);
   const lastAutoPreviewKeyRef = useRef<string | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [loadingAudio, setLoadingAudio] = useState(false);
@@ -60,11 +65,30 @@ export function StudioKeyboardPlayer({
     };
   }, []);
 
+  const handleRelease = useCallback((midi: number) => {
+    heldRef.current.delete(midi);
+    setActiveNotes((prev) => {
+      const next = new Set(prev);
+      next.delete(midi);
+      return next;
+    });
+    engineRef.current?.release(midiToToneNote(midi));
+  }, []);
+
   const handleAttack = useCallback(
     async (midi: number) => {
+      heldRef.current.add(midi);
+      lastPressRef.current = midi;
       setActiveNotes((prev) => new Set(prev).add(midi));
       const engine = await ensureEngine();
       if (!engine) return;
+      // Let go while the sound was still loading: play only the last press, and only briefly.
+      if (!heldRef.current.has(midi)) {
+        if (lastPressRef.current !== midi) return;
+        window.setTimeout(() => {
+          if (!heldRef.current.has(midi)) engine.release(midiToToneNote(midi));
+        }, 650);
+      }
       try {
         engine.attack(midiToToneNote(midi), 0.85);
       } catch {
@@ -73,15 +97,6 @@ export function StudioKeyboardPlayer({
     },
     [ensureEngine],
   );
-
-  const handleRelease = useCallback((midi: number) => {
-    setActiveNotes((prev) => {
-      const next = new Set(prev);
-      next.delete(midi);
-      return next;
-    });
-    engineRef.current?.release(midiToToneNote(midi));
-  }, []);
 
   const previewNotes = useCallback(
     async (pitchClasses: number[], durationMs = 950) => {
@@ -110,11 +125,12 @@ export function StudioKeyboardPlayer({
       });
 
       previewTimeoutRef.current = window.setTimeout(() => {
-        midis.forEach((m) => engine.release(midiToToneNote(m)));
+        const ended = midis.filter((m) => !heldRef.current.has(m));
+        ended.forEach((m) => engine.release(midiToToneNote(m)));
         previewedMidiRef.current = [];
         setActiveNotes((previous) => {
           const next = new Set(previous);
-          midis.forEach((midi) => next.delete(midi));
+          ended.forEach((midi) => next.delete(midi));
           return next;
         });
         previewTimeoutRef.current = null;
@@ -172,6 +188,7 @@ export function StudioKeyboardPlayer({
         root={rootSemitone}
         selectedPitches={highlightedPitches}
         displayMode="both"
+        minor={minor}
         activeNotes={activeNotes}
         onAttack={(m) => void handleAttack(m)}
         onRelease={handleRelease}

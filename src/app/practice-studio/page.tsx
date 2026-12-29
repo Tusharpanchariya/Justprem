@@ -1019,6 +1019,7 @@ function PublicPracticeStudioContent() {
 
                 <StudioKeyboardPlayer
                   rootSemitone={noteToSemitone(transposeKeyInfo.root) + transposeSemitones}
+                  minor={transposeKeyInfo.quality === "Minor"}
                   highlightedPitches={new Set(transposedChordDetail.pitchClasses)}
                   chordNotesToPreview={transposedChordDetail.pitchClasses}
                   label={`Transposed Sa = ${semitoneToNote(noteToSemitone(transposeKeyInfo.root) + transposeSemitones)} · Showing ${displayedTransposedChord} (${transposedChordDetail.noteNames.join(" – ")})`}

@@ -17,7 +17,7 @@ const StudioKeyboardPlayer = dynamic(
 );
 
 /** The keys of one chord. Each time `plays` goes up, the chord sounds. */
-export function ChordKeyboard({ root, chord, plays }: { root: number; chord: string; plays: number }) {
+export function ChordKeyboard({ root, chord, plays, minor }: { root: number; chord: string; plays: number; minor: boolean }) {
   const notes = useMemo(() => getChordNotes(chord), [chord]);
   const highlighted = useMemo(() => new Set(notes.pitchClasses), [notes]);
   // Only a tap plays. A new key changes the keys without a sound.
@@ -28,6 +28,7 @@ export function ChordKeyboard({ root, chord, plays }: { root: number; chord: str
   return (
     <StudioKeyboardPlayer
       rootSemitone={root}
+      minor={minor}
       highlightedPitches={highlighted}
       chordNotesToPreview={notes.pitchClasses}
       autoPreviewRequest={request}
