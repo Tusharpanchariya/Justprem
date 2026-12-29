@@ -23,6 +23,10 @@ export const paymentDefaults = {
 };
 /** The short order number a buyer writes in a bank transfer. */
 export const transferCode = (orderId: string) => "JP-" + orderId.replace(/-/g, "").slice(0, 8).toUpperCase();
+/** Card payments by Razorpay are off until Abhishek has checked them with a real card. UPI for India, also by Razorpay, stays on. */
+export const CARD_PAYMENTS_ENABLED = false;
+/** The ways to pay in euros. The first one is chosen when the page opens. */
+export const EURO_METHODS: CourseMethod[] = [...(CARD_PAYMENTS_ENABLED ? ["razorpay" as const] : []), "wise", "paypal"];
 export type CourseMethod = "razorpay" | "upi" | "wise" | "paypal";
 /** The courses with a price in rupees. Only visitors in India who pay by UPI get it. */
 export const hasRupeePrice = (courseId: string) => courseId === LEVEL_1_ID || courseId === LEVEL_2_ID;

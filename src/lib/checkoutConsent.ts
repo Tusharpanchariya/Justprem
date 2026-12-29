@@ -1,7 +1,7 @@
 import { AURA_MINI_FINISHES } from "@/lib/data/auraFinishes";
 import { cleanSource, type VisitSource } from "@/lib/visitSource";
 import { getAcademySettings } from "@/lib/academySettings";
-import { courseQuote, hasRupeePrice, DIGITAL_POLICY_VERSION, digitalTerms, PREVIOUS_DIGITAL_POLICY_VERSION } from "@/lib/academy/courseCheckout";
+import { CARD_PAYMENTS_ENABLED, courseQuote, hasRupeePrice, DIGITAL_POLICY_VERSION, digitalTerms, PREVIOUS_DIGITAL_POLICY_VERSION } from "@/lib/academy/courseCheckout";
 import { createClient } from "@supabase/supabase-js";
 import { mockHarmoniums } from "@/lib/data/mockProducts";
 import { isCourseComingSoon } from "@/lib/courseAvailability";
@@ -124,6 +124,7 @@ export async function recordCheckoutConsent(input: CheckoutConsentInput, { inInd
   // The price in rupees is for people in India. The country on the form alone is not enough.
   if(byUpi&&(!digital||lines.length!==1||!hasRupeePrice(courseIds[0])||countryCode!=="IN"||!inIndia))throw new Error("The price in rupees is for Level 1 and Level 2, paid by UPI from India. Please choose another way to pay.");
   if(foundation&&!["razorpay","upi","paypal","wise","loves"].includes(method??""))throw new Error("Select a payment method.");
+  if(method==="razorpay"&&!CARD_PAYMENTS_ENABLED)throw new Error("Card payment is not available at the moment. Please choose Wise or PayPal.");
   // Paying needs no account. A signed-in student buys courses for their own email, whatever was typed.
   const wantsLoves = Number(input.loves) > 0;
   const signedIn = (await getAuthenticatedStudent().catch(() => null))?.user ?? null;
