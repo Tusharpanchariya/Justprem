@@ -13,18 +13,61 @@ type Q = {
   source_text: string;
   lesson_id: string | null;
 };
-type Quiz = { id: string; module: string; title: string; questions: Q[] };
+type Quiz = {
+  id: string;
+  module: string;
+  lesson: string | null;
+  title: string;
+  story: string;
+  required: boolean;
+  isDraft: boolean;
+  questions: Q[];
+};
 function Editor({ quiz, state }: { quiz: Quiz; state: ReturnType<typeof useAdminData<{ quizzes: Quiz[] }>> }) {
   const [list, set] = useState(quiz.questions),
+    [text, setText] = useState({ title: quiz.title, story: quiz.story, required: quiz.required }),
     [preview, toggle] = useState(false);
+  const lesson = lessons.find((l) => l.id === quiz.lesson);
   function change(i: number, patch: Partial<Q>) {
     set(list.map((q, n) => (n === i ? { ...q, ...patch } : q)));
   }
   return (
     <details className={ADMIN_CARD}>
       <summary className="cursor-pointer">
-        {lessons.find((l) => l.moduleId === quiz.module)?.module} · {quiz.title}
+        {lesson?.label ?? lessons.find((l) => l.moduleId === quiz.module)?.module} · {quiz.title}
+        {quiz.isDraft && " (draft, not published)"}
       </summary>
+      {lesson && preview && (
+        <section className={ADMIN_CARD + " space-y-3"}>
+          <h3>{text.title}</h3>
+          <p className="whitespace-pre-line">{text.story}</p>
+        </section>
+      )}
+      {lesson && !preview && (
+        <section className={ADMIN_CARD + " space-y-3"}>
+          <label className="block">
+            Story title
+            <input className={ADMIN_FIELD} value={text.title} onChange={(e) => setText({ ...text, title: e.target.value })} />
+          </label>
+          <label className="block">
+            Story. Leave an empty line between paragraphs. Start the last line with “— ” to say where the story is from.
+            <textarea
+              className={ADMIN_FIELD}
+              rows={12}
+              value={text.story}
+              onChange={(e) => setText({ ...text, story: e.target.value })}
+            />
+          </label>
+          <label className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              checked={text.required}
+              onChange={(e) => setText({ ...text, required: e.target.checked })}
+            />
+            The next lesson opens only after these questions
+          </label>
+        </section>
+      )}
       {list.map((q, i) => (
         <section key={q.id} className={ADMIN_CARD + " space-y-2"}>
           {preview ? (
@@ -176,7 +219,7 @@ function Editor({ quiz, state }: { quiz: Quiz; state: ReturnType<typeof useAdmin
           className={ADMIN_BUTTON}
           key={String(publish)}
           disabled={state.busy}
-          onClick={() => state.send({ id: quiz.id, questions: list, publish })}
+          onClick={() => state.send({ id: quiz.id, questions: list, publish, ...text })}
         >
           {publish ? "Publish" : "Save draft"}
         </button>

@@ -110,6 +110,8 @@ export async function buildDashboardViewModel(ctx: AuthorizedContext, courseId =
         resources: enrolled ? modResources : [],
         lessonResources: enrolled ? modLessonResources : [],
         quizzes: curriculum.quizzes
+          // The quiz of a lesson shows up here once that lesson is open.
+          .filter((quiz) => quiz.scope !== "lesson" || curriculum.openLessons.has(quiz.lesson_id ?? ""))
           .filter((quiz) => quiz.scope !== "studio" && (quiz.module_id === mod.id || modLessons.some((l) => l.id === quiz.lesson_id)))
           .map(({ id, title, description, questionCount }) => ({ id, title, description, questionCount })),
         lessons: modLessons.map((lesson) => {
@@ -153,6 +155,8 @@ function assembleLessonViewPayload(params: {
     (q) => q.lesson_id === lesson.id || (mod && q.module_id === mod.id && q.scope === "module"),
   );
 
+  const lessonQuiz = enrolled ? catalog.quizzes.find((q) => q.scope === "lesson" && q.lesson_id === lesson.id && q.questionCount > 0) : null;
+
   const playback = lessonPlayback(lesson.id);
 
   const prevLesson = lessonIndex > 0 ? catalog.lessons[lessonIndex - 1] : null;
@@ -185,6 +189,9 @@ function assembleLessonViewPayload(params: {
     lessonResources,
     moduleResources,
     quizzes: lessonQuizzes,
+    lessonQuiz: lessonQuiz
+      ? { id: lessonQuiz.id, questionCount: lessonQuiz.questionCount, toDo: catalog.quizToDo.has(lesson.id) }
+      : null,
     navigation: {
       previous: prevLesson
         ? { id: prevLesson.id, lesson_number: prevLesson.lesson_number, title: prevLesson.title }

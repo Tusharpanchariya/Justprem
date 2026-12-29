@@ -44,7 +44,7 @@ export default function StudentQuizzesPage() {
         <PortalPageHeading
           eyebrow="Module & Lesson Assessments"
           title="Quizzes"
-          description="Check your musical understanding across each module. Practice-based lessons remain unlocked regardless of quiz scores."
+          description="Check your musical understanding across each module. The short quiz of a lesson opens the next one, whatever your score."
         />
 
         {error ? (

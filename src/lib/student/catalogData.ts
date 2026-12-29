@@ -102,6 +102,7 @@ export type QuizRecord = {
   passing_score: number;
   allow_retake: boolean;
   is_required: boolean;
+  created_at?: string | null;
   questions: QuizQuestionRecord[];
 };
 

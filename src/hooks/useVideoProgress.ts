@@ -15,7 +15,7 @@ export function useVideoProgress({
   onSaved,
 }: {
   courseId: string;
-  onSaved: (lessonId: string, result: { status: LessonProgressStatus; justFinished: boolean; loves?: number }) => void;
+  onSaved: (lessonId: string, result: { status: LessonProgressStatus; justFinished: boolean; nextOpen: boolean; loves?: number }) => void;
 }) {
   const inFlight = useRef(new Set<string>());
   const lastSaved = useRef(new Map<string, number>());
@@ -39,8 +39,8 @@ export function useVideoProgress({
           }),
         });
         if (!res.ok) return;
-        const { progress, justFinished, loves } = (await res.json()) as { progress: { status: LessonProgressStatus }; justFinished: boolean; loves?: number };
-        onSaved(lessonId, { status: progress.status, justFinished, loves });
+        const { progress, justFinished, nextOpen, loves } = (await res.json()) as { progress: { status: LessonProgressStatus }; justFinished: boolean; nextOpen: boolean; loves?: number };
+        onSaved(lessonId, { status: progress.status, justFinished, nextOpen, loves });
       } catch {
         // Never interrupt the video for a lost connection. The next report holds the same parts again.
       } finally {
