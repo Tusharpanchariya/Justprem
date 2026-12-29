@@ -8,6 +8,7 @@ import { CourseReviews, type CourseReview } from "@/components/course/CourseRevi
 import { CourseCurriculumAccordion } from "@/components/course/CourseCurriculumAccordion";
 import { CourseFAQ } from "@/components/course/CourseFAQ";
 import { CourseInterestRegistration } from "@/components/course/CourseInterestRegistration";
+import { TeacherBio } from "@/components/course/TeacherBio";
 import { EnrollmentNotice } from "@/components/course/EnrollmentNotice";
 import { useCourseEnrollment } from "@/hooks/useCourseEnrollment";
 import { COURSE_INTEREST_DETAILS, isCourseComingSoon } from "@/lib/courseAvailability";
@@ -39,13 +40,14 @@ function RecordedFoundationPage({ reviews }: Props) {
 
         <section id="instructors">
           <h2 className="font-serif text-3xl text-charcoal sm:text-4xl">Your teachers</h2>
-          <div className="mt-6 grid gap-8 sm:grid-cols-2">
+          <div className="mt-6 space-y-12">
             {INSTRUCTORS.map((teacher) => (
-              <div key={teacher.name} className="flex items-center gap-5">
-                <Image src={teacher.image} alt={teacher.name} width={112} height={140} className="h-[140px] w-28 shrink-0 object-cover" />
+              <div key={teacher.name} className="grid gap-5 sm:grid-cols-[176px_1fr] sm:gap-8">
+                <Image src={teacher.image} alt={teacher.name} width={176} height={220} className="h-[220px] w-44 object-cover" />
                 <div>
                   <h3 className="font-serif text-2xl text-charcoal">{teacher.name}</h3>
                   <p className="mt-1 text-base leading-6 text-charcoal/75">{teacher.credentials[0]}</p>
+                  <TeacherBio teacher={teacher} className="mt-4 text-base leading-7 text-charcoal/75" />
                 </div>
               </div>
             ))}

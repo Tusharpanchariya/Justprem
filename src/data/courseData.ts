@@ -60,8 +60,10 @@ export interface Instructor {
   name: string;
   role: string;
   image: string;
-  bio: string;
+  /** The full bio, one entry for each paragraph. */
+  bio: string[];
   credentials: string[];
+  instagram: string;
 }
 
 export const COURSE_META = {
@@ -500,23 +502,32 @@ export const INSTRUCTORS: Instructor[] = [
     name: TEACHER_NAME,
     role: "Bhakti Guide · Harmonium Teacher & Founder",
     image: "/course_images/shoorsena.jpeg",
-    bio: `${TEACHER_NAME} alchemized the seed planted during his own healing journey in the Himalayas into Just Prem. With over a decade of personal kirtan practice, his teaching demystifies music theory into an intuitive, heart-centered spiritual practice.`,
+    bio: [
+      `${TEACHER_NAME} alchemized the seed that was planted in his heart during his own healing journey into a vision. With the blessing of his Guru, that seed became Just Prem and is now flourishing beyond his self-transformation, in service of his dharma.`,
+      `In Sanskrit, Prem is the highest expression of Divine Love—a love that asks nothing in return, a love that transforms from the inside out. Through kirtans, pilgrimages in the Himalayas, moments of silence, yoga or casual conversations, ${TEACHER_NAME.split(" ")[0]}'s deepest wish is to help others remember who they truly are, by building bridges between the heart and the Divine, with music and sound as a prayer.`,
+      "To walk this path with an open heart. To keep healing, keep learning and keep serving. And to remind every soul he meets that they have always belonged—to love, to each other and to God.",
+    ],
     credentials: [
       "Over 12 years of Himalayan kirtan & Bhakti mentorship",
       "Founder of Just Prem & Sound of Devotion Academy",
       "Trained hundreds of students from complete beginners to confident spaceholders",
     ],
+    instagram: "https://www.instagram.com/shoorasenadas.music/",
   },
   {
     name: "Anup Singh",
     role: "Voice, Mantra & Sacred Sound Master",
     image: "/course_images/anupSingh.jpeg",
-    bio: "Classically trained Indian musician and multi-instrumentalist with over 20 years of vocal and rāga expertise. Blends traditional classical rigor with heart-centered presence to help students discover their natural, unforced voice.",
+    bio: [
+      "Anup Singh is a classically trained Indian musician and multi-instrumentalist with over 20 years of experience.",
+      "Through the depth of Indian classical ragas, he creates a space for people to explore their voice, reconnect with themselves, and experience music as a path of inner harmony by blending classical knowledge with intuitive, heart-centered presence, and supporting voice opening and authentic self-expression.",
+    ],
     credentials: [
       "20+ years classical Indian vocal and instrumental expertise",
       "Specialist in Nāda Yoga, Sanskrit phonetics, and vocal resonance",
       "Concert kirtan accompanist and meditation sound guide",
     ],
+    instagram: "https://www.instagram.com/anupsinghofficial_/",
   },
 ];
 

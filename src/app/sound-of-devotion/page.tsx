@@ -2,9 +2,9 @@ import Image from "next/image";
 import { BookOffer } from "@/components/course/BookOffer";
 import Link from "next/link";
 import { BhaktiYogaOffers } from "@/components/classes/BhaktiYogaOffers";
-import { ReadMoreText } from "@/components/ReadMoreText";
+import { TeacherBio } from "@/components/course/TeacherBio";
 import { CourseOfferNote, CoursePrice } from "@/components/course/CoursePrice";
-import { COURSE_MODULES, TEACHER_NAME } from "@/data/courseData";
+import { COURSE_MODULES, INSTRUCTORS, TEACHER_NAME } from "@/data/courseData";
 import { COURSES, LEVEL_1_ID, LEVEL_2_ID } from "@/lib/coursePricing";
 import { getHarmoniumImageUrl } from "@/lib/media/harmoniumImages";
 
@@ -114,38 +114,25 @@ export default function SoundOfDevotionPage() {
         </div>
 
         <div className="grid lg:grid-cols-2 bg-[#f4efe5]">
-          <div className="grid items-start gap-8 p-8 md:grid-cols-[auto_1fr] lg:grid-cols-1 lg:p-10 border-b lg:border-b-0 lg:border-r border-charcoal/15">
+          <div className="grid items-start gap-8 p-8 md:grid-cols-[auto_1fr] lg:grid-cols-1 lg:content-start lg:p-10 border-b lg:border-b-0 lg:border-r border-charcoal/15">
             <div className="relative aspect-[4/5] w-32 md:w-40 lg:w-full shrink-0 shadow-md">
               <Image src="/course_images/shoorsena.jpeg" alt={TEACHER_NAME} fill sizes="(min-width: 1024px) 560px, 160px" className="object-cover" />
             </div>
             <div>
               <p className="text-[10px] uppercase tracking-widest text-charcoal/50">BHAKTI GUIDE · HARMONIUM TEACHER</p>
               <h3 className="mt-4 font-serif text-3xl lg:text-4xl text-charcoal">{TEACHER_NAME}</h3>
-              <ReadMoreText
-                previewText={<p>{TEACHER_NAME} alchemized the seed that was planted in his heart during his own healing journey into a vision. With the blessing of his Guru, that seed became Just Prem and is now flourishing beyond his self-transformation, in service of his dharma.</p>}
-                fullText={<div className="space-y-4">
-                  <p>{TEACHER_NAME} alchemized the seed that was planted in his heart during his own healing journey into a vision. With the blessing of his Guru, that seed became Just Prem and is now flourishing beyond his self-transformation, in service of his dharma.</p>
-                  <p>In Sanskrit, Prem is the highest expression of Divine Love—a love that asks nothing in return, a love that transforms from the inside out. Through kirtans, pilgrimages in the Himalayas, moments of silence, yoga or casual conversations, {TEACHER_NAME.split(" ")[0]}&apos;s deepest wish is to help others remember who they truly are, by building bridges between the heart and the Divine, with music and sound as a prayer.</p>
-                  <p>To walk this path with an open heart. To keep healing, keep learning and keep serving. And to remind every soul he meets that they have always belonged—to love, to each other and to God.</p>
-                </div>}
-              />
+              <TeacherBio teacher={INSTRUCTORS[0]} className="mt-4 text-sm leading-6 text-charcoal/70" />
             </div>
           </div>
 
-          <div className="grid items-start gap-8 p-8 md:grid-cols-[auto_1fr] lg:grid-cols-1 lg:p-10">
+          <div className="grid items-start gap-8 p-8 md:grid-cols-[auto_1fr] lg:grid-cols-1 lg:content-start lg:p-10">
             <div className="relative aspect-[4/5] w-32 md:w-40 lg:w-full shrink-0 shadow-md bg-[#f1ede3]">
               <Image src="/course_images/anupSingh.jpeg" alt="Anup Singh" fill sizes="(min-width: 1024px) 560px, 160px" className="object-cover" />
             </div>
             <div>
               <p className="text-[10px] uppercase tracking-widest text-charcoal/50">VOICE · MANTRA · SACRED SOUND</p>
               <h3 className="mt-4 font-serif text-3xl lg:text-4xl text-charcoal">Anup Singh</h3>
-              <ReadMoreText
-                previewText={<p>Anup Singh is a classically trained Indian musician and multi-instrumentalist with over 20 years of experience.</p>}
-                fullText={<div className="space-y-4">
-                  <p>Anup Singh is a classically trained Indian musician and multi-instrumentalist with over 20 years of experience.</p>
-                  <p>Through the depth of Indian classical ragas, he creates a space for people to explore their voice, reconnect with themselves, and experience music as a path of inner harmony by blending classical knowledge with intuitive, heart-centered presence, and supporting voice opening and authentic self-expression.</p>
-                </div>}
-              />
+              <TeacherBio teacher={INSTRUCTORS[1]} className="mt-4 text-sm leading-6 text-charcoal/70" />
             </div>
           </div>
         </div>
