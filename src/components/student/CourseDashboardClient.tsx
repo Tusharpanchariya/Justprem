@@ -2,7 +2,7 @@
 
 import { Level2Invitation } from "@/components/student/Level2Invitation";
 import { PdfDialog } from "@/components/student/PdfDialog";
-import { pdfUrl, resourceUrl, type CoursePdf } from "@/components/student/PdfViewer";
+import { coursePdf, resourceUrl, type CoursePdf } from "@/components/student/PdfViewer";
 import { findLevel1Pdf, useLevel1Pdfs } from "@/hooks/useLevel1Pdfs";
 import { MODULE_PDF_KEYS } from "@/lib/student/level1Pdfs";
 import { useRef, useState } from "react";
@@ -242,7 +242,7 @@ export function CourseDashboardClient({ initialData: data }: { initialData: Dash
               {data.enrolled && modulePdf && pdfs.has(modulePdf.key) && (
                 <button
                   type="button"
-                  onClick={() => setOpenPdf({ url: pdfUrl(modulePdf.key), title: modulePdf.title })}
+                  onClick={() => setOpenPdf(coursePdf(modulePdf))}
                   className="inline-flex min-h-11 max-w-full cursor-pointer items-center gap-2 text-sm text-[var(--jp-ink)] underline underline-offset-4 hover:text-[var(--jp-copper-ink)]"
                 >
                   <FileText aria-hidden="true" className="h-4 w-4 shrink-0" />

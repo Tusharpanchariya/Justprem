@@ -20,13 +20,14 @@ const HEADERS = {
 export const pdfFromMemory = (file: Buffer) => new Response(new Uint8Array(file), { headers: { ...HEADERS, "Content-Length": String(file.length) } });
 
 /** Passes a private PDF on, in the small ranges the reader asks for. The storage link itself never reaches the browser. */
-export async function pdfFromStorage(request: Request, link: string) {
+export async function pdfFromStorage(request: Request, link: string, saveAs?: string) {
   const range = request.headers.get("range");
   const file = await fetch(link, { headers: range ? { Range: range } : {}, cache: "no-store", signal: request.signal });
   if (file.status === 416) return new Response(null, { status: 416 });
   if (!file.ok || !file.body) return Response.json({ error: "This PDF could not be opened. Please try again." }, { status: 502 });
 
   const headers = new Headers({ ...HEADERS, "Accept-Ranges": "bytes" });
+  if (saveAs) headers.set("Content-Disposition", `attachment; filename="${saveAs}"`);
   for (const name of ["content-length", "content-range"]) {
     const value = file.headers.get(name);
     if (value) headers.set(name, value);

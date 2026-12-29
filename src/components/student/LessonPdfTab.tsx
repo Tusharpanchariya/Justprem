@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { PdfViewer, pdfUrl } from "@/components/student/PdfViewer";
+import { PdfViewer, coursePdf } from "@/components/student/PdfViewer";
 import { PortalButton } from "@/components/student/PortalUI";
 import { findLevel1Pdf } from "@/hooks/useLevel1Pdfs";
 import type { LessonPdfLink } from "@/lib/student/level1Pdfs";
@@ -30,7 +30,7 @@ export function LessonPdfTab({ links }: { links: LessonPdfLink[] }) {
           ))}
         </div>
       )}
-      <PdfViewer key={`${pdf.key}-${link.page}`} pdf={{ url: pdfUrl(pdf.key), title: pdf.title }} page={link.page} />
+      <PdfViewer key={`${pdf.key}-${link.page}`} pdf={coursePdf(pdf)} page={link.page} />
     </div>
   );
 }

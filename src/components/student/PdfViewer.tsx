@@ -1,15 +1,19 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Loader2, Minus, Plus } from "lucide-react";
+import { Download, Loader2, Minus, Plus } from "lucide-react";
 import { loadPdfViewer, openPdf, type PdfLoading, type PdfPages } from "@/lib/student/pdfjs";
+import { mayDownloadPdf, type Level1Pdf } from "@/lib/student/level1Pdfs";
 import { PdfWatermark } from "@/components/student/Watermark";
 
 export const pdfUrl = (key: string) => `/api/student/pdfs/${encodeURIComponent(key)}`;
 /** A PDF the team added in the admin. */
 export const resourceUrl = (id: string) => `/api/student/resources/${encodeURIComponent(id)}`;
 
-export type CoursePdf = { url: string; title: string };
+/** `download` is there only for the Level One book. */
+export type CoursePdf = { url: string; title: string; download?: string };
+
+export const coursePdf = ({ key, title }: Level1Pdf): CoursePdf => ({ url: pdfUrl(key), title, download: mayDownloadPdf(key) ? `${pdfUrl(key)}?download` : undefined });
 
 const NEW_TAB = 2;
 const TOOL =
@@ -109,6 +113,12 @@ export function PdfViewer({ pdf, page = 1 }: { pdf: CoursePdf; page?: number }) 
           <button type="button" className={TOOL} aria-label="Larger" disabled={state !== "ready"} onClick={() => viewer.current?.increaseScale()}>
             <Plus aria-hidden="true" className="h-4 w-4" />
           </button>
+          {pdf.download && (
+            <a href={pdf.download} className={TOOL} aria-label={`Download ${pdf.title}`}>
+              <Download aria-hidden="true" className="h-4 w-4" />
+              <span className="hidden sm:inline">Download</span>
+            </a>
+          )}
         </div>
       </div>
 
