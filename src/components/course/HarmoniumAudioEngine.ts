@@ -8,6 +8,36 @@ function sampleMidi(note: string) {
   return match ? (Number(match[2]) + 1) * 12 + NOTE_SEMITONES[match[1]] : null;
 }
 
+let waiting: Promise<void> | null = null;
+
+/**
+ * Resolves once the browser lets the page sound. A phone allows that only when a finger lifts, not when it lands,
+ * and stops it again after a call, so each press asks anew.
+ */
+function audioRunning(): Promise<void> {
+  // An iPhone in silent mode mutes this kind of sound unless the page says that it plays music (iOS 17 and later).
+  const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
+  if (session && session.type !== "playback") session.type = "playback";
+
+  const context = Tone.getContext();
+  if (context.state === "running") return Promise.resolve();
+  waiting ??= new Promise<void>((resolve) => {
+    const gestures = ["pointerup", "touchend", "click", "keydown"] as const;
+    const wake = () => void context.resume().then(check, () => {});
+    const check = () => {
+      if (context.state !== "running") return;
+      gestures.forEach((type) => window.removeEventListener(type, wake, true));
+      context.off("statechange", check);
+      waiting = null;
+      resolve();
+    };
+    gestures.forEach((type) => window.addEventListener(type, wake, true));
+    context.on("statechange", check);
+    wake();
+  });
+  return waiting;
+}
+
 /** Lazily created Tone.js sampler; audio is always sourced from the configured recordings. */
 export class HarmoniumAudioEngine {
   private sampler: Sampler | null = null;
@@ -22,7 +52,16 @@ export class HarmoniumAudioEngine {
 
   isReady(configuration: ReedConfiguration) { return this.sampler !== null && this.configuration === configuration; }
 
+  /** Loads the recordings and waits until the browser lets them sound. Call it from a press. */
   async load(configuration: ReedConfiguration, onLoad?: () => void, onError?: (error: Error) => void) {
+    const running = audioRunning();
+    await this.prepare(configuration, onLoad, onError);
+    await running;
+    if (this.disposed) throw new Error("Audio player has been stopped.");
+  }
+
+  /** Loads the recordings without playing, so that the first press sounds at once. Needs no press. */
+  async prepare(configuration: ReedConfiguration, onLoad?: () => void, onError?: (error: Error) => void) {
     if (this.disposed) throw new Error("Audio player has been stopped.");
     const sampleSet = getSampleSet(configuration);
     if (!Object.keys(sampleSet.samples).length) throw new MissingHarmoniumSamplesError(configuration);
@@ -31,7 +70,6 @@ export class HarmoniumAudioEngine {
     if (this.sampler && this.configuration === configuration) return;
 
     this.loading = (async () => {
-      await Tone.start();
       const sampler = await new Promise<Sampler>((resolve, reject) => {
         const candidateRef: { current: Sampler | null } = { current: null };
         const candidate = new Tone.Sampler({

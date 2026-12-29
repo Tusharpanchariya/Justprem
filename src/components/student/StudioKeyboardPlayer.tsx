@@ -31,7 +31,7 @@ export function StudioKeyboardPlayer({
   const previewTimeoutRef = useRef<number | null>(null);
   const previewedMidiRef = useRef<number[]>([]);
   const heldRef = useRef(new Set<number>());
-  const lastPressRef = useRef<number | null>(null);
+  const pressRef = useRef(0);
   const lastAutoPreviewKeyRef = useRef<string | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [loadingAudio, setLoadingAudio] = useState(false);
@@ -42,8 +42,7 @@ export function StudioKeyboardPlayer({
     if (!engineRef.current || engineRef.current.isDisposed) {
       engineRef.current = new HarmoniumAudioEngine();
     }
-    if (loaded) return engineRef.current;
-    setLoadingAudio(true);
+    if (!loaded) setLoadingAudio(true);
     setAudioError("");
     try {
       await engineRef.current.load("recorded");
@@ -58,6 +57,10 @@ export function StudioKeyboardPlayer({
   }, [loaded]);
 
   useEffect(() => {
+    const engine = new HarmoniumAudioEngine();
+    engineRef.current = engine;
+    // A failure here is shown on the first press, which tries again.
+    engine.prepare("recorded").catch(() => {});
     return () => {
       if (previewTimeoutRef.current !== null) window.clearTimeout(previewTimeoutRef.current);
       previewedMidiRef.current.forEach((midi) => engineRef.current?.release(midiToToneNote(midi)));
@@ -78,13 +81,13 @@ export function StudioKeyboardPlayer({
   const handleAttack = useCallback(
     async (midi: number) => {
       heldRef.current.add(midi);
-      lastPressRef.current = midi;
+      const press = ++pressRef.current;
       setActiveNotes((prev) => new Set(prev).add(midi));
       const engine = await ensureEngine();
       if (!engine) return;
       // Let go while the sound was still loading: play only the last press, and only briefly.
       if (!heldRef.current.has(midi)) {
-        if (lastPressRef.current !== midi) return;
+        if (pressRef.current !== press) return;
         window.setTimeout(() => {
           if (!heldRef.current.has(midi)) engine.release(midiToToneNote(midi));
         }, 650);
@@ -164,6 +167,7 @@ export function StudioKeyboardPlayer({
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <span className="jp-notation text-xs font-semibold text-[var(--jp-muted)]">
           {label}
+          {loadingAudio && <span role="status"> · Loading the sound…</span>}
         </span>
 
         <div className="flex items-center gap-2">

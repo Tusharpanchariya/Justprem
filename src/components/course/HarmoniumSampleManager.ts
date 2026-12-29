@@ -7,15 +7,14 @@ export type HarmoniumSampleSet = {
   samples: Readonly<Record<string, string>>;
 };
 
+// Every third note, in small files, so that a phone can play after 1.3 MB instead of 8. The notes between are
+// tuned from their neighbour. The full set stays in /sounds/harmonium/recorded.
 const RECORDED_NOTE_FILES = [
-  "A2", "A3", "A4", "As2", "As3", "As4", "B2", "B3", "B4",
-  "C2", "C3", "C4", "C5", "Cs2", "Cs3", "Cs4", "Cs5",
-  "D2", "D3", "D4", "D5", "Ds2", "Ds3", "Ds4", "E2", "E3", "E4",
-  "F2", "F3", "F4", "Fs2", "Fs3", "G2", "G3", "G4", "Gs2", "Gs3", "Gs4",
+  "C2", "Ds2", "Fs2", "A2", "C3", "Ds3", "Fs3", "A3", "C4", "Ds4", "G4", "A4", "C5",
 ];
 const recordedHarmoniumSamples = Object.fromEntries(RECORDED_NOTE_FILES.map((fileNote) => {
   const toneNote = fileNote.replace("s", "#");
-  return [toneNote, `/sounds/harmonium/recorded/${fileNote}.mp3`];
+  return [toneNote, `/sounds/harmonium/light/${fileNote}.mp3`];
 }));
 
 // This is a generic recorded harmonium set; its source does not identify reed count or register.
