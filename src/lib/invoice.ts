@@ -68,7 +68,9 @@ export function createInvoicePdf(details: OrderDetails) {
   }
   if (details.discount) {
     y -= 4;
-    text(`Discount (${details.couponCode || "COUPON"})`, 363, y, 10);
+    // A long code starts further left, so it never runs into the amount.
+    const discountLabel = `Discount (${details.couponCode || "COUPON"})`;
+    text(discountLabel, Math.min(363, 447 - discountLabel.length * 6.2), y, 10);
     text(`-${currency} ${details.discount.toFixed(2)}`, 457, y, 10, false, "0.08 0.35 0.20");
     y -= 20;
   }
