@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { EXTRAS_BUCKET, localDay, plainWord, weekOf, wordStillWorks } from "@/lib/academy/week";
+import { EXTRAS_BUCKET, localDay, plainWord, weekHasStarted, weekOf, wordStillWorks } from "@/lib/academy/week";
 import { getCourseSettings } from "@/lib/academySettings";
 import { LEVEL_1_ID as course_id } from "@/lib/coursePricing";
 import { checkRateLimit } from "@/lib/security/rateLimit";
@@ -47,7 +47,7 @@ async function week(request: Request) {
     const mine = new Set(opens.data.map((row) => row.word_id));
     return answer({
       challenge:
-        settings.weekOn && !certificate.data
+        settings.weekOn && weekHasStarted(today) && !certificate.data
           ? { today, days, practised: practised.data.map((row) => row.day), goal: settings.weekDays, loves: settings.lovesPerWeek }
           : null,
       word: words.data.some((row) => row.is_open && !mine.has(row.id) && wordStillWorks(row.last_day)),
@@ -59,8 +59,9 @@ async function week(request: Request) {
   if (!parsed.success) return answer({ error: "Please check the details." }, 400);
 
   if (parsed.data.action === "practise") {
-    if (!(await getCourseSettings(course_id)).weekOn) return answer({ error: "There is no challenge this week." }, 403);
-    const { error } = await db.rpc("mark_practice_day", { p_user_id: user_id, p_course_id: course_id, p_day: localDay(parsed.data.offset) });
+    const p_day = localDay(parsed.data.offset);
+    if (!weekHasStarted(p_day) || !(await getCourseSettings(course_id)).weekOn) return answer({ error: "There is no challenge this week." }, 403);
+    const { error } = await db.rpc("mark_practice_day", { p_user_id: user_id, p_course_id: course_id, p_day });
     return error ? answer({ error: "Could not save your practice." }, 500) : answer({ ok: true });
   }
 

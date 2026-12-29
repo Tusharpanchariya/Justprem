@@ -13,6 +13,10 @@ export function weekOf(day: string) {
   return Array.from({ length: 7 }, (_, index) => iso(monday + index * DAY));
 }
 
+/** The first practice week starts on this Monday, in the student's own time. */
+const FIRST_MONDAY = "2027-01-04";
+export const weekHasStarted = (day: string) => day >= FIRST_MONDAY;
+
 /** Capitals, accents, spaces and signs do not matter when a student types the word. */
 export const plainWord = (word: string) =>
   word.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
