@@ -52,6 +52,7 @@ export async function POST(request: Request) {
       userId: data.user.id,
       request,
       createIfMissing: true,
+      rotateIfRevoked: true,
     });
 
     const response = NextResponse.json({

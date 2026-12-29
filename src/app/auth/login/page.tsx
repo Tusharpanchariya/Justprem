@@ -4,11 +4,10 @@ import { CodeLink } from "@/components/course/CodeLink";
 import { LogoHeart } from "@/components/layout/Logo";
 import { FormEvent, Suspense, useState } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { sanitizeNextPath } from "@/lib/auth/validation";
 
 function LoginContent() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const nextPath = sanitizeNextPath(searchParams.get("next"), "/student");
   const courseId = searchParams.get("course");
@@ -19,6 +18,11 @@ function LoginContent() {
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [error, setError] = useState(initialError);
+  const [code, setCode] = useState("");
+  /** The email the code went to. While it is set, the page asks for the code and not for the password. */
+  const [codeSentTo, setCodeSentTo] = useState("");
+
+  const manageDevices = `/student/settings?tab=devices&limit=1&next=${encodeURIComponent(nextPath)}`;
 
   const signupHref = `/auth/signup?next=${encodeURIComponent(nextPath)}${courseId ? `&course=${encodeURIComponent(courseId)}` : ""}`;
   const forgotHref = `/auth/forgot-password?next=${encodeURIComponent(nextPath)}`;
@@ -36,19 +40,51 @@ function LoginContent() {
       const data = (await response.json()) as { error?: string; code?: string; manageUrl?: string };
       if (!response.ok) {
         if (data.code === "DEVICE_LIMIT_REACHED" && data.manageUrl) {
-          router.push(`${data.manageUrl}&next=${encodeURIComponent(nextPath)}`);
+          window.location.assign(manageDevices);
           return;
         }
         setError(data.error || "Invalid email or password.");
         return;
       }
-      router.push(nextPath);
-      router.refresh();
+      // A full page load: the browser still remembers that this page led to the sign-in before.
+      window.location.assign(nextPath);
     } catch {
       setError("Could not sign in right now. Please try again.");
     } finally {
       setLoading(false);
     }
+  };
+
+  const sendCode = async () => {
+    setError("");
+    setLoading(true);
+    try {
+      const response = await fetch("/api/auth/email-code", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email }) });
+      const data = (await response.json()) as { error?: string };
+      if (!response.ok) setError(data.error || "Please try again in a moment.");
+      else {
+        setCode("");
+        setCodeSentTo(email.trim());
+      }
+    } catch {
+      setError("There is no connection. Please try again.");
+    }
+    setLoading(false);
+  };
+
+  const signInWithCode = async (e: FormEvent) => {
+    e.preventDefault();
+    setError("");
+    setLoading(true);
+    try {
+      const response = await fetch("/api/auth/verify-otp", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: codeSentTo, otp: code }) });
+      const data = (await response.json()) as { error?: string; deviceLimitReached?: boolean };
+      if (response.ok) return window.location.assign(data.deviceLimitReached ? manageDevices : nextPath);
+      setError(data.error || "This code does not work. Please ask for a new one.");
+    } catch {
+      setError("There is no connection. Please try again.");
+    }
+    setLoading(false);
   };
 
   const handleGoogleLogin = async () => {
@@ -104,6 +140,31 @@ function LoginContent() {
           <span className="h-px flex-1 bg-charcoal/15" />
         </div>
 
+        {codeSentTo ? (
+          <form onSubmit={signInWithCode} className="space-y-4">
+            <p role="status" className="text-base leading-7">If {codeSentTo} has an account, a code is on its way to it. Please look in your email.</p>
+            <div>
+              <label htmlFor="login-code" className="mb-1 block text-sm uppercase tracking-wider text-charcoal/70">Code from the email</label>
+              <input
+                id="login-code"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                autoFocus
+                required
+                value={code}
+                onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 8))}
+                className="w-full border border-charcoal/20 bg-ivory/60 px-3.5 py-2.5 text-center text-2xl tracking-[0.3em] focus:border-[#567262] focus:outline-none"
+              />
+            </div>
+            <button type="submit" disabled={loading || code.length < 6} className="min-h-11 w-full bg-[#567262] px-5 py-3 text-sm uppercase tracking-[0.18em] text-ivory transition-colors hover:bg-forest disabled:opacity-60">
+              {loading ? "One moment…" : "Open my course"}
+            </button>
+            <div className="flex flex-wrap justify-between gap-x-6">
+              <button type="button" disabled={loading} onClick={() => void sendCode()} className="min-h-11 text-sm text-[#8e5239] underline underline-offset-4">Send a new code</button>
+              <button type="button" onClick={() => { setCodeSentTo(""); setError(""); }} className="min-h-11 text-sm text-charcoal/70 underline underline-offset-4">Go back</button>
+            </div>
+          </form>
+        ) : (
         <form onSubmit={handleLogin} className="space-y-4">
           <div>
             <label htmlFor="login-email" className="mb-1 block text-sm uppercase tracking-wider text-charcoal/70">
@@ -149,7 +210,16 @@ function LoginContent() {
           >
             {loading ? "Signing In…" : "Sign In"}
           </button>
+          <button
+            type="button"
+            disabled={loading || googleLoading}
+            onClick={() => void sendCode()}
+            className="min-h-11 w-full border border-[#567262] px-5 py-3 text-sm text-[#3f5749] transition-colors hover:bg-[#567262]/10 disabled:opacity-60"
+          >
+            No password? Email me a code
+          </button>
         </form>
+        )}
 
         <p className="mt-6 border-t border-charcoal/10 pt-5 text-center text-sm text-charcoal/70">
           New to JustPrem Academy?{" "}

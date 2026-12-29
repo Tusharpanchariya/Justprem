@@ -285,7 +285,7 @@ function SettingsContent() {
   const handleLogout = async () => {
     clearSavedLessons();
     await studentApiFetch("/api/auth/logout", { method: "POST" });
-    router.push("/auth/login");
+    window.location.assign("/auth/login");
   };
 
   const iconForDevice = (t: DeviceSessionItem["deviceType"]) => {

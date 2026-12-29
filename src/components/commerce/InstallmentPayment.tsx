@@ -3,7 +3,7 @@
 import Script from "next/script";
 import { useState } from "react";
 import { PayPalButton } from "@/components/commerce/PayPalButton";
-import { formatMoney } from "@/lib/academy/courseCheckout";
+import { EURO_METHODS, formatMoney } from "@/lib/academy/courseCheckout";
 import { installmentDay, installmentDue } from "@/lib/installments";
 
 type Method = "razorpay" | "paypal" | "wise" | "upi";
@@ -36,7 +36,7 @@ async function post<T>(url: string, body: unknown): Promise<T> {
 
 /** The later installments of a course, one at a time. */
 export function InstallmentPayment({ orderId, course, amounts, currency, startedAt, paid, waiting, next }: Props) {
-  const [method, setMethod] = useState<Method>(currency === "INR" ? "upi" : "razorpay");
+  const [method, setMethod] = useState<Method>(currency === "INR" ? "upi" : EURO_METHODS[0]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [paidNow, setPaidNow] = useState(false);
@@ -126,7 +126,7 @@ export function InstallmentPayment({ orderId, course, amounts, currency, started
             <h2 className="font-serif text-2xl">Pay installment {next.part} of {amounts.length}: {formatMoney(next.amount, currency)}</h2>
             {onItsWay && <p className="mt-3 border-l-2 border-[#ad684d] pl-4 leading-7">You chose a bank transfer for this installment. If you have sent it already, there is nothing else to do.</p>}
             <div className="mt-5 space-y-3">
-              {(currency === "INR" ? UPI : METHODS).map(([id, label, hint]) => (
+              {(currency === "INR" ? UPI : METHODS.filter(([id]) => EURO_METHODS.includes(id))).map(([id, label, hint]) => (
                 <label key={id} className={`flex cursor-pointer items-center gap-4 rounded-lg border p-4 ${method === id ? "border-forest bg-forest/5" : "border-charcoal/20 hover:border-charcoal/40"}`}>
                   <input type="radio" name="method" checked={method === id} onChange={() => { setMethod(id); setError(""); }} className="accent-forest" />
                   <span><span className="block font-medium">{label}</span><span className="text-sm text-charcoal/65">{hint}</span></span>

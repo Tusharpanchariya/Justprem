@@ -2,10 +2,9 @@ import { createHmac, randomBytes, timingSafeEqual, createHash } from "crypto";
 import { cookies, headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { getAcademySettings } from "@/lib/academySettings";
+import { DEVICE_COOKIE_NAME, DEVICE_COOKIE_OPTIONS } from "@/lib/student/deviceCookie";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 
-export const DEVICE_COOKIE_NAME = "jps_device";
-const DEVICE_COOKIE_MAX_AGE_SECONDS = 60 * 60 * 24 * 60;
 
 const COUNT = ["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
 export const deviceLimitText = (max: number) =>
@@ -73,23 +72,11 @@ export function hashIdentifierForDb(identifier: string): string {
 }
 
 export function attachDeviceCookie(response: NextResponse, cookieValue: string) {
-  response.cookies.set(DEVICE_COOKIE_NAME, cookieValue, {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
-    path: "/",
-    maxAge: DEVICE_COOKIE_MAX_AGE_SECONDS,
-  });
+  response.cookies.set(DEVICE_COOKIE_NAME, cookieValue, DEVICE_COOKIE_OPTIONS);
 }
 
 export function clearDeviceCookie(response: NextResponse) {
-  response.cookies.set(DEVICE_COOKIE_NAME, "", {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
-    path: "/",
-    maxAge: 0,
-  });
+  response.cookies.set(DEVICE_COOKIE_NAME, "", { ...DEVICE_COOKIE_OPTIONS, maxAge: 0 });
 }
 
 function extractIpPrefix(rawIp: string | null): string | null {

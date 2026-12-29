@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { DIGITAL_POLICY_VERSION, formatMoney } from "@/lib/academy/courseCheckout";
+import { CARD_PAYMENTS_ENABLED, DIGITAL_POLICY_VERSION, formatMoney } from "@/lib/academy/courseCheckout";
 import { courseTitle } from "@/lib/academy/courseHome";
 import { academyMail, firstNameOf } from "@/lib/academyMail";
 import type { OrderSnapshot } from "@/lib/checkoutConsent";
@@ -96,7 +96,8 @@ export async function startInstallment(admin: SupabaseClient, orderId: string, p
   const { installment, items, studentId } = order.order_snapshot;
   const amount = plan.next.amount;
   const rupees = plan.currency === "INR";
-  if (rupees !== (method === "upi")) throw new Error(rupees ? "These installments are in rupees and paid by UPI." : "Please choose card, PayPal or bank transfer.");
+  if (rupees !== (method === "upi")) throw new Error(rupees ? "These installments are in rupees and paid by UPI." : "Please choose PayPal or bank transfer.");
+  if (method === "razorpay" && !CARD_PAYMENTS_ENABLED) throw new Error("Card payment is not available at the moment. Please choose Wise or PayPal.");
   const line = { ...items[0], name: installmentName(COURSES[plan.courseId].orderName, part, installment.of), quantity: 1, ...(rupees ? {} : { priceEUR: amount }) };
   const mark: InstallmentMark = { part, of: installment.of, amounts: installment.amounts, ...(rupees ? { currency: "INR" as const } : {}), startedAt: installment.startedAt, firstOrderId: order.id };
   const { data, error } = await admin.rpc("create_checkout_consent", {

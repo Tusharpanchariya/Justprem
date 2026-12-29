@@ -12,7 +12,7 @@ import Link from "next/link";
 import { CourseOfferNote } from "@/components/course/CoursePrice";
 import { useCoursePrice, useLivePrices } from "@/hooks/useLivePrices";
 import { getCoursePrice } from "@/lib/livePrices";
-import { courseQuote, displayPrice, formatMoney, hasRupeePrice, DIGITAL_POLICY_VERSION, digitalTerms, paymentDefaults, transferCode, type CourseMethod } from "@/lib/academy/courseCheckout";
+import { CARD_PAYMENTS_ENABLED, courseQuote, EURO_METHODS, displayPrice, formatMoney, hasRupeePrice, DIGITAL_POLICY_VERSION, digitalTerms, paymentDefaults, transferCode, type CourseMethod } from "@/lib/academy/courseCheckout";
 import { LEVEL_1_ID, formatEUR, isCourseProduct, PAYPAL_COURSE_FEE_PERCENT } from "@/lib/coursePricing";
 import { wiseLinkFor } from "@/lib/wiseLinks";
 import { INSTALLMENT_COURSE_ID, installmentDay, installmentDue, installmentsOf, installmentTerms, rupeeInstallmentsOf } from "@/lib/installments";
@@ -87,12 +87,12 @@ export default function CheckoutPage() {
   // Level 1 and Level 2 have a price in rupees, for a visitor in India who pays by UPI. The server checks both again.
   const upiINR=prices.upiINR;
   const indian=Boolean(upiINR)&&courseOnly&&items.length===1&&hasRupeePrice(courseKey)&&countryCode==="IN";
-  const paymentMethod=chosenMethod==="upi"&&!indian?"razorpay":chosenMethod??(indian?"upi":"razorpay");
+  const paymentMethod=chosenMethod==="upi"&&!indian?EURO_METHODS[0]:chosenMethod??(indian?"upi":EURO_METHODS[0]);
   const quoteFor=(method:string)=>courseQuote({...settings,upiINR:upiINR??settings.upiINR},method,cartTotal,appliedCoupon?.discount??0,offerActive,courseKey);
   const byUpi=paymentMethod==="upi";
   const quote=foundation||byUpi?quoteFor(paymentMethod):null;
   const currency=quote?.currency??"EUR";
-  const methods:CourseMethod[]=indian?["upi","razorpay","wise","paypal"]:["razorpay","wise","paypal"];
+  const methods:CourseMethod[]=indian?["upi",...EURO_METHODS]:EURO_METHODS;
   const labels={razorpay:"Card · by Razorpay",upi:"UPI · for India, by Razorpay",wise:"Wise",paypal:"PayPal"};
   // Level 2 on its own can be paid in parts. The number of parts follows the live price.
   const canSplit = courseOnly && items.length === 1 && courseKey === INSTALLMENT_COURSE_ID;
@@ -510,7 +510,7 @@ export default function CheckoutPage() {
                     <input type="radio" name="payment_method" value="upi" checked={byUpi} onChange={() => { setPaymentMethod("upi"); setCheckoutError(""); }} className="accent-forest" />
                     <span><span className="block font-medium text-charcoal">UPI, our price for India</span><span className="mt-1 block text-xs text-charcoal/65">{displayPrice(quoteFor("upi").total, "INR")}, from any UPI app. The other ways to pay are in euros.</span></span>
                   </label>}
-                  <label className={`flex items-center gap-4 p-4 rounded-lg border cursor-pointer transition-colors ${paymentMethod === 'razorpay' ? 'border-forest bg-forest/5' : 'border-charcoal/20 hover:border-charcoal/40'}`}>
+                  {CARD_PAYMENTS_ENABLED && <label className={`flex items-center gap-4 p-4 rounded-lg border cursor-pointer transition-colors ${paymentMethod === 'razorpay' ? 'border-forest bg-forest/5' : 'border-charcoal/20 hover:border-charcoal/40'}`}>
                     <input 
                       type="radio" 
                       name="payment_method" 
@@ -523,7 +523,7 @@ export default function CheckoutPage() {
                       <h3 className="font-medium text-charcoal">{indian ? "Card, by Razorpay" : "Pay with Razorpay (Cards, UPI, Netbanking)"}</h3>
                       <p className="text-xs text-charcoal/60 mt-1">Instant secure payment processing in EUR.</p>
                     </div>
-                  </label>
+                  </label>}
 
                   <label className={`flex items-center gap-4 p-4 rounded-lg border cursor-pointer transition-colors ${paymentMethod === 'wise' ? 'border-forest bg-forest/5' : 'border-charcoal/20 hover:border-charcoal/40'}`}>
                     <input 
