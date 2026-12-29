@@ -13,9 +13,16 @@ import { TEAM_EMAIL } from "@/lib/teamEmail";
 
 export type Notice = { id: string; date: Date; payer: string; amount: number; currency: string; reference: string };
 
-/** What a "You got paid by …" email says, or null for any other email. */
+/** What a "… just paid you" email says (or the older "You got paid by …"), or null for any other email. */
 export function readNotice(words: string): Pick<Notice, "payer" | "amount" | "currency" | "reference"> | null {
   const text = words.replace(/[\s\u00a0\u034f\u200b-\u200d]+/g, " ");
+  // Since December 2026: "You received 54 EUR from Anna Test. … Amount received: 54 EUR Reference: 123456 Transfer Number: #1234567890"
+  const now = text.match(/You received ([\d.,]*\d) ([A-Z]{3}) from (.{1,120}?)\. .*?Payment details From: .*? Amount received: ([\d.,]*\d) ([A-Z]{3})\b(.*?)Transfer Number: ?#\d+/);
+  if (now) {
+    const amount = Number(now[1].replace(/,/g, ""));
+    if (!(amount > 0) || now[1] !== now[4] || now[2] !== now[5]) return null;
+    return { payer: now[3].trim(), amount, currency: now[2], reference: (now[6].match(/Reference: (.{1,140}?) ?$/)?.[1] ?? "").trim() };
+  }
   const found = text.match(/([^.!?]{2,120}?) (?:has sent you|sent you|has paid you|paid you) ([\d.,]*\d) ?([A-Z]{3})\b/);
   if (!found) return null;
   const amount = Number(found[2].replace(/,/g, ""));
@@ -52,7 +59,7 @@ export async function verifiedNotice(raw: string, resolver?: DKIMVerifyOptions["
 
 const wordsOf = (name: string) => name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ß/g, "ss").toLowerCase().split(/[^\p{L}]+/u).filter((word) => word.length > 1);
 
-/** "HILL ANDREA M" is Andrea Hill. One word alone is never enough. */
+/** "TEST ANNA M" is Anna Test. One word alone is never enough. */
 export function sameName(one: string, other: string) {
   const [short, long] = [wordsOf(one), wordsOf(other)].sort((a, b) => a.length - b.length);
   return short.length > 1 && short.every((word) => long.includes(word));
