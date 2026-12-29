@@ -222,7 +222,11 @@ export const getCachedCourseCatalog = unstable_cache(
           questionCount: Array.isArray(q.quiz_questions) ? q.quiz_questions.length : 0,
         }));
         const place = new Map(lessons.map((lesson, index) => [lesson.id, index]));
-        quizzes.sort((a, b) => (place.get(a.lesson_id ?? "") ?? 0) - (place.get(b.lesson_id ?? "") ?? 0) || a.scope.localeCompare(b.scope));
+        // The quiz of a whole module comes after its last lesson, whichever lesson it is linked to.
+        const moduleEnd = new Map(lessons.map((lesson, index) => [lesson.module_id, index]));
+        const position = (quiz: { scope: string; module_id?: string | null; lesson_id?: string | null }) =>
+          (quiz.scope === "module" ? moduleEnd.get(quiz.module_id ?? "") : undefined) ?? place.get(quiz.lesson_id ?? "") ?? 0;
+        quizzes.sort((a, b) => position(a) - position(b) || a.scope.localeCompare(b.scope));
       }
     }
 

@@ -165,7 +165,13 @@ export function PortalTabs<T extends string>({
   const activeTabRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
-    activeTabRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+    // Only the row of tabs moves sideways. scrollIntoView would also pull the page down when the tabs are below the screen.
+    const tab = activeTabRef.current;
+    const row = tab?.parentElement;
+    if (!tab || !row) return;
+    const tabBox = tab.getBoundingClientRect();
+    const rowBox = row.getBoundingClientRect();
+    row.scrollBy({ left: tabBox.left + tabBox.width / 2 - (rowBox.left + rowBox.width / 2), behavior: "smooth" });
   }, [activeId]);
 
   return (
