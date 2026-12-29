@@ -59,8 +59,10 @@ export function useCourseMoney(courseId: string) {
   return { rupees, money: (priceEUR: number, offer: boolean) => (rupees ? formatMoney(rupeesFor(upiINR!, courseId, offer), "INR") : formatMoney(priceEUR)) };
 }
 
-/** The harmoniums of the shop with their prices of today. */
+/** The harmoniums of the shop with their prices and stock of today. */
 export function useHarmoniums() {
-  const { harmoniums } = useLivePrices().prices;
-  return useMemo(() => mockHarmoniums.map((product) => ({ ...product, priceEUR: harmoniums[product.id] ?? product.priceEUR })), [harmoniums]);
+  const { harmoniums, inStock } = useLivePrices().prices;
+  return useMemo(() => mockHarmoniums.map((product) => ({ ...product, priceEUR: harmoniums[product.id] ?? product.priceEUR,
+    availability: product.availability === "SOLD_OUT" ? product.availability : inStock.includes(product.id) ? "IN_STOCK" : "ON_DEMAND",
+  })), [harmoniums, inStock]);
 }

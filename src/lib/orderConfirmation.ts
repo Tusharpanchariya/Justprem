@@ -18,7 +18,7 @@ type StoredOrderConsent = {
     payment_provider: string | null;
     payment_reference: string | null;
     order_snapshot: {
-      items: Array<{ id: string; name: string; quantity: number; priceEUR: number; mainPriceEUR?: number }>;
+      items: Array<{ id: string; name: string; quantity: number; priceEUR: number; mainPriceEUR?: number; onDemand?: boolean }>;
       deliveryFee: number;
       subtotal?: number;
       currency?: string;

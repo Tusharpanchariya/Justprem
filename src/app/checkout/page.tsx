@@ -655,7 +655,7 @@ export default function CheckoutPage() {
                     </div>
                     <div>
                       <h3 className="font-serif text-charcoal">{item.name}</h3>
-                      {!isCourseProduct(item.id) && <p className="mt-1 text-xs leading-relaxed text-charcoal/70">{shippingLine(item.id)}</p>}
+                      {!isCourseProduct(item.id) && <p className="mt-1 text-xs leading-relaxed text-charcoal/70">{shippingLine(!prices.inStock.includes(item.id))}</p>}
                       {isCourseProduct(item.id) && <CourseOfferNote courseId={item.id} className="mt-1 text-xs text-[#567262]" />}
                     </div>
                   </div>

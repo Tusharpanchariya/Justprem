@@ -114,7 +114,7 @@ export default function HarmoniumsPage() {
                 </h2>
                 
                 <span className="text-xs md:text-sm tracking-widest text-charcoal/80 mb-2 md:mb-0">€{product.priceEUR.toLocaleString()}</span>
-                <p className="mt-1 text-xs leading-relaxed text-charcoal/70">{shippingLine(product.id)}</p>
+                <p className="mt-1 text-xs leading-relaxed text-charcoal/70">{shippingLine(product.availability !== "IN_STOCK")}</p>
                 
                 <p className="hidden md:block text-sm text-charcoal/80 mb-6 flex-1 mt-3">
                   {product.shortDescription}

@@ -6,12 +6,14 @@ import { useCart } from "@/lib/context/CartContext";
 import Link from "next/link";
 import Image from "next/image";
 import { shippingLine } from "@/lib/shippingTime";
+import { useLivePrices } from "@/hooks/useLivePrices";
 import { getDeliveryFee } from "@/lib/pricing";
 import { CourseOfferNote, CoursePrice } from "@/components/course/CoursePrice";
 import { isCourseProduct } from "@/lib/coursePricing";
 
 export function CartDrawer() {
   const { isCartOpen, setIsCartOpen, items, removeItem, updateQuantity, cartTotal } = useCart();
+  const { inStock } = useLivePrices().prices;
   const deliveryFee = getDeliveryFee(items);
 
   return (
@@ -89,7 +91,7 @@ export function CartDrawer() {
                           ) : (
                             <>
                               <p className="text-xs tracking-widest uppercase text-charcoal/60 mb-2">€{item.priceEUR.toLocaleString()}</p>
-                              <p className="mb-2 text-xs leading-relaxed text-charcoal/70">{shippingLine(item.id)}</p>
+                              <p className="mb-2 text-xs leading-relaxed text-charcoal/70">{shippingLine(!inStock.includes(item.id))}</p>
                             </>
                           )}
                         </div>

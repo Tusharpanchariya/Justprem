@@ -22,6 +22,8 @@ export type OrderLine = {
   priceEUR: number;
   /** The crossed-out price, when a course is bought at the offer price. */
   mainPriceEUR?: number;
+  /** Only for a harmonium: whether it was made on demand or in stock when it was ordered. */
+  onDemand?: boolean;
 };
 
 /** What the server worked out and saved when the customer accepted the terms. */
@@ -93,7 +95,7 @@ export function priceLines(items: Array<{ id: string; quantity: number; name?: s
     if (!product || !Number.isInteger(quantity) || quantity < 1 || quantity > 10 || product.availability === "SOLD_OUT") throw new Error("Your cart contains an invalid or unavailable product.");
     // The colour chosen for an Aura Mini belongs on the order. Nothing else of the name comes from the browser.
     const finish = product.slug === "aura-mini" ? AURA_MINI_FINISHES.find((colour) => [colour.name, colour.hex].some((word) => String(name ?? "").endsWith(` · ${word} finish`)))?.name : undefined;
-    return { id: product.id, name: product.name + (finish ? ` · ${finish} finish` : ""), quantity, priceEUR: prices.harmoniums[product.id] ?? product.priceEUR };
+    return { id: product.id, name: product.name + (finish ? ` · ${finish} finish` : ""), quantity, priceEUR: prices.harmoniums[product.id] ?? product.priceEUR, onDemand: !prices.inStock.includes(product.id) };
   });
 }
 

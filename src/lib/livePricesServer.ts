@@ -8,11 +8,11 @@ const TAG = "live-prices";
 async function askDatabase(): Promise<LivePrices> {
   const admin = createSupabaseAdminClient();
   if (!admin) return CODE_PRICES;
-  const [products, courses] = await Promise.all([admin.from("products").select("id,price_eur"), admin.from("courses").select("*")]);
-  if (products.error || courses.error) throw new Error(products.error?.message ?? courses.error?.message);
-  return pricesFromRows(products.data, courses.data);
+  const [products, courses, stock] = await Promise.all([admin.from("products").select("id,price_eur"), admin.from("courses").select("*"), admin.from("stock_on_hand").select("product_id,on_hand,counted")]);
+  if (products.error || courses.error || stock.error) throw new Error((products.error ?? courses.error ?? stock.error)?.message);
+  return pricesFromRows(products.data, courses.data, stock.data);
 }
-const readPrices = unstable_cache(askDatabase, ["jp-live-prices-v1"], { revalidate: 60, tags: [TAG] });
+const readPrices = unstable_cache(askDatabase, ["jp-live-prices-v2"], { revalidate: 60, tags: [TAG] });
 
 /** For a page: the prices, and the moment they were used. The browser then asks /api/prices for the newest ones. */
 export async function getPagePrices() {
