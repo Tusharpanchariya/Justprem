@@ -37,7 +37,7 @@ export function Header() {
       className={`fixed top-0 left-0 right-0 z-40 transition-all duration-500 ${
         useLightHeader
           ? "bg-transparent py-6 text-ivory"
-          : "bg-ivory/90 backdrop-blur-md shadow-sm py-4 text-charcoal"
+          : `bg-ivory/90 backdrop-blur-md shadow-sm py-4 ${mobileMenuOpen ? "text-ivory md:text-charcoal" : "text-charcoal"}`
       }`}
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-12 flex items-center justify-between">
@@ -116,7 +116,7 @@ export function Header() {
         </div>
       </div>
 
-      {/* Mobile Menu Overlay */}
+      {/* Mobile Menu Overlay. Its height comes from the screen: the blur of the header makes "fixed" measure from the header. */}
       <AnimatePresence>
         {mobileMenuOpen && (
           <motion.div
@@ -124,7 +124,7 @@ export function Header() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -20 }}
             transition={{ duration: 0.4, ease: "easeInOut" }}
-            className="fixed inset-0 z-40 flex flex-col bg-forest px-6 pt-28 text-ivory"
+            className="absolute inset-x-0 top-0 z-40 flex h-dvh flex-col overflow-y-auto bg-forest px-6 pt-28 text-ivory md:hidden"
           >
             <nav className="flex flex-col space-y-6 text-3xl font-serif">
               {navLinks.map((link) => (
