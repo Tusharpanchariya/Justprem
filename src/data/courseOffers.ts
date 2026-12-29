@@ -39,13 +39,13 @@ export const COURSE_OFFERS = {
     category: "Level 3 · Deep immersion",
     title: "Six months of sādhanā",
     description:
-      "Not a class, but a small circle of five. For half a year you live with the music, the philosophy and your own daily practice, with your teachers beside you.",
+      "Not a class, but a small circle. For half a year you live with the music, the philosophy and your own daily practice, with your teachers beside you.",
     priceNote: "or in installments that we agree with you",
-    status: "The next circle · only 5 places",
+    status: "The next circle · few places",
     details: [
       "6-month deep immersion",
       "20 live sessions with your teachers",
-      "Only 5 people, so every voice is heard",
+      "A small group, so every voice is heard",
       "Progressive harmonium training",
       "Deeper kirtan and voice development",
       "Transposition, scales and chords",

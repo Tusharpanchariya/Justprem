@@ -23,7 +23,7 @@ export const COURSE_INTEREST_DETAILS: Record<string, { title: string; route: str
     route: "/sound-of-devotion/level-2",
   },
   [SIX_MONTH_ID]: {
-    title: "Six months of sādhanā · The circle of five",
+    title: "Six months of sādhanā · The small circle",
     route: "/sound-of-devotion/six-month-immersion",
   },
 };
