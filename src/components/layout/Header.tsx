@@ -37,8 +37,8 @@ export function Header() {
       className={`fixed top-0 left-0 right-0 z-40 transition-all duration-500 ${
         useLightHeader
           ? "bg-transparent py-6 text-ivory"
-          : `bg-ivory/90 backdrop-blur-md shadow-sm py-4 ${mobileMenuOpen ? "text-ivory md:text-charcoal" : "text-charcoal"}`
-      }`}
+          : "bg-ivory/90 backdrop-blur-md shadow-sm py-4 text-charcoal"
+      } ${mobileMenuOpen ? "max-md:!text-ivory" : ""}`}
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-12 flex items-center justify-between">
         {/* Logo */}
