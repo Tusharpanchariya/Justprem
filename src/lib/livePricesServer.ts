@@ -1,27 +1,40 @@
-import { unstable_cache } from "next/cache";
+import { revalidateTag, unstable_cache } from "next/cache";
 import { CODE_PRICES, pricesFromRows, type LivePrices } from "@/lib/livePrices";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 
-// Fails when the database does not answer, so that the last good prices stay in use.
-const readPrices = unstable_cache(
-  async (): Promise<LivePrices> => {
-    const admin = createSupabaseAdminClient();
-    if (!admin) return CODE_PRICES;
-    const [products, courses] = await Promise.all([admin.from("products").select("id,price_eur"), admin.from("courses").select("*")]);
-    if (products.error || courses.error) throw new Error(products.error?.message ?? courses.error?.message);
-    return pricesFromRows(products.data, courses.data);
-  },
-  ["jp-live-prices-v1"],
-  { revalidate: 60, tags: ["live-prices"] },
-);
+const TAG = "live-prices";
 
-/** For a page: the prices, and the moment they were used. */
+// Fails when the database does not answer, so that the last good prices stay in use.
+async function askDatabase(): Promise<LivePrices> {
+  const admin = createSupabaseAdminClient();
+  if (!admin) return CODE_PRICES;
+  const [products, courses] = await Promise.all([admin.from("products").select("id,price_eur"), admin.from("courses").select("*")]);
+  if (products.error || courses.error) throw new Error(products.error?.message ?? courses.error?.message);
+  return pricesFromRows(products.data, courses.data);
+}
+const readPrices = unstable_cache(askDatabase, ["jp-live-prices-v1"], { revalidate: 60, tags: [TAG] });
+
+/** For a page: the prices, and the moment they were used. The browser then asks /api/prices for the newest ones. */
 export async function getPagePrices() {
-  return { initial: await getLivePrices(), builtAt: Date.now() };
+  return { initial: await rememberedPrices(), builtAt: Date.now() };
 }
 
-/** The same prices for the pages, the cart and the checkout, at most about a minute old. */
+/**
+ * The prices of this very moment, for the browser, the cart and the checkout.
+ * Only for route handlers: when a price has changed, the remembered prices of the pages are thrown away too.
+ */
 export async function getLivePrices(): Promise<LivePrices> {
+  try {
+    const [fresh, remembered] = await Promise.all([askDatabase(), rememberedPrices()]);
+    if (JSON.stringify(fresh) !== JSON.stringify(remembered)) revalidateTag(TAG, { expire: 0 });
+    return fresh;
+  } catch (error) {
+    console.error("The newest prices could not be read:", error);
+    return rememberedPrices();
+  }
+}
+
+async function rememberedPrices(): Promise<LivePrices> {
   try {
     return await readPrices();
   } catch (error) {
