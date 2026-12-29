@@ -1,7 +1,7 @@
 "use client";
 
 import { LogoHeart } from "@/components/layout/Logo";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu, X, ShoppingBag, User } from "lucide-react";
@@ -17,12 +17,17 @@ const navLinks = [
   { name: "Reviews", href: "/reviews" },
 ];
 
+const noSubscription = () => () => {};
+
 export function Header() {
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { itemCount, setIsCartOpen } = useCart();
   const pathname = usePathname();
-  const useLightHeader = pathname === "/" && !isScrolled;
+  // When Vercel draws the home page again after a release, its path there may be "/index".
+  const useLightHeader = (pathname === "/" || pathname === "/index") && !isScrolled;
+  // React keeps the server's class when it differs from the browser's. The class changes once here, so the right one is always set.
+  const hydrated = useSyncExternalStore(noSubscription, () => true, () => false);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -34,7 +39,7 @@ export function Header() {
 
   return (
     <header
-      className={`fixed top-0 left-0 right-0 z-40 transition-all duration-500 ${
+      className={`fixed top-0 left-0 right-0 z-40 ${hydrated ? "transition-all duration-500" : ""} ${
         useLightHeader
           ? "bg-transparent py-6 text-ivory"
           : "bg-ivory/90 backdrop-blur-md shadow-sm py-4 text-charcoal"
