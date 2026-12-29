@@ -16,6 +16,8 @@ export type OrderDiscount = {
   /** A course code belongs to one course, everything else to the whole order. */
   courseId?: string;
   loves?: number;
+  /** Someone who shares the harmonium with others: pays after it has arrived and gets an email of their own. */
+  collaboration?: true;
 };
 
 export const DELIVERY_FEE_EUR = 200;

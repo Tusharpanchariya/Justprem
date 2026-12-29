@@ -63,6 +63,7 @@ export async function POST(request: Request) {
       consentId,
       emailSent,
       emailError,
+      payLater: snapshot.collaboration === true,
     });
   } catch (error) {
     return NextResponse.json(

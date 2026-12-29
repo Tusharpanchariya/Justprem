@@ -34,6 +34,9 @@ const PRODUCT_IDS: Record<string, string> = {
   ganga: "sage",
 };
 
+/** The name of a harmonium in the table `products`. */
+export const productRowId = (slug: string) => PRODUCT_IDS[slug] ?? slug;
+
 type ProductRow = { id: string; price_eur: number | string | null };
 type CourseRow = { id: string; price_eur: number | string | null; main_price_eur?: number | string | null; offer_until?: string | null };
 
@@ -48,7 +51,7 @@ const HOME_ONLY = { id: "6", slug: "kirtan-mini-deluxe" };
 export function pricesFromRows(products: ProductRow[], courses: CourseRow[]): LivePrices {
   const harmoniums = { ...CODE_PRICES.harmoniums };
   for (const { id, slug } of [...mockHarmoniums, HOME_ONLY]) {
-    const price = amount(products.find((row) => row.id === (PRODUCT_IDS[slug] ?? slug))?.price_eur);
+    const price = amount(products.find((row) => row.id === productRowId(slug))?.price_eur);
     if (price) harmoniums[id] = price;
   }
   const result = { ...CODE_PRICES.courses };

@@ -44,7 +44,7 @@ export function createInvoicePdf(details: OrderDetails) {
   text("INVOICE", 42, 712, 18, true);
   text(`Invoice no. ${number}`, 42, 690, 9);
   text(`Issued ${issuedOn}`, 416, 712, 9);
-  text(paymentPending ? "PAYMENT PENDING" : "PAID", 455, 690, 9, true, paymentPending ? "0.55 0.27 0.10" : "0.08 0.35 0.20");
+  text(paymentPending ? (details.collaboration ? "PAY LATER" : "PAYMENT PENDING") : "PAID", 455, 690, 9, true, paymentPending ? "0.55 0.27 0.10" : "0.08 0.35 0.20");
   rule(675);
 
   text("BILL TO", 42, 640, 9, true, "0.36 0.25 0.15");
@@ -85,9 +85,9 @@ export function createInvoicePdf(details: OrderDetails) {
     y -= 20;
   }
   y -= 12;
-  text(paymentPending ? "TOTAL DUE" : "TOTAL PAID", 363, y, 11, true); text(`${currency} ${details.cartTotal.toFixed(2)}`, 457, y, 13, true, "0.36 0.25 0.15"); rule(y - 13, 350, 203, "0.36 0.25 0.15");
+  text(paymentPending ? (details.collaboration ? "TOTAL" : "TOTAL DUE") : "TOTAL PAID", 363, y, 11, true); text(`${currency} ${details.cartTotal.toFixed(2)}`, 457, y, 13, true, "0.36 0.25 0.15"); rule(y - 13, 350, 203, "0.36 0.25 0.15");
   const supportEmail = (process.env.SMTP_ADMIN_EMAIL || process.env.RESEND_ADMIN_EMAIL || TEAM_EMAIL).trim();
-  text(paymentPending ? "Your order will be prepared once the transfer has cleared." : "Thank you for choosing JustPrem Harmoniums.", 42, Math.max(94, y - 56), 9, false, "0.35 0.32 0.28");
+  text(paymentPending ? (details.collaboration ? "Nothing to pay now. Please pay after your harmonium has arrived." : "Your order will be prepared once the transfer has cleared.") : "Thank you for choosing JustPrem Harmoniums.", 42, Math.max(94, y - 56), 9, false, "0.35 0.32 0.28");
   text(`Questions? ${supportEmail}`, 42, Math.max(76, y - 74), 9, false, "0.35 0.32 0.28");
 
   const stream = commands.join("\n");

@@ -17,6 +17,8 @@ function CheckoutSuccessContent() {
   const [paymentMethod, setPaymentMethod] = useState<string | null>(null);
   const [consentId, setConsentId] = useState<string | null>(null);
   const [emailSent, setEmailSent] = useState<boolean | null>(null);
+  /** An order that is paid after the harmonium has arrived. */
+  const payLater = searchParams.get("later") === "1";
   const [resendState, setResendState] = useState<{
     loading: boolean;
     message?: string;
@@ -121,7 +123,7 @@ function CheckoutSuccessContent() {
             <div className="bg-white/80 p-8 rounded-lg border border-charcoal/10 text-left max-w-lg mx-auto mb-8 shadow-sm">
               <h3 className="font-medium text-lg text-charcoal mb-4 border-b border-charcoal/10 pb-2">Wise Bank Transfer Instructions</h3>
               <p className="text-sm text-charcoal/80 mb-4">
-                Payment has not been received yet. Please transfer the total shown in your checkout to the following bank account. Include your <strong>Order ID</strong> in the reference.
+                {payLater ? "Nothing to pay now. When your harmonium has arrived, or whenever you are ready, please transfer the total to this bank account." : "Payment has not been received yet. Please transfer the total shown in your checkout to the following bank account."} Include your <strong>Order ID</strong> in the reference.
               </p>
               {wiseLink && (
                 <div className="mb-6">
@@ -136,7 +138,7 @@ function CheckoutSuccessContent() {
                 <div className="grid grid-cols-2"><span className="text-charcoal/60">Bank Address:</span> <span className="font-medium">Wise, Rue du Trône 100, Brussels, 1050, Belgium</span></div>
               </div>
               <p className="text-xs text-charcoal/60 italic">
-                Your order will not ship until we receive the funds. It may take 1-2 business days for international transfers to clear.
+                {payLater ? "We start preparing your harmonium now. An email tells you everything about our collaboration." : "Your order will not ship until we receive the funds. It may take 1-2 business days for international transfers to clear."}
               </p>
             </div>
           ) : (

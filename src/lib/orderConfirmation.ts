@@ -27,6 +27,7 @@ type StoredOrderConsent = {
       couponCode?: string | null;
       referralCode?: string | null;
       installment?: InstallmentMark;
+      collaboration?: true;
       invoiceEmailSentAt?: string;
       invoiceEmailClaimedAt?: string | null;
       invoiceEmailProvider?: string | null;
@@ -93,6 +94,7 @@ export function buildOrderDetailsFromConsent(
     acceptedCourseTerms: consent.policy_snapshot?.terms,
     referralCode: snapshot.referralCode ?? undefined,
     installment: installmentNote(order.id, snapshot.installment),
+    collaboration: snapshot.collaboration,
   };
 }
 

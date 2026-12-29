@@ -1,3 +1,4 @@
+import { collaborationEmail } from "@/lib/collaborationEmail";
 import { wiseLinkFor } from "@/lib/wiseLinks";
 import { escapeHtml } from "@/lib/escapeHtml";
 import path from "path";
@@ -46,6 +47,8 @@ export interface OrderDetails {
   referralCode?: string;
   /** Set when this order pays one part of a course. */
   installment?: { part: number; of: number; next?: { amount: number; day: string; url: string } };
+  /** Ordered with a collaboration code. */
+  collaboration?: boolean;
 }
 
 const moneyIn = (currency = "EUR") => (amount: number) => `${currency} ${amount.toFixed(2)}`;
@@ -147,7 +150,7 @@ export async function sendOrderEmail(details: OrderDetails) {
   const customerAttachments: MailAttachment[] = [
     { filename: invoice.filename, content: invoice.content, contentType: "application/pdf" },
   ];
-  if (banner) {
+  if (banner && !details.collaboration) {
     customerAttachments.push({
       filename: "justprem-harmonium.png",
       content: banner,
@@ -157,7 +160,7 @@ export async function sendOrderEmail(details: OrderDetails) {
   }
 
   const messages: TransactionalMessage[] = [
-    {
+    details.collaboration ? { ...collaborationEmail(details), replyTo: adminEmail, attachments: customerAttachments } : {
       fromName: "JustPrem Harmoniums",
       to: details.email,
       replyTo: adminEmail,
@@ -170,9 +173,9 @@ export async function sendOrderEmail(details: OrderDetails) {
       fromName: "JustPrem Orders",
       to: adminEmail,
       replyTo: details.email,
-      subject: `New order ${invoiceNumber(details.paymentId)} — ${moneyIn(details.currency)(details.cartTotal)}${details.referralCode ? ` (Ref: ${details.referralCode})` : ""}`,
+      subject: `New order ${invoiceNumber(details.paymentId)} — ${moneyIn(details.currency)(details.cartTotal)}${details.referralCode ? ` (Ref: ${details.referralCode})` : ""}${details.collaboration ? " · Collaboration, pays later" : ""}`,
       html: adminHtml,
-      text: `New order from ${details.name} (${details.email}). Payment method: ${details.paymentMethod.toUpperCase()}. Reference: ${details.paymentId}.${details.referralCode ? ` Referral Code: ${details.referralCode}.` : ""}`,
+      text: `${details.collaboration ? "Collaboration: please prepare and send it now, the payment comes after delivery. " : ""}New order from ${details.name} (${details.email}). Payment method: ${details.paymentMethod.toUpperCase()}. Reference: ${details.paymentId}.${details.referralCode ? ` Referral Code: ${details.referralCode}.` : ""}`,
       attachments: [{ filename: invoice.filename, content: invoice.content, contentType: "application/pdf" }],
     },
   ];

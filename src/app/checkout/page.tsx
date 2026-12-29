@@ -266,11 +266,11 @@ export default function CheckoutPage() {
         const result = (await response.json()) as { consentId?: string; error?: string };
         if (!response.ok || !result.consentId) { setCheckoutError(result.error || "We could not record your terms acceptance."); return; }
         const reservation = await fetch("/api/checkout/wise", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ consentId: result.consentId }) });
-        const reservationData = (await reservation.json()) as { emailSent?: boolean; error?: string };
+        const reservationData = (await reservation.json()) as { emailSent?: boolean; payLater?: boolean; error?: string };
         if (!reservation.ok) { setCheckoutError(reservationData.error || "Unable to reserve your order."); return; }
         const emailFlag = reservationData.emailSent ? "1" : "0";
         clearCart();
-        router.push(`/checkout/success?payment_id=${encodeURIComponent(result.consentId)}&consent_id=${encodeURIComponent(result.consentId)}&method=wise&email_sent=${emailFlag}${courseFlag}${wiseLinkFor(items, orderTotal) ? `&total=${orderTotal}` : ""}`);
+        router.push(`/checkout/success?payment_id=${encodeURIComponent(result.consentId)}&consent_id=${encodeURIComponent(result.consentId)}&method=wise&email_sent=${emailFlag}${reservationData.payLater ? "&later=1" : ""}${courseFlag}${wiseLinkFor(items, orderTotal) ? `&total=${orderTotal}` : ""}`);
       } catch (error) { setCheckoutError(error instanceof Error ? error.message : "Unable to continue."); }
       finally { setIsProcessing(false); }
       return;
@@ -579,7 +579,7 @@ export default function CheckoutPage() {
                 ) : paymentMethod === 'wise' ? (
                   <>
                     <p className="text-charcoal/80 text-sm leading-relaxed mb-4">
-                      You will receive our Wise bank details on the next page to complete your transfer. Your order will be processed once payment is confirmed.
+                      You will receive our Wise bank details on the next page to complete your transfer. {appliedCoupon?.collaboration ? "You pay after your harmonium has arrived." : "Your order will be processed once payment is confirmed."}
                     </p>
                     <div className="flex items-center gap-3 text-forest text-sm font-medium">
                       <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 3v18h18"/><path d="M18.7 8l-5.1 5.2-2.8-2.7L7 14.3"/></svg>

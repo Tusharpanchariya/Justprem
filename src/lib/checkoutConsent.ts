@@ -10,7 +10,7 @@ import { BOOK_ID, COURSES, isCourseProduct, LEVEL_1_ID } from "@/lib/coursePrici
 import { getCoursePrice, type LivePrices } from "@/lib/livePrices";
 import { getLivePrices } from "@/lib/livePricesServer";
 import { INSTALLMENT_COURSE_ID, installmentName, installmentsOf, installmentTerms, rupeeInstallmentsOf, type InstallmentMark } from "@/lib/installments";
-import { codeDiscount, giftDiscount } from "@/lib/orderDiscount";
+import { codeDiscount, giftDiscount, refuseUsedCoupon } from "@/lib/orderDiscount";
 import { calculateOrderPricing, getPayPalFee, type OrderDiscount } from "@/lib/pricing";
 import { createSupabaseAdminClient, getAuthenticatedStudent } from "@/lib/supabase/server";
 import { buildPurchasePolicySnapshot, HARMONIUM_POLICY_VERSION } from "@/lib/harmoniumPurchasePolicies";
@@ -42,6 +42,7 @@ export type OrderSnapshot = {
   utm?: VisitSource;
   /** Set when this order pays one part of a course. */
   installment?: InstallmentMark;
+  collaboration?: true;
 };
 
 export type CheckoutConsentInput = {
@@ -174,7 +175,7 @@ export async function recordCheckoutConsent(input: CheckoutConsentInput, { inInd
   const { data, error } = await database().rpc("create_checkout_consent", {
     p_email: email, p_country_code: countryCode,
     p_currency: currency, p_order_total: pricing.total,
-    p_order_snapshot: { method, ...(quote ? {currency} : {}), items: lines, subtotal: pricing.subtotal, deliveryFee: pricing.deliveryFee, discount: pricing.discount, paypalFee: pricing.paypalFee, couponCode: applied?.code ?? null, codeCourseId: applied?.courseId ?? null, loves: applied?.loves ?? 0, referralCode, studentId: student?.id ?? null, ...(utm ? { utm } : {}), ...(installment ? { installment } : {}) },
+    p_order_snapshot: { method, ...(quote ? {currency} : {}), items: lines, subtotal: pricing.subtotal, deliveryFee: pricing.deliveryFee, discount: pricing.discount, paypalFee: pricing.paypalFee, couponCode: applied?.code ?? null, codeCourseId: applied?.courseId ?? null, loves: applied?.loves ?? 0, referralCode, studentId: student?.id ?? null, ...(utm ? { utm } : {}), ...(installment ? { installment } : {}), ...(applied?.collaboration ? { collaboration: true } : {}) },
     p_customer_snapshot: { name: input.name, phone: input.phone ?? "", address: input.address ?? "", city: input.city ?? "", region: input.region ?? "", country: input.country ?? "", postalCode: input.postalCode ?? "" },
     p_policy_version: version, p_policy_snapshot: digital ? {version, terms:installment ? `${digitalTerms(courseIds)} ${installmentTerms(installment.amounts, installment.startedAt, installment.currency)}` : digitalTerms(courseIds)} : { ...buildPurchasePolicySnapshot(countryCode), ...(courseIds.length ? { terms: digitalTerms(courseIds) } : {}) },
   });
@@ -235,6 +236,7 @@ export async function requirePayableOrder(consentId: unknown, provider: "razorpa
   }
   const total = Number(consent.order_total);
   if (provider !== "loves" && !(total > 0)) throw new Error("This order has nothing to pay online. Please contact JustPrem.");
+  if (snapshot.couponCode) await refuseUsedCoupon(database(), snapshot.couponCode, orderId);
   await holdLoves(orderId, snapshot);
   return { consentId: consent.id, orderId, total, snapshot };
 }
