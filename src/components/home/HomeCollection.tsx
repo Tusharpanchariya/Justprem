@@ -3,11 +3,14 @@
 import { motion } from "framer-motion";
 import Link from "next/link";
 import { useHarmoniums } from "@/hooks/useLivePrices";
+import { shippingLine } from "@/lib/shippingTime";
 import { getCardImageUrl } from "@/lib/media/harmoniumImages";
 
+const ON_DEMAND_SECTION_IDS = ["8", "9", "10"];
+
 export function HomeCollection() {
-  // Keep the homepage collection aligned with instruments currently available to order.
-  const displayProducts = useHarmoniums().filter((product) => product.availability === "IN_STOCK");
+  // The others have their place in the On Demand part of the home page.
+  const displayProducts = useHarmoniums().filter((product) => !ON_DEMAND_SECTION_IDS.includes(product.id));
 
   return (
     <section className="bg-ivory px-6 py-20 md:py-32">
@@ -77,6 +80,7 @@ export function HomeCollection() {
                 </h3>
                 
                 <span className="text-xs md:text-sm tracking-widest text-charcoal/80 mb-2 md:mb-0">€{product.priceEUR.toLocaleString()}</span>
+                <p className="mt-1 text-xs leading-relaxed text-charcoal/70">{shippingLine(product.id)}</p>
               </div>
             </motion.div>
           ))}

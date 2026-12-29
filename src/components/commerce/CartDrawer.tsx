@@ -5,6 +5,7 @@ import { X, Plus, Minus, ShoppingBag } from "lucide-react";
 import { useCart } from "@/lib/context/CartContext";
 import Link from "next/link";
 import Image from "next/image";
+import { shippingLine } from "@/lib/shippingTime";
 import { getDeliveryFee } from "@/lib/pricing";
 import { CourseOfferNote, CoursePrice } from "@/components/course/CoursePrice";
 import { isCourseProduct } from "@/lib/coursePricing";
@@ -86,7 +87,10 @@ export function CartDrawer() {
                               <CourseOfferNote courseId={item.id} className="mt-1 tracking-normal text-[#567262]" />
                             </div>
                           ) : (
-                            <p className="text-xs tracking-widest uppercase text-charcoal/60 mb-2">€{item.priceEUR.toLocaleString()}</p>
+                            <>
+                              <p className="text-xs tracking-widest uppercase text-charcoal/60 mb-2">€{item.priceEUR.toLocaleString()}</p>
+                              <p className="mb-2 text-xs leading-relaxed text-charcoal/70">{shippingLine(item.id)}</p>
+                            </>
                           )}
                         </div>
                         

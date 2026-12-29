@@ -1,6 +1,7 @@
 "use client";
 import { courseHome } from "@/lib/academy/courseHome";
 
+import { shippingLine } from "@/lib/shippingTime";
 import { useCart } from "@/lib/context/CartContext";
 import { useEffect, useRef, useState } from "react";
 
@@ -653,6 +654,7 @@ export default function CheckoutPage() {
                     </div>
                     <div>
                       <h3 className="font-serif text-charcoal">{item.name}</h3>
+                      {!isCourseProduct(item.id) && <p className="mt-1 text-xs leading-relaxed text-charcoal/70">{shippingLine(item.id)}</p>}
                       {isCourseProduct(item.id) && <CourseOfferNote courseId={item.id} className="mt-1 text-xs text-[#567262]" />}
                     </div>
                   </div>

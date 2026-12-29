@@ -5,6 +5,7 @@ import Image from "next/image";
 import { notFound, useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { useHarmoniums } from "@/hooks/useLivePrices";
+import { SHIPPING_DAYS } from "@/lib/shippingTime";
 import { useCart } from "@/lib/context/CartContext";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { AuraFinishPreview } from "@/components/harmoniums/AuraFinishPreview";
@@ -147,7 +148,7 @@ export default function HarmoniumDetailPage({ params }: { params: Promise<{ slug
           
           <div className="flex items-center gap-4 mb-6">
             <span className="text-xl tracking-widest uppercase text-charcoal font-medium">
-              {onRequest ? "Made on request" : product.availability.replace("_", " ")}
+              {onRequest ? "On demand" : product.availability.replace("_", " ")}
             </span>
           </div>
           
@@ -162,9 +163,12 @@ export default function HarmoniumDetailPage({ params }: { params: Promise<{ slug
             )}
           </div>
 
-          {onRequest && (
+          {!isSoldOut && (
             <p className="mb-8 border-l-2 border-saffron pl-4 text-base leading-relaxed text-charcoal">
-              This harmonium is handcrafted for you after you order. We write to you by email when it is on its way.
+              {onRequest
+                ? `This harmonium is made on demand, handcrafted for you after you order. Once we receive your payment, it takes ${SHIPPING_DAYS.onDemand} to ship.`
+                : `This harmonium is in stock. Once we receive your payment, it ships in ${SHIPPING_DAYS.inStock}.`}{" "}
+              We write to you by email when it is on its way.
             </p>
           )}
 

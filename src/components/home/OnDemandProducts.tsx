@@ -4,6 +4,7 @@ import { getCardImageUrl } from "@/lib/media/harmoniumImages";
 import { motion } from "framer-motion";
 import Link from "next/link";
 import { getHarmoniumImageUrl } from "@/lib/media/harmoniumImages";
+import { SHIPPING_DAYS } from "@/lib/shippingTime";
 import { useLivePrices } from "@/hooks/useLivePrices";
 
 const previewImageUrl = getHarmoniumImageUrl("preview-section.webp");
@@ -27,7 +28,7 @@ export function OnDemandProducts() {
         <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.6 }} className="mb-12 flex max-w-md flex-col items-start lg:mb-16">
           <span className="mb-2 text-[10px] uppercase tracking-widest text-charcoal/60 md:text-xs">Pre-order</span>
           <h2 className="mb-4 font-serif text-[clamp(2rem,4vw,3rem)] leading-tight text-charcoal">On Demand</h2>
-          <p className="mb-6 max-w-md text-sm leading-relaxed text-charcoal/70">These harmoniums are handcrafted upon request. We will inform you by email when your order is on its way.</p>
+          <p className="mb-6 max-w-md text-sm leading-relaxed text-charcoal/70">These harmoniums are handcrafted upon request. Once we receive your payment, it takes {SHIPPING_DAYS.onDemand} to ship. We will inform you by email when your order is on its way.</p>
           <Link href="/harmoniums" className="inline-flex min-h-12 items-center justify-center rounded-full border border-charcoal/80 px-8 py-3 text-xs font-medium uppercase tracking-widest text-charcoal transition-colors duration-300 hover:bg-charcoal hover:text-ivory">Shop the Collection</Link>
         </motion.div>
 

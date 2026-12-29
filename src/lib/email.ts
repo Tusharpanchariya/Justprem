@@ -1,3 +1,4 @@
+import { shippingLine } from "@/lib/shippingTime";
 import { collaborationEmail } from "@/lib/collaborationEmail";
 import { wiseLinkFor } from "@/lib/wiseLinks";
 import { escapeHtml } from "@/lib/escapeHtml";
@@ -64,7 +65,7 @@ function createCustomerEmail(details: OrderDetails, adminEmail: string, hasBanne
   const items = details.items
     .map(
       (item) =>
-        `<tr><td style="padding:14px 0;border-bottom:1px solid #e7e0d5;color:#0e1b10;font-size:14px"><strong>${safe(item.name)}</strong><br><span style="color:#6d716d;font-size:12px">Quantity: ${item.quantity}</span></td><td style="padding:14px 0;border-bottom:1px solid #e7e0d5;text-align:right;color:#0e1b10;font-size:14px">${item.mainPriceEUR ? `<s style="color:#8b8f8b">${money(item.mainPriceEUR * item.quantity)}</s> ` : ""}${money(item.priceEUR * item.quantity)}</td></tr>`,
+        `<tr><td style="padding:14px 0;border-bottom:1px solid #e7e0d5;color:#0e1b10;font-size:14px"><strong>${safe(item.name)}</strong><br><span style="color:#6d716d;font-size:12px">Quantity: ${item.quantity}${shippingLine(item.id) ? `<br>${shippingLine(item.id)}` : ""}</span></td><td style="padding:14px 0;border-bottom:1px solid #e7e0d5;text-align:right;color:#0e1b10;font-size:14px">${item.mainPriceEUR ? `<s style="color:#8b8f8b">${money(item.mainPriceEUR * item.quantity)}</s> ` : ""}${money(item.priceEUR * item.quantity)}</td></tr>`,
     )
     .join("");
   const address = [
@@ -96,7 +97,7 @@ function createCustomerEmail(details: OrderDetails, adminEmail: string, hasBanne
       ? `Installment ${details.installment.part} of ${details.installment.of} has arrived.${details.installment.next ? "" : " Your course is now fully paid."}`
     : courseOnly
       ? "A second email brings the link that opens it."
-      : "Your harmonium is now being prepared for its journey. We will share dispatch details as it is prepared; timing depends on the instrument and destination.";
+      : "Your harmonium is now being prepared for its journey. You find the shipping time in the order summary below, and we write to you when it is on its way.";
   const warranty = courseOnly
     ? ""
     : "<strong>Warranty:</strong> JustPrem includes a six-month commercial warranty for eligible manufacturing and workmanship defects. This is additional to statutory consumer guarantees. ";
