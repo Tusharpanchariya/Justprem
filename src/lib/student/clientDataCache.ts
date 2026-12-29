@@ -153,7 +153,7 @@ function invalidateForMutation(url: string) {
   }
 
   const path = url.split("?")[0];
-  if (path.endsWith("/resources/download") || path.endsWith("/playback")) return;
+  if (path.endsWith("/playback")) return;
 
   const prefixes = path.includes("/api/student/")
     ? path.includes("/api/student/settings")

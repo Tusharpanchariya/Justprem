@@ -403,10 +403,28 @@ button, a, input, select, textarea {
 }
 
 @media print {
-  .jp-protected-lesson {
+  .jp-protected-lesson,
+  .jp-protected {
     display: none !important;
   }
 }
+
+/* Lessons and PDFs of the course: no selecting, no long-press menu, and covered while a screenshot is taken (useCourseCover). */
+.jp-protected { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+html[data-jp-cover] .jp-protected > * { visibility: hidden !important; }
+html[data-jp-cover] .jp-protected::after {
+  content: "This lesson stays inside your course";
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  text-align: center;
+  background: #1c2f29;
+  color: #f6f1e7;
+}
+.jp-watermark { text-shadow: 0 1px 2px rgb(0 0 0 / 0.55); transition: opacity 0.4s; }
 
 /* Lesson player */
 .jp-player-glow {

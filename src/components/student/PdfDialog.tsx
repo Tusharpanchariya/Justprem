@@ -2,11 +2,10 @@
 
 import { useEffect, useRef } from "react";
 import { X } from "lucide-react";
-import { PdfViewer } from "@/components/student/PdfViewer";
-import type { Level1Pdf } from "@/lib/student/level1Pdfs";
+import { PdfViewer, type CoursePdf } from "@/components/student/PdfViewer";
 
 /** A PDF in a window over the page. */
-export function PdfDialog({ pdf, onClose }: { pdf: Level1Pdf; onClose: () => void }) {
+export function PdfDialog({ pdf, onClose }: { pdf: CoursePdf; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => dialog.current?.showModal(), []);
 

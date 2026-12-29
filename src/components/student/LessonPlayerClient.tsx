@@ -7,7 +7,6 @@ import {
   ArrowLeft,
   ArrowRight,
   CheckCircle2,
-  Download,
   Eye,
   FileText,
   Loader2,
@@ -19,7 +18,10 @@ import {
   Video,
 } from "lucide-react";
 import { StudentShell, type NotificationItem, type ThemePreference } from "@/components/student/StudentShell";
-import { PdfPreviewModal, formatPdfBytes, type PdfPreviewTarget } from "@/components/student/PdfPreviewModal";
+import { formatPdfBytes } from "@/components/student/PdfPreviewModal";
+import { PdfDialog } from "@/components/student/PdfDialog";
+import { resourceUrl, type CoursePdf } from "@/components/student/PdfViewer";
+import { VideoWatermark } from "@/components/student/Watermark";
 import { lessonThumb } from "@/components/learning/LessonThumb";
 import { SaveLessonButton } from "@/components/student/SaveLessonButton";
 import { LessonVideo } from "@/components/course/LessonVideo";
@@ -85,13 +87,7 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
   const [activeTab, setActiveTab] = useState<BelowTab>("overview");
 
   const [concurrentBlockedMsg, setConcurrentBlockedMsg] = useState<string | null>(null);
-  const [downloadMessage, setDownloadMessage] = useState("");
-  const [busyResourceKey, setBusyResourceKey] = useState<string | null>(null);
-  const [previewPdf, setPreviewPdf] = useState<{
-    target: PdfPreviewTarget;
-    scope: "lesson" | "module";
-    resourceId: string;
-  } | null>(null);
+  const [openPdf, setOpenPdf] = useState<CoursePdf | null>(null);
 
   const [justFinishedId, setJustFinishedId] = useState<string | null>(null);
 
@@ -153,7 +149,7 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
       const video = videoRef.current;
       if (video && video.currentTime > 1) void saveProgress(leavingLessonId, readVideo(video), { force: true, keepalive: true });
       setConcurrentBlockedMsg(null);
-      setDownloadMessage("");
+      setOpenPdf(null);
       setActiveTab("overview");
     },
     [saveProgress],
@@ -292,52 +288,6 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
     }, 15_000);
     return () => window.clearInterval(interval);
   }, [current.lesson.id, current.playback.directVideoUrl, saveProgress]);
-
-  const handleResourceAccess = async (
-    scope: "lesson" | "module",
-    resourceId: string,
-    title: string,
-    fileName: string,
-    disposition: "download" | "preview",
-  ) => {
-    setDownloadMessage("");
-    setBusyResourceKey(`${scope}:${resourceId}:${disposition}`);
-    try {
-      const res = await fetch("/api/student/resources/download", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          scope,
-          resourceId,
-          courseId: initialData.course.id,
-          moduleId: scope === "module" ? current.module?.id : undefined,
-          lessonId: scope === "lesson" ? current.lesson.id : undefined,
-          disposition,
-        }),
-      });
-      const payload = (await res.json()) as { url?: string; error?: string; fileName?: string };
-      if (!res.ok || !payload.url) {
-        setDownloadMessage(payload.error || "Unable to generate signed link.");
-        return;
-      }
-
-      if (disposition === "preview") {
-        setPreviewPdf({
-          scope,
-          resourceId,
-          target: {
-            url: payload.url,
-            title,
-            fileName: payload.fileName || fileName,
-          },
-        });
-      } else {
-        window.open(payload.url, "_blank", "noopener,noreferrer");
-      }
-    } finally {
-      setBusyResourceKey(null);
-    }
-  };
 
   const toggleOutlineModule = useCallback((modId: string) => {
     setExpandedModules((prev) => ({ ...prev, [modId]: !prev[modId] }));
@@ -486,6 +436,7 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
                     ref={videoRef}
                     src={current.playback.directVideoUrl}
                     title={current.lesson.title}
+                    watermark={<VideoWatermark />}
                     poster={lessonThumb(current.lesson.id)}
                     onLoadedMetadata={() => {
                       // NOTEBOOK-PAUSED: if(new URLSearchParams(window.location.search).has("notes"))setActiveTab("notes");
@@ -688,7 +639,7 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
                     label: "Lessons",
                     badge: `${completedOutlineLessons}/${totalOutlineLessons}`,
                   },
-                  ...(totalPdfs > 0 ? [{ id: "resources" as const, label: "Downloads", badge: totalPdfs }] : []),
+                  ...(totalPdfs > 0 ? [{ id: "resources" as const, label: "PDFs", badge: totalPdfs }] : []),
                   ...(current.quizzes.length > 0
                     ? [{ id: "quiz" as const, label: "Quiz", badge: current.quizzes.length }]
                     : []),
@@ -775,8 +726,6 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
 
                 {activeTab === "resources" && (
                   <div className="space-y-6">
-                    {downloadMessage && <PortalBanner tone="warning">{downloadMessage}</PortalBanner>}
-
                     {totalPdfs === 0 ? (
                       <PortalEmptyState
                         icon={<FileText className="h-5 w-5" />}
@@ -810,30 +759,14 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
                                       </p>
                                     </div>
                                   </div>
-                                  <div className="flex shrink-0 items-center gap-2">
-                                    <PortalButton
-                                      variant="secondary"
-                                      size="sm"
-                                      disabled={busyResourceKey !== null}
-                                      onClick={() =>
-                                        void handleResourceAccess("lesson", r.id, r.title, r.file_name, "preview")
-                                      }
-                                    >
-                                      <Eye className="h-3.5 w-3.5 text-[var(--jp-copper-ink)]" />
-                                      Preview
-                                    </PortalButton>
-                                    <PortalButton
-                                      variant="primary"
-                                      size="sm"
-                                      disabled={busyResourceKey !== null}
-                                      onClick={() =>
-                                        void handleResourceAccess("lesson", r.id, r.title, r.file_name, "download")
-                                      }
-                                    >
-                                      <Download className="h-3.5 w-3.5" />
-                                      Download
-                                    </PortalButton>
-                                  </div>
+                                  <PortalButton
+                                    variant="secondary"
+                                    size="sm"
+                                    onClick={() => setOpenPdf({ url: resourceUrl(r.id), title: r.title })}
+                                  >
+                                    <Eye className="h-3.5 w-3.5 text-[var(--jp-copper-ink)]" />
+                                    Open
+                                  </PortalButton>
                                 </div>
                               ))}
                             </PortalSurface>
@@ -865,30 +798,14 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
                                       </p>
                                     </div>
                                   </div>
-                                  <div className="flex shrink-0 items-center gap-2">
-                                    <PortalButton
-                                      variant="secondary"
-                                      size="sm"
-                                      disabled={busyResourceKey !== null}
-                                      onClick={() =>
-                                        void handleResourceAccess("module", r.id, r.title, r.file_name, "preview")
-                                      }
-                                    >
-                                      <Eye className="h-3.5 w-3.5 text-[var(--jp-copper-ink)]" />
-                                      Preview
-                                    </PortalButton>
-                                    <PortalButton
-                                      variant="primary"
-                                      size="sm"
-                                      disabled={busyResourceKey !== null}
-                                      onClick={() =>
-                                        void handleResourceAccess("module", r.id, r.title, r.file_name, "download")
-                                      }
-                                    >
-                                      <Download className="h-3.5 w-3.5" />
-                                      Download
-                                    </PortalButton>
-                                  </div>
+                                  <PortalButton
+                                    variant="secondary"
+                                    size="sm"
+                                    onClick={() => setOpenPdf({ url: resourceUrl(r.id), title: r.title })}
+                                  >
+                                    <Eye className="h-3.5 w-3.5 text-[var(--jp-copper-ink)]" />
+                                    Open
+                                  </PortalButton>
                                 </div>
                               ))}
                             </PortalSurface>
@@ -899,22 +816,7 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
                   </div>
                 )}
 
-                <PdfPreviewModal
-                  target={previewPdf?.target ?? null}
-                  onClose={() => setPreviewPdf(null)}
-                  onDownload={
-                    previewPdf
-                      ? () =>
-                          void handleResourceAccess(
-                            previewPdf.scope,
-                            previewPdf.resourceId,
-                            previewPdf.target.title,
-                            previewPdf.target.fileName,
-                            "download",
-                          )
-                      : undefined
-                  }
-                />
+                {openPdf && <PdfDialog pdf={openPdf} onClose={() => setOpenPdf(null)} />}
 
                 {activeTab === "quiz" && (
                   <div className="space-y-6">

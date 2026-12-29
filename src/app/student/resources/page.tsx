@@ -3,14 +3,14 @@
 import { BookOffer } from "@/components/course/BookOffer";
 import { Level2Invitation, LEVEL_2_PREPARING_TEXT } from "@/components/student/Level2Invitation";
 import { useLevel1Pdfs, type Level2Pdf } from "@/hooks/useLevel1Pdfs";
-import { LEVEL_2_ID } from "@/lib/coursePricing";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { FileText, Lock } from "lucide-react";
 import { StudentShell } from "@/components/student/StudentShell";
 import { studentApiFetch } from "@/lib/student/clientDataCache";
 import { Level1Resources } from "@/components/student/Level1Resources";
-import { PdfPreviewModal, type PdfPreviewTarget } from "@/components/student/PdfPreviewModal";
+import { PdfDialog } from "@/components/student/PdfDialog";
+import { resourceUrl, type CoursePdf } from "@/components/student/PdfViewer";
 import {
   PortalBanner,
   PortalLinkButton,
@@ -18,14 +18,6 @@ import {
   PortalPageHeading,
   PortalSurface,
 } from "@/components/student/PortalUI";
-
-type ResourceItem = {
-  id: string;
-  module_id?: string;
-  lesson_id?: string | null;
-  title: string;
-  file_name: string;
-};
 
 type DashboardModulesResponse = {
   mode: "local_preview" | "authenticated";
@@ -56,14 +48,7 @@ export default function StudentResourcesPage() {
   const [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState("");
   const pdfs = useLevel1Pdfs();
-  const [previewPdf, setPreviewPdf] = useState<{
-    target: PdfPreviewTarget;
-    scope: "module" | "lesson";
-    courseId?: string;
-    resourceId: string;
-    moduleId?: string;
-    lessonId?: string | null;
-  } | null>(null);
+  const [openPdf, setOpenPdf] = useState<CoursePdf | null>(null);
 
   const load = useCallback(async (signal?: AbortSignal) => {
     try {
@@ -87,56 +72,6 @@ export default function StudentResourcesPage() {
     void load(controller.signal);
     return () => controller.abort();
   }, [load]);
-
-  const accessPdf = async (
-    item: ResourceItem,
-    scope: "module" | "lesson",
-    disposition: "download" | "preview",
-    courseId = data?.course.id,
-  ) => {
-    if (!data) return;
-    setNotice("");
-    try {
-      const res = await studentApiFetch("/api/student/resources/download", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          scope,
-          resourceId: item.id,
-          courseId,
-          moduleId: scope === "module" ? item.module_id : undefined,
-          lessonId: scope === "lesson" ? item.lesson_id ?? undefined : undefined,
-          disposition,
-        }),
-      });
-      const payload = (await res.json()) as { url?: string; error?: string; fileName?: string };
-      if (!res.ok || !payload.url) {
-        setNotice(payload.error || "Could not prepare signed PDF link.");
-        return;
-      }
-      if (disposition === "preview") {
-        setPreviewPdf({
-          scope,
-          courseId,
-          resourceId: item.id,
-          moduleId: item.module_id,
-          lessonId: item.lesson_id,
-          target: {
-            url: payload.url,
-            title: item.title,
-            fileName: payload.fileName || item.file_name,
-          },
-        });
-      } else {
-        window.open(payload.url, "_blank", "noopener,noreferrer");
-      }
-    } catch {
-      setNotice("There is no connection. Please try again.");
-    }
-  };
-
-  const openLevel2 = (file: Level2Pdf) =>
-    void accessPdf({ id: file.id, title: file.title, module_id: file.moduleId, lesson_id: file.lessonId, file_name: `${file.title}.pdf` }, file.scope, "preview", LEVEL_2_ID);
 
   return (
     <StudentShell
@@ -167,7 +102,7 @@ export default function StudentResourcesPage() {
                     Enroll to unlock study materials
                   </h2>
                   <p className="mt-1 text-sm text-[var(--jp-muted)]">
-                    Module workbooks and printable lesson sheets are included with the Sound of Devotion course.
+                    Module workbooks and lesson sheets are included with the Sound of Devotion course.
                   </p>
                 </div>
               </div>
@@ -179,30 +114,10 @@ export default function StudentResourcesPage() {
         ) : null}
 
         {pdfs.status === "ready" && !pdfs.enrolled && !pdfs.ownsBook && <BookOffer className="text-[var(--jp-ink)]" />}
-        {pdfs.status === "ready" && (pdfs.hasLevel2 ? <Level2Resources files={pdfs.level2} onOpen={openLevel2} /> : <Level2Invitation />)}
+        {pdfs.status === "ready" && (pdfs.hasLevel2 ? <Level2Resources files={pdfs.level2} onOpen={(file) => setOpenPdf({ url: resourceUrl(file.id), title: file.title })} /> : <Level2Invitation />)}
       </div>
 
-      <PdfPreviewModal
-        target={previewPdf?.target ?? null}
-        onClose={() => setPreviewPdf(null)}
-        onDownload={
-          previewPdf
-            ? () =>
-                void accessPdf(
-                  {
-                    id: previewPdf.resourceId,
-                    module_id: previewPdf.moduleId,
-                    lesson_id: previewPdf.lessonId,
-                    title: previewPdf.target.title,
-                    file_name: previewPdf.target.fileName,
-                  },
-                  previewPdf.scope,
-                  "download",
-                  previewPdf.courseId,
-                )
-            : undefined
-        }
-      />
+      {openPdf && <PdfDialog pdf={openPdf} onClose={() => setOpenPdf(null)} />}
     </StudentShell>
   );
 }

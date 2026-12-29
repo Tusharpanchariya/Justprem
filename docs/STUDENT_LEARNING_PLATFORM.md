@@ -22,7 +22,7 @@ Additive, idempotent SQL migration preserving all existing `profiles`, `user_rol
 ## 3. Protected API Endpoints
 - `GET /api/student/dashboard`
 - `GET, POST /api/student/lessons/[lessonId]`
-- `POST /api/student/resources/download` (returns 60-second signed Supabase Storage URL)
+- `GET /api/student/resources/[resourceId]` (streams a PDF to the reader in the course; no storage link and no download)
 - `GET, POST /api/student/quizzes/[quizId]` (`GET` omits `correct_options`; `POST` scores server-side)
 - `GET, POST /api/student/studio`
 - `GET /api/student/progress`

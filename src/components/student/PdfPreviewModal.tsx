@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { Download, ExternalLink, FileText, X } from "lucide-react";
+import { ExternalLink, FileText, X } from "lucide-react";
 
 export type PdfPreviewTarget = {
   url: string;
@@ -16,14 +16,13 @@ export function formatPdfBytes(bytes: number | undefined | null): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
+/** Only for the team, in the admin. Students read PDFs in PdfDialog. */
 export function PdfPreviewModal({
   target,
   onClose,
-  onDownload,
 }: {
   target: PdfPreviewTarget | null;
   onClose: () => void;
-  onDownload?: () => void;
 }) {
   const closeRef = useRef<HTMLButtonElement>(null);
 
@@ -66,16 +65,6 @@ export function PdfPreviewModal({
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
-            {onDownload && (
-              <button
-                type="button"
-                onClick={onDownload}
-                className="jp-button jp-button--primary jp-button--sm"
-              >
-                <Download className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">Download</span>
-              </button>
-            )}
             <a
               href={target.url}
               target="_blank"

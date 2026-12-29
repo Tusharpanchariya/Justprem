@@ -12,7 +12,7 @@ This guide explains how course PDF materials are stored in private Supabase Stor
   - `108-harmonium/module-01/lesson-1-1/<timestamp>-<uuid>-<sanitized-name>.pdf`
   - ...across `module-01` .. `module-05` and lessons `1-1` .. `5-3`.
 - **No Binary Data in PostgreSQL:** PostgreSQL (`public.course_resources`) stores metadata only (`course_id`, `module_id`, `lesson_id`, `resource_name`, `original_file_name`, `storage_bucket`, `storage_path`, `mime_type`, `file_size`, `resource_type`, `description`, `display_order`, `is_published`, `uploaded_by`, timestamps).
-- **No Public URLs / No Long-Lived URLs Stored in DB:** Student PDF access goes through `POST /api/student/resources/download`, which verifies active authentication + course enrollment + published resource ownership and issues a short-lived signed URL (`COURSE_PDF_SIGNED_TTL_SECONDS`, default `120s`).
+- **No Public URLs / No Long-Lived URLs Stored in DB:** Students read PDFs through `GET /api/student/resources/[resourceId]`, which verifies sign-in, enrolment and that the PDF is published, and streams it to the reader. The storage link stays on the server, and there is no download.
 
 ---
 

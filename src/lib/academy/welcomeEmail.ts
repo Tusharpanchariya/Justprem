@@ -25,7 +25,7 @@ const bookEmail = ({ to, name, link }: Welcome) =>
     heading: `Dear ${firstNameOf(name)}`,
     paragraphs: [
       "Your Level One book, Just Play Sing Prem, is ready. Eleven kirtans and your first chords, page by page.",
-      "Choose the cover you love, and keep the book beside your harmonium.",
+      "Choose the cover you love, and read it in your account, beside your harmonium.",
     ],
     button: { label: "Open my book", url: link },
     after: [
