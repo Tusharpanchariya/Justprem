@@ -171,7 +171,7 @@ function invalidateForMutation(url: string) {
               : path.includes("/api/student/saved-lessons")
                 ? ["/api/student/saved-lessons"]
               : path.includes("/api/student/quizzes")
-                ? ["/api/student/quizzes", "/api/student/progress"]
+                ? ["/api/student/quizzes", "/api/student/progress", "/api/student/dashboard", "/api/student/lessons/"]
                 : path.includes("/api/student/lessons/")
                   ? ["/api/student/lessons/", "/api/student/dashboard", "/api/student/progress"]
                   : ["/api/student/"]

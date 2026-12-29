@@ -124,6 +124,10 @@ export async function POST(
 
   const totalQuestions = quiz.questions.length;
   if(body.checkOnly===true)return jsonWithDeviceCookie(ctx,{feedback:feedback.filter(item=>item.chosenOptions.length>0)});
+  // The quiz between two lessons opens the next one, so every question needs an answer. Any score is fine.
+  if (quiz.scope === "lesson" && feedback.some((item) => item.chosenOptions.length === 0)) {
+    return NextResponse.json({ error: "Please answer every question." }, { status: 400 });
+  }
   const scorePercent = totalQuestions > 0 ? Math.round((correctCount / totalQuestions) * 100) : 0;
   const passed = scorePercent >= quiz.passing_score;
 

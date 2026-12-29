@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { COURSE_MODULES } from "../src/data/courseData.ts";
 import { LEVEL_1_KIRTANS } from "../src/data/kirtansLevel1.ts";
 import { LESSON_PDF_LINKS, LEVEL_1_LESSON_PDFS, mayOpenLevel1Pdf } from "../src/lib/student/level1Pdfs.ts";
-import { addPlayed, isPlayedToTheEnd, openLessonIds } from "../src/lib/student/lessonOrder.ts";
+import { LESSON_QUIZZES, lessonQuestionId, lessonQuizId, storyText } from "../src/data/lessonQuizzes.ts";
+import { addPlayed, isPlayedToTheEnd, lessonsWithQuizToDo, openLessonIds } from "../src/lib/student/lessonOrder.ts";
 
 // Independent reference from the supplied Lotus book, in chapter order.
 const book = [
@@ -72,6 +73,33 @@ const open = openLessonIds(
   false,
 );
 assert(open.has("1.1") && open.has("2.1") && open.has("5.9") && !open.has("5.10"));
+
+// The story and quiz after each video: none in Module 1, one for every other lesson.
+const withoutQuiz = modules.filter((l) => !LESSON_QUIZZES.some((quiz) => quiz.lessonId === l.id));
+assert.deepEqual(withoutQuiz.map((l) => l.id), COURSE_MODULES[0].lessons.map((l) => l.id));
+for (const quiz of LESSON_QUIZZES) {
+  assert(COURSE_MODULES.find((m) => m.id === quiz.moduleId).lessons.some((l) => l.id === quiz.lessonId));
+  assert(storyText(quiz).length > 200 && quiz.questions.length === 2);
+  assert(quiz.questions.every(([, options, correct]) => options.length === 3 && options[correct]));
+}
+const questionIds = LESSON_QUIZZES.flatMap((quiz) => quiz.questions.map((_, index) => lessonQuestionId(quiz.lessonId, index)));
+assert.equal(new Set(questionIds).size, 50);
+
+const added = "2027-01-01T00:00:00Z";
+const quizzes = LESSON_QUIZZES.map((quiz) => ({ id: lessonQuizId(quiz.lessonId), lesson_id: quiz.lessonId, scope: "lesson", is_required: true, questionCount: 2, created_at: added }));
+const opens = (progress, answered = [], list = quizzes) => {
+  const map = new Map(progress);
+  return openLessonIds(modules.map((l) => l.id), map, false, lessonsWithQuizToDo(list, new Set(answered), map));
+};
+const after = { status: "completed", completed_at: "2027-01-02T00:00:00Z" };
+const before = { status: "completed", completed_at: "2026-12-20T00:00:00Z" };
+assert(opens([["1.4", after]]).has("2.1"));
+assert(!opens([["2.1", after]]).has("2.2"));
+assert(opens([["2.1", after]], ["quiz-lesson-2-1"]).has("2.2"));
+assert(opens([["2.1", before]]).has("2.2"));
+assert(opens([["2.1", after], ["2.2", { status: "in_progress" }]]).has("2.2"));
+assert(opens([["2.1", after]], [], quizzes.map((quiz) => ({ ...quiz, is_required: false }))).has("2.2"));
+assert(!opens([["2.1", { status: "in_progress" }]], ["quiz-lesson-2-1"]).has("2.2"));
 console.log(
-  "PASS: 29 lessons, 11 titles, keys and stable IDs, PDF mapping, book-only access, video threshold and unlocks.",
+  "PASS: 29 lessons, 11 titles, keys and stable IDs, PDF mapping, book-only access, video threshold, unlocks, and 25 lesson stories.",
 );
