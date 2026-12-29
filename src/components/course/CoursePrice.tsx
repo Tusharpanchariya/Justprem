@@ -23,11 +23,11 @@ export function CoursePrice({
         <>
           <s className={oldClassName}>
             <span className="sr-only">Old price </span>
-            {money(mainPriceEUR)}
+            {money(mainPriceEUR, false)}
           </s>{" "}
         </>
       )}
-      <span className={className}>{money(priceEUR)}</span>
+      <span className={className}>{money(priceEUR, offerActive)}</span>
     </>
   );
 }
@@ -35,17 +35,19 @@ export function CoursePrice({
 /** Only the amount to pay, for buttons. */
 export function CourseAmount({ courseId }: { courseId: string }) {
   const { money } = useCourseMoney(courseId);
-  return <>{money(useCoursePrice(courseId).priceEUR)}</>;
+  const { priceEUR, offerActive } = useCoursePrice(courseId);
+  return <>{money(priceEUR, offerActive)}</>;
 }
 
 /** "Half price until 10 January", or nothing after the offer. */
 export function CourseOfferNote({ courseId, className = "" }: { courseId: string; className?: string }) {
   const { offerActive, offerPriceEUR, mainPriceEUR, endsLabel } = useCoursePrice(courseId);
+  const { rupees } = useCourseMoney(courseId);
   if (!offerActive) return null;
-  return <p className={className}>{offerPriceEUR * 2 === mainPriceEUR ? "Half price" : "Special price"}{endsLabel && ` until ${endsLabel}`}</p>;
+  return <p className={className}>{rupees || offerPriceEUR * 2 === mainPriceEUR ? "Half price" : "Special price"}{endsLabel && ` until ${endsLabel}`}</p>;
 }
 
-/** "or 2 monthly installments of €212.50". It changes with the price at the moment the offer ends. */
+/** "or 2 monthly installments of €225". It changes with the price at the moment the offer ends. */
 export function InstallmentNote({ className = "" }: { className?: string }) {
   const price = useCoursePrice(INSTALLMENT_COURSE_ID);
   const { upiINR } = useLivePrices().prices;
@@ -67,5 +69,5 @@ export function IndiaNote({ courseId, className = "" }: { courseId: string; clas
 }
 
 export function LevelThreePrice() {
-  return <>{useCourseMoney(SIX_MONTH_ID).money(2000)}</>;
+  return <>{useCourseMoney(SIX_MONTH_ID).money(2000, false)}</>;
 }

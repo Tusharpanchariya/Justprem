@@ -52,7 +52,7 @@ export default function CheckoutPage() {
   useEffect(()=>{fetch("/api/checkout/course-settings").then(r=>r.ok?r.json():null).then(data=>{if(data)configure(data)}).catch(()=>{});},[]);
   const router = useRouter();
   const { prices, now } = useLivePrices();
-  const { offerActive } = useCoursePrice(LEVEL_1_ID);
+  const { offerActive } = useCoursePrice(items.find((item) => isCourseProduct(item.id))?.id ?? LEVEL_1_ID);
   const courseIds = items.map((item) => item.id).filter(isCourseProduct);
   const courseKey = courseIds.join(",");
   const hasCourse = courseIds.length > 0;
@@ -88,7 +88,7 @@ export default function CheckoutPage() {
   const upiINR=prices.upiINR;
   const indian=Boolean(upiINR)&&courseOnly&&items.length===1&&hasRupeePrice(courseKey)&&countryCode==="IN";
   const paymentMethod=chosenMethod==="upi"&&!indian?"razorpay":chosenMethod??(indian?"upi":"razorpay");
-  const quoteFor=(method:string)=>courseQuote({...settings,upiINR:upiINR??settings.upiINR},method,cartTotal,appliedCoupon?.discount??0,offerActive);
+  const quoteFor=(method:string)=>courseQuote({...settings,upiINR:upiINR??settings.upiINR},method,cartTotal,appliedCoupon?.discount??0,offerActive,courseKey);
   const byUpi=paymentMethod==="upi";
   const quote=foundation||byUpi?quoteFor(paymentMethod):null;
   const currency=quote?.currency??"EUR";

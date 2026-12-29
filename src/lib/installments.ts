@@ -35,7 +35,7 @@ export function splitAmount(total: number, parts: number, units = 100) {
 
 export const installmentsOf = ({ priceEUR, offerActive }: { priceEUR: number; offerActive: boolean }) => splitAmount(priceEUR, installmentCount(offerActive));
 
-export const rupeeInstallmentsOf = (upiINR: number, { priceEUR, offerActive }: { priceEUR: number; offerActive: boolean }) => splitAmount(rupeesFor(upiINR, priceEUR), installmentCount(offerActive), 1);
+export const rupeeInstallmentsOf = (upiINR: number, { offerActive }: { offerActive: boolean }) => splitAmount(rupeesFor(upiINR, INSTALLMENT_COURSE_ID, offerActive), installmentCount(offerActive), 1);
 
 export const installmentDue = (startedAt: string | number, part: number) =>
   new Date(new Date(startedAt).getTime() + (part - 1) * DAYS_BETWEEN_INSTALLMENTS * 86_400_000);

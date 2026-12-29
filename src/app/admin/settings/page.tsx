@@ -46,8 +46,7 @@ function SettingsForm({ start, busy, onSave }: { start: AcademySettings; busy: b
       <section className={ADMIN_CARD+" space-y-4"}>
         <h2 className="font-serif text-2xl">Level 1 checkout</h2>
         <label className="block">Level 1 price in rupees, for India<input required className={ADMIN_FIELD} type="number" min="1" value={settings.upiINR||""} onChange={e=>setSettings({...settings,upiINR:Number(e.target.value)})}/></label>
-        <label className="block">PayPal price in euros<input required className={ADMIN_FIELD} type="number" min="0.01" step="0.01" value={settings.paypalEUR||""} onChange={e=>setSettings({...settings,paypalEUR:Number(e.target.value)})}/></label>
-        <p>These belong to the course price of €54. When that price changes, UPI and PayPal change with it. Level 2 in rupees keeps the same proportion: ₹2,700 for Level 1 makes ₹21,250 for Level 2. Only visitors in India who pay by UPI get these prices. After the offer, PayPal costs the main price.</p>
+        <p>The rupee prices only follow the number above: ₹2,700 for Level 1 makes ₹21,250 for Level 2, whatever the price in euros is. Only visitors in India who pay by UPI get them. In euros every way of paying costs the same.</p>
         <label className="block">Wise payment link<input required className={ADMIN_FIELD} type="url" value={settings.wiseUrl} onChange={e=>setSettings({...settings,wiseUrl:e.target.value})}/></label>
         <label className="block">New student alerts · separate addresses with commas<input required className={ADMIN_FIELD} value={recipients} onChange={e=>setRecipients(e.target.value)}/></label>
       </section>

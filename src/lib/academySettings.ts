@@ -36,12 +36,6 @@ export const academySettingsSchema = z.object({
     .positive()
     .max(1000000)
     .default(paymentDefaults.upiINR),
-  paypalEUR: z
-    .number()
-    .positive()
-    .max(10000)
-    .multipleOf(0.01)
-    .default(paymentDefaults.paypalEUR),
   wiseUrl: z
     .url()
     .regex(/^https:\/\/wise\.com\/pay\/r\/[A-Za-z0-9_-]+$/)

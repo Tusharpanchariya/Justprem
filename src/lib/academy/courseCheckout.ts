@@ -1,4 +1,4 @@
-import { COURSES, formatEUR, LEVEL_1_ID, LEVEL_2_ID } from "@/lib/coursePricing";
+import { formatEUR, LEVEL_1_ID, LEVEL_2_ID, SIX_MONTH_ID } from "@/lib/coursePricing";
 /** Change this whenever the words below or the page /course-terms change. */
 export const DIGITAL_POLICY_VERSION = "digital-2026-12-29";
 /** Still valid for an order that was accepted just before the words changed. */
@@ -19,41 +19,38 @@ export function digitalTerms(courseIds: string[]) {
 export const paymentDefaults = {
   /** Half the price, for India: 50 rupees for each euro of the course price. */
   upiINR: 2700,
-  paypalEUR: 54,
   wiseUrl: "https://wise.com/pay/r/lw_kgbTJn2OdBuk",
 };
 /** The short order number a buyer writes in a bank transfer. */
 export const transferCode = (orderId: string) => "JP-" + orderId.replace(/-/g, "").slice(0, 8).toUpperCase();
 export type CourseMethod = "razorpay" | "upi" | "wise" | "paypal";
-/** The UPI and PayPal prices in the settings were written for this course price. */
-const SETTINGS_PRICE_EUR = COURSES[LEVEL_1_ID].offerPriceEUR;
-
 /** The courses with a price in rupees. Only visitors in India who pay by UPI get it. */
 export const hasRupeePrice = (courseId: string) => courseId === LEVEL_1_ID || courseId === LEVEL_2_ID;
 
-/** What a price in euros is in rupees. The setting is the price of Level 1 during the offer, and every other price keeps the same proportion. */
-export const rupeesFor = (upiINR: number, priceEUR: number) => Math.round((upiINR * priceEUR) / SETTINGS_PRICE_EUR);
+/** The India prices, counted in the euros they came from: 50 rupees for each. They stay when a price in euros changes. */
+const INDIA_BASE: Record<string, { offer: number; main: number }> = {
+  [LEVEL_1_ID]: { offer: 54, main: 108 },
+  [LEVEL_2_ID]: { offer: 425, main: 850 },
+  [SIX_MONTH_ID]: { offer: 2000, main: 2000 },
+};
+
+/** The price of a course in rupees. The setting is the price of Level 1 during the offer, and every other price keeps the same proportion to it. */
+export const rupeesFor = (upiINR: number, courseId: string, offer: boolean) =>
+  Math.round((upiINR * INDIA_BASE[courseId][offer ? "offer" : "main"]) / INDIA_BASE[LEVEL_1_ID].offer);
 
 /** Vercel tells from the internet address in which country a visitor is. The browser cannot set this itself. */
 export const visitorInIndia = (request: Request) => request.headers.get("x-vercel-ip-country") === "IN";
 
-/** UPI follows the course price. The PayPal price belongs to the offer: once it has ended, PayPal costs the main price. */
+/** Every way of paying costs the same, only UPI has its own price in rupees for India. */
 export function courseQuote(
-  settings: typeof paymentDefaults,
+  settings: { upiINR: number },
   method: string,
   base: number,
   discount: number,
   offerActive: boolean,
+  courseId: string = LEVEL_1_ID,
 ) {
-  const share = base / SETTINGS_PRICE_EUR;
-  const subtotal =
-    method === "upi"
-      ? rupeesFor(settings.upiINR, base)
-      : method === "paypal" && offerActive
-        ? share === 1
-          ? settings.paypalEUR
-          : Math.round(settings.paypalEUR * share)
-        : base;
+  const subtotal = method === "upi" ? rupeesFor(settings.upiINR, courseId, offerActive) : base;
   const reduction =
     base > 0
       ? Math.min(
@@ -68,7 +65,7 @@ export function courseQuote(
     currency: method === "upi" ? "INR" : "EUR",
   };
 }
-/** Exact amounts: €212.50, but ₹10,625 in the Indian way of writing. */
+/** Exact amounts: €283.33, but ₹10,625 in the Indian way of writing. */
 export const formatMoney = (amount: number, currency = "EUR") => (currency === "INR" ? displayPrice(amount, currency) : formatEUR(amount));
 export function displayPrice(amount: number, currency: string) {
   return new Intl.NumberFormat("en-IN", {

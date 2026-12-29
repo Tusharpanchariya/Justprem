@@ -161,11 +161,10 @@ export async function recordCheckoutConsent(input: CheckoutConsentInput, { inInd
     applied = code;
   }
   const original = calculateOrderPricing(lines, applied, method);
-  const quote=byUpi&&installment?{subtotal:installment.amounts[0],discount:0,total:installment.amounts[0],currency:"INR"}:foundation||byUpi?courseQuote(await getAcademySettings(),method!,original.subtotal,original.discount,getCoursePrice(courseIds[0],prices).offerActive):null;
+  const quote=byUpi&&installment?{subtotal:installment.amounts[0],discount:0,total:installment.amounts[0],currency:"INR"}:foundation||byUpi?courseQuote(await getAcademySettings(),method!,original.subtotal,original.discount,getCoursePrice(courseIds[0],prices).offerActive,courseIds[0]):null;
   const pricing=quote?{...original,...quote}:original;
   const currency=quote?.currency??"EUR";
   if((foundation||byUpi)&&(!Number.isFinite(input.shownTotal)||input.shownCurrency!==currency))throw new Error("Please reload the checkout and check the currency.");
-  if(quote&&method==="paypal") lines[0]={...lines[0],priceEUR:quote.subtotal};
   if (typeof input.shownTotal === "number" && Math.abs(input.shownTotal - pricing.total) > 0.01) {
     throw new Error("The price has changed since you opened this page. Please reload it and check the new total before paying.");
   }

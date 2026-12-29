@@ -55,7 +55,8 @@ export function useCoursePrice(courseId: string) {
 export function useCourseMoney(courseId: string) {
   const { upiINR } = useLivePrices().prices;
   const rupees = Boolean(upiINR) && (hasRupeePrice(courseId) || courseId === SIX_MONTH_ID);
-  return { rupees, money: (priceEUR: number) => (rupees ? formatMoney(rupeesFor(upiINR!, priceEUR), "INR") : formatMoney(priceEUR)) };
+  /** `offer` says which of the two prices it is: the one during the offer, or the main one. */
+  return { rupees, money: (priceEUR: number, offer: boolean) => (rupees ? formatMoney(rupeesFor(upiINR!, courseId, offer), "INR") : formatMoney(priceEUR)) };
 }
 
 /** The harmoniums of the shop with their prices of today. */

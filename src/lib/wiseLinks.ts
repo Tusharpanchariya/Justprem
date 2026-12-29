@@ -1,7 +1,8 @@
-import { LEVEL_2_ID } from "@/lib/coursePricing";
-
-/** Wise links always ask for one fixed amount, so each fits exactly one order. Every other amount is paid with the bank details. */
-const WISE_LINKS = [{ courseId: LEVEL_2_ID as string, amountEUR: 425, url: "https://wise.com/pay/r/vkaaMIWPbe3Kd5Q" }];
+/**
+ * Wise links always ask for one fixed amount, so each fits exactly one order. Every other amount is paid with the bank details.
+ * Empty for now: Level 2 costs €450 and its link asked for €425. Add { courseId, amountEUR, url } when there is a new one.
+ */
+const WISE_LINKS: { courseId: string; amountEUR: number; url: string }[] = [];
 
 export function wiseLinkFor(items: { id?: string; quantity: number }[], totalEUR: number) {
   if (items.length !== 1 || items[0].quantity !== 1) return null;
