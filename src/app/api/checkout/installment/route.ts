@@ -6,7 +6,7 @@ import { createSupabaseAdminClient } from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
 
-const schema = z.object({ orderId: z.uuid(), part: z.number().int().min(2).max(12), paymentMethod: z.enum(["razorpay", "paypal", "wise"]) });
+const schema = z.object({ orderId: z.uuid(), part: z.number().int().min(2).max(12), paymentMethod: z.enum(["razorpay", "paypal", "wise", "upi"]) });
 
 /** Prepares a later installment. The answer goes to the same payment steps as every other order. */
 export async function POST(request: Request) {

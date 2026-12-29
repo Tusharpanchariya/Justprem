@@ -32,6 +32,8 @@ export interface OrderDetails {
   postalCode: string;
   items: OrderItem[];
   cartTotal: number;
+  /** EUR when empty. */
+  currency?: string;
   paymentId: string;
   paymentMethod: string;
   couponCode?: string;
@@ -44,9 +46,7 @@ export interface OrderDetails {
   installment?: { part: number; of: number; next?: { amount: number; day: string; url: string } };
 }
 
-function money(amount: number) {
-  return `EUR ${amount.toFixed(2)}`;
-}
+const moneyIn = (currency = "EUR") => (amount: number) => `${currency} ${amount.toFixed(2)}`;
 
 function invoiceNumber(paymentId: string) {
   return `JP-${paymentId.replace(/[^a-z0-9]/gi, "").slice(-16).toUpperCase() || "ORDER"}`;
@@ -55,6 +55,7 @@ function invoiceNumber(paymentId: string) {
 function createCustomerEmail(details: OrderDetails, adminEmail: string, hasBanner: boolean) {
   const safe = (value: string) => escapeHtml(value);
   const isPending = details.paymentMethod === "wise";
+  const money = moneyIn(details.currency);
   const items = details.items
     .map(
       (item) =>
@@ -153,14 +154,14 @@ export async function sendOrderEmail(details: OrderDetails) {
       replyTo: adminEmail,
       subject,
       html: customerHtml,
-      text: `Thank you for your order. Reference: ${details.paymentId}. Your invoice (${invoice.filename}) is attached.${details.installment?.next ? ` Your next installment is ${money(details.installment.next.amount)} on ${details.installment.next.day}: ${details.installment.next.url}` : ""}`,
+      text: `Thank you for your order. Reference: ${details.paymentId}. Your invoice (${invoice.filename}) is attached.${details.installment?.next ? ` Your next installment is ${moneyIn(details.currency)(details.installment.next.amount)} on ${details.installment.next.day}: ${details.installment.next.url}` : ""}`,
       attachments: customerAttachments,
     },
     {
       fromName: "JustPrem Orders",
       to: adminEmail,
       replyTo: details.email,
-      subject: `New order ${invoiceNumber(details.paymentId)} — ${money(details.cartTotal)}${details.referralCode ? ` (Ref: ${details.referralCode})` : ""}`,
+      subject: `New order ${invoiceNumber(details.paymentId)} — ${moneyIn(details.currency)(details.cartTotal)}${details.referralCode ? ` (Ref: ${details.referralCode})` : ""}`,
       html: adminHtml,
       text: `New order from ${details.name} (${details.email}). Payment method: ${details.paymentMethod.toUpperCase()}. Reference: ${details.paymentId}.${details.referralCode ? ` Referral Code: ${details.referralCode}.` : ""}`,
       attachments: [{ filename: invoice.filename, content: invoice.content, contentType: "application/pdf" }],

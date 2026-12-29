@@ -19,6 +19,8 @@ type StoredOrderConsent = {
     order_snapshot: {
       items: Array<{ id: string; name: string; quantity: number; priceEUR: number; mainPriceEUR?: number }>;
       deliveryFee: number;
+      subtotal?: number;
+      currency?: string;
       discount: number;
       paypalFee?: number;
       couponCode?: string | null;
@@ -64,6 +66,10 @@ export function buildOrderDetailsFromConsent(
   const customer = order.customer_snapshot;
   const snapshot = order.order_snapshot;
 
+  // The saved lines are in euros. An order in rupees has one course, and its price is the subtotal.
+  const rupees = snapshot.currency === "INR";
+  const items = (snapshot.items || []).map((item) => (rupees ? { ...item, priceEUR: snapshot.subtotal ?? Number(consent.order_total), mainPriceEUR: undefined } : item));
+
   return {
     email: order.customer_email,
     phone: customer.phone || "",
@@ -73,7 +79,8 @@ export function buildOrderDetailsFromConsent(
     region: customer.region || "",
     country: customer.country || "",
     postalCode: customer.postalCode || "",
-    items: snapshot.items || [],
+    items,
+    currency: snapshot.currency,
     cartTotal: Number(consent.order_total),
     couponCode: snapshot.couponCode || undefined,
     discount: snapshot.discount || 0,

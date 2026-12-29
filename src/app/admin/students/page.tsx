@@ -6,6 +6,7 @@ import { useAdminData } from "@/hooks/useAdminData";
 import { transferCode } from "@/lib/academy/courseCheckout";
 import { courseLabel } from "@/lib/academy/courseHome";
 import { ACCESS_REASONS, SOURCE_LABELS } from "@/lib/academy/reasons";
+import { formatMoney } from "@/lib/academy/courseCheckout";
 import { COURSES, formatEUR, LEVEL_1_ID } from "@/lib/coursePricing";
 
 type StudentRow = {
@@ -13,7 +14,7 @@ type StudentRow = {
   status: "active" | "sent" | "open" | "closed"; since: string; allLessonsOpen: boolean;
 };
 type Transfer = {reported:boolean; id: string; email: string; name: string; total: number; items: string; createdAt: string };
-type Installment = { orderId: string; name: string; email: string; courseId: string; amounts: number[]; paid: number[]; waiting: number[]; next: { part: number; amount: number; due: string }; link: string };
+type Installment = { orderId: string; currency: string; name: string; email: string; courseId: string; amounts: number[]; paid: number[]; waiting: number[]; next: { part: number; amount: number; due: string }; link: string };
 type Data = { students: StudentRow[]; paidWaiting: number; transfers: Transfer[]; installments: Installment[] };
 
 const STATUS = { active: "Active", sent: "Email sent", open: "Open", closed: "Closed" };
@@ -129,7 +130,7 @@ export default function AdminStudentsPage() {
               <li key={plan.orderId} className="flex flex-wrap items-center gap-x-6 gap-y-2 py-3 text-sm">
                 <span className="min-w-0 flex-1 basis-56 break-words"><strong className="font-medium">{plan.name || plan.email}</strong><br />{plan.email}</span>
                 <span className="basis-56">{courseLabel(plan.courseId)}<br />{plan.paid.length} of {plan.amounts.length} paid</span>
-                <span className="basis-40">Next: {formatEUR(plan.next.amount)}<br />{plan.waiting.includes(plan.next.part) ? "Bank transfer on its way" : adminDate(plan.next.due)}</span>
+                <span className="basis-40">Next: {formatMoney(plan.next.amount, plan.currency)}<br />{plan.waiting.includes(plan.next.part) ? "Bank transfer on its way" : adminDate(plan.next.due)}</span>
                 <a href={plan.link} target="_blank" rel="noopener noreferrer" className={LINK}>Payment link</a>
               </li>
             ))}

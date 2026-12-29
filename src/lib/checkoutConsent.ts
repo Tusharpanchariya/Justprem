@@ -1,7 +1,7 @@
 import { AURA_MINI_FINISHES } from "@/lib/data/auraFinishes";
 import { cleanSource, type VisitSource } from "@/lib/visitSource";
 import { getAcademySettings } from "@/lib/academySettings";
-import { courseQuote, DIGITAL_POLICY_VERSION, DIGITAL_TERMS } from "@/lib/academy/courseCheckout";
+import { courseQuote, hasRupeePrice, DIGITAL_POLICY_VERSION, DIGITAL_TERMS } from "@/lib/academy/courseCheckout";
 import { createClient } from "@supabase/supabase-js";
 import { mockHarmoniums } from "@/lib/data/mockProducts";
 import { isCourseComingSoon } from "@/lib/courseAvailability";
@@ -9,7 +9,7 @@ import { lookupAuthUserStatusByEmail } from "@/lib/auth/accountGuards";
 import { BOOK_ID, COURSES, isCourseProduct, LEVEL_1_ID } from "@/lib/coursePricing";
 import { getCoursePrice, type LivePrices } from "@/lib/livePrices";
 import { getLivePrices } from "@/lib/livePricesServer";
-import { INSTALLMENT_COURSE_ID, installmentName, installmentsOf, installmentTerms, type InstallmentMark } from "@/lib/installments";
+import { INSTALLMENT_COURSE_ID, installmentName, installmentsOf, installmentTerms, rupeeInstallmentsOf, type InstallmentMark } from "@/lib/installments";
 import { codeDiscount, giftDiscount } from "@/lib/orderDiscount";
 import { calculateOrderPricing, getPayPalFee, type OrderDiscount } from "@/lib/pricing";
 import { createSupabaseAdminClient, getAuthenticatedStudent } from "@/lib/supabase/server";
@@ -105,7 +105,7 @@ async function refuseOwnedCourses(courseIds: string[], userId: string) {
   }
 }
 
-export async function recordCheckoutConsent(input: CheckoutConsentInput) {
+export async function recordCheckoutConsent(input: CheckoutConsentInput, { inIndia = false } = {}) {
   if (input.accepted !== true) throw new Error("Please review and accept the applicable terms and conditions before proceeding.");
 
   const countryCode = input.countryCode?.trim().toUpperCase() ?? "";
@@ -120,7 +120,9 @@ export async function recordCheckoutConsent(input: CheckoutConsentInput) {
   const version=digital?DIGITAL_POLICY_VERSION:HARMONIUM_POLICY_VERSION;
   if(input.policyVersion!==version)throw new Error("Please review the current terms and try again.");
   const method=input.paymentMethod;
-  if(method==="upi"&&(!foundation||countryCode!=="IN"))throw new Error("UPI is available for Level 1 in India.");
+  const byUpi=method==="upi";
+  // The price in rupees is for people in India. The country on the form alone is not enough.
+  if(byUpi&&(!digital||lines.length!==1||!hasRupeePrice(courseIds[0])||countryCode!=="IN"||!inIndia))throw new Error("The price in rupees is for Level 1 and Level 2, paid by UPI from India. Please choose another way to pay.");
   if(foundation&&!["razorpay","upi","paypal","wise","loves"].includes(method??""))throw new Error("Select a payment method.");
   // Paying needs no account. A signed-in student buys courses for their own email, whatever was typed.
   const wantsLoves = Number(input.loves) > 0;
@@ -137,10 +139,12 @@ export async function recordCheckoutConsent(input: CheckoutConsentInput) {
   if (input.installments) {
     if (lines.length !== 1 || courseIds[0] !== INSTALLMENT_COURSE_ID) throw new Error("Only Level 2 can be paid in installments.");
     if (input.couponCode || wantsLoves) throw new Error("A code or loves can only be used when you pay at once.");
-    const amounts = installmentsOf(getCoursePrice(INSTALLMENT_COURSE_ID, prices));
+    const price = getCoursePrice(INSTALLMENT_COURSE_ID, prices);
+    const inEuros = installmentsOf(price);
+    const amounts = byUpi ? rupeeInstallmentsOf((await getAcademySettings()).upiINR, price) : inEuros;
     if (amounts.length !== input.installments) throw new Error("The price has changed since you opened this page. Please reload it and check the installments before paying.");
-    installment = { part: 1, of: amounts.length, amounts, startedAt: new Date().toISOString() };
-    lines[0] = { id: lines[0].id, name: installmentName(lines[0].name, 1, amounts.length), quantity: 1, priceEUR: amounts[0] };
+    installment = { part: 1, of: amounts.length, amounts, ...(byUpi ? { currency: "INR" as const } : {}), startedAt: new Date().toISOString() };
+    lines[0] = { id: lines[0].id, name: installmentName(lines[0].name, 1, amounts.length), quantity: 1, priceEUR: inEuros[0] };
   }
 
   const admin = createSupabaseAdminClient();
@@ -157,10 +161,10 @@ export async function recordCheckoutConsent(input: CheckoutConsentInput) {
     applied = code;
   }
   const original = calculateOrderPricing(lines, applied, method);
-  const quote=foundation?courseQuote(await getAcademySettings(),method!,original.subtotal,original.discount,getCoursePrice(LEVEL_1_ID,prices).offerActive):null;
+  const quote=byUpi&&installment?{subtotal:installment.amounts[0],discount:0,total:installment.amounts[0],currency:"INR"}:foundation||byUpi?courseQuote(await getAcademySettings(),method!,original.subtotal,original.discount,getCoursePrice(courseIds[0],prices).offerActive):null;
   const pricing=quote?{...original,...quote}:original;
   const currency=quote?.currency??"EUR";
-  if(foundation&&(!Number.isFinite(input.shownTotal)||input.shownCurrency!==currency))throw new Error("Please reload the checkout and check the currency.");
+  if((foundation||byUpi)&&(!Number.isFinite(input.shownTotal)||input.shownCurrency!==currency))throw new Error("Please reload the checkout and check the currency.");
   if(quote&&method==="paypal") lines[0]={...lines[0],priceEUR:quote.subtotal};
   if (typeof input.shownTotal === "number" && Math.abs(input.shownTotal - pricing.total) > 0.01) {
     throw new Error("The price has changed since you opened this page. Please reload it and check the new total before paying.");
@@ -170,9 +174,9 @@ export async function recordCheckoutConsent(input: CheckoutConsentInput) {
   const { data, error } = await database().rpc("create_checkout_consent", {
     p_email: email, p_country_code: countryCode,
     p_currency: currency, p_order_total: pricing.total,
-    p_order_snapshot: { method, ...(foundation ? {currency} : {}), items: lines, subtotal: pricing.subtotal, deliveryFee: pricing.deliveryFee, discount: pricing.discount, paypalFee: pricing.paypalFee, couponCode: applied?.code ?? null, codeCourseId: applied?.courseId ?? null, loves: applied?.loves ?? 0, referralCode, studentId: student?.id ?? null, ...(utm ? { utm } : {}), ...(installment ? { installment } : {}) },
+    p_order_snapshot: { method, ...(quote ? {currency} : {}), items: lines, subtotal: pricing.subtotal, deliveryFee: pricing.deliveryFee, discount: pricing.discount, paypalFee: pricing.paypalFee, couponCode: applied?.code ?? null, codeCourseId: applied?.courseId ?? null, loves: applied?.loves ?? 0, referralCode, studentId: student?.id ?? null, ...(utm ? { utm } : {}), ...(installment ? { installment } : {}) },
     p_customer_snapshot: { name: input.name, phone: input.phone ?? "", address: input.address ?? "", city: input.city ?? "", region: input.region ?? "", country: input.country ?? "", postalCode: input.postalCode ?? "" },
-    p_policy_version: version, p_policy_snapshot: digital ? {version, terms:installment ? `${DIGITAL_TERMS} ${installmentTerms(installment.amounts, installment.startedAt)}` : DIGITAL_TERMS} : buildPurchasePolicySnapshot(countryCode),
+    p_policy_version: version, p_policy_snapshot: digital ? {version, terms:installment ? `${DIGITAL_TERMS} ${installmentTerms(installment.amounts, installment.startedAt, installment.currency)}` : DIGITAL_TERMS} : buildPurchasePolicySnapshot(countryCode),
   });
   if (error) {
     console.error("Supabase create_checkout_consent RPC error:", error);

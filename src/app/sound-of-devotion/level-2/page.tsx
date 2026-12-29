@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { CourseInterestRegistration } from "@/components/course/CourseInterestRegistration";
-import { CourseOfferNote, CoursePrice, InstallmentNote } from "@/components/course/CoursePrice";
+import { CourseOfferNote, CoursePrice, IndiaNote, InstallmentNote } from "@/components/course/CoursePrice";
 import { Level2Enroll } from "@/components/course/Level2Enroll";
 import { COURSE_OFFERS } from "@/data/courseOffers";
 import { COURSE_INTEREST_DETAILS, isCourseComingSoon } from "@/lib/courseAvailability";
@@ -36,6 +36,7 @@ export default function SoundOfDevotionLevel2Page() {
             <p className="font-serif text-5xl text-[#efd09a] md:text-6xl"><CoursePrice courseId={LEVEL_2_ID} oldClassName="text-3xl text-ivory/70" /></p>
             <CourseOfferNote courseId={LEVEL_2_ID} className="mt-3 text-sm text-[#efd09a]" />
             <InstallmentNote className="mt-2 text-sm text-ivory/85" />
+            <IndiaNote courseId={LEVEL_2_ID} className="mt-2 text-sm text-ivory/85" />
             <p className="mt-5 inline-flex w-fit items-center border border-[#efd09a]/40 bg-white/10 px-4 py-3 text-[11px] font-bold uppercase tracking-[.16em] text-[#efd09a]">{course.status}</p>
             <ul className="my-8 space-y-3 border-t border-white/20 pt-8 text-base leading-7 text-ivory/90">
               {course.details.map((detail) => <li key={detail}>{detail}</li>)}

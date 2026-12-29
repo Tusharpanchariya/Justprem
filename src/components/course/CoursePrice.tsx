@@ -1,8 +1,9 @@
 "use client";
 
-import { useCoursePrice } from "@/hooks/useLivePrices";
-import { formatEUR } from "@/lib/coursePricing";
-import { INSTALLMENT_COURSE_ID, installmentsOf } from "@/lib/installments";
+import { useCourseMoney, useCoursePrice, useLivePrices } from "@/hooks/useLivePrices";
+import { formatMoney } from "@/lib/academy/courseCheckout";
+import { SIX_MONTH_ID } from "@/lib/coursePricing";
+import { INSTALLMENT_COURSE_ID, installmentsOf, rupeeInstallmentsOf } from "@/lib/installments";
 
 /** The old price crossed out beside the current one; only the main price once the offer is over. */
 export function CoursePrice({
@@ -15,24 +16,26 @@ export function CoursePrice({
   className?: string;
 }) {
   const { mainPriceEUR, priceEUR, offerActive } = useCoursePrice(courseId);
+  const { money } = useCourseMoney(courseId);
   return (
     <>
       {offerActive && (
         <>
           <s className={oldClassName}>
             <span className="sr-only">Old price </span>
-            {formatEUR(mainPriceEUR)}
+            {money(mainPriceEUR)}
           </s>{" "}
         </>
       )}
-      <span className={className}>{formatEUR(priceEUR)}</span>
+      <span className={className}>{money(priceEUR)}</span>
     </>
   );
 }
 
 /** Only the amount to pay, for buttons. */
 export function CourseAmount({ courseId }: { courseId: string }) {
-  return <>{formatEUR(useCoursePrice(courseId).priceEUR)}</>;
+  const { money } = useCourseMoney(courseId);
+  return <>{money(useCoursePrice(courseId).priceEUR)}</>;
 }
 
 /** "Half price until 10 January", or nothing after the offer. */
@@ -44,13 +47,25 @@ export function CourseOfferNote({ courseId, className = "" }: { courseId: string
 
 /** "or 2 monthly installments of €212.50". It changes with the price at the moment the offer ends. */
 export function InstallmentNote({ className = "" }: { className?: string }) {
-  const parts = installmentsOf(useCoursePrice(INSTALLMENT_COURSE_ID));
+  const price = useCoursePrice(INSTALLMENT_COURSE_ID);
+  const { upiINR } = useLivePrices().prices;
+  const parts = upiINR ? rupeeInstallmentsOf(upiINR, price) : installmentsOf(price);
+  const currency = upiINR ? "INR" : "EUR";
   const equal = parts.every((amount) => amount === parts[0]);
-  return <p className={className}>or {parts.length} monthly installments of {equal ? formatEUR(parts[0]) : `about ${formatEUR(Math.round(parts[0]))}`}, at no extra cost</p>;
+  return <p className={className}>or {parts.length} monthly installments of {equal ? formatMoney(parts[0], currency) : `about ${formatMoney(Math.round(parts[0]), currency)}`}, at no extra cost</p>;
 }
 
 /** " until 10 January" inside a sentence, or nothing after the offer. */
 export function CourseOfferUntil({ courseId }: { courseId: string }) {
   const { offerActive, endsLabel } = useCoursePrice(courseId);
   return offerActive && endsLabel ? <> until {endsLabel}</> : null;
+}
+
+/** Tells a visitor in India how to get the price in rupees. Nothing for everyone else. */
+export function IndiaNote({ courseId, className = "" }: { courseId: string; className?: string }) {
+  return useCourseMoney(courseId).rupees ? <p className={className}>Our price for India, paid by UPI</p> : null;
+}
+
+export function LevelThreePrice() {
+  return <>{useCourseMoney(SIX_MONTH_ID).money(2000)}</>;
 }

@@ -1,4 +1,5 @@
 import { after, NextResponse } from "next/server";
+import { visitorInIndia } from "@/lib/academy/courseCheckout";
 import { sendTransferMails } from "@/lib/academy/transferOrder";
 import { recordCheckoutConsent, updateCheckoutPayment } from "@/lib/checkoutConsent";
 import { checkRateLimit, getClientIp } from "@/lib/security/rateLimit";
@@ -8,7 +9,7 @@ export const maxDuration = 60;
 
 export async function POST(request: Request) {
   try {
-    const result = await recordCheckoutConsent(await request.json());
+    const result = await recordCheckoutConsent(await request.json(), { inIndia: visitorInIndia(request) });
     if (result.orderId) {
       // A Wise course order counts from here on, also when the buyer never comes back to press "I have paid".
       await updateCheckoutPayment(result.consentId, { provider: "wise", status: "awaiting_payment", reference: result.consentId });

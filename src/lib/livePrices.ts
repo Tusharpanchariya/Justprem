@@ -15,6 +15,8 @@ export type LivePrices = {
   /** By the id a harmonium has in this shop. */
   harmoniums: Record<string, number>;
   courses: Record<string, CoursePrices>;
+  /** Only for a visitor in India: the price of Level 1 in rupees, see rupeesFor. */
+  upiINR?: number | null;
 };
 
 export const CODE_PRICES: LivePrices = {

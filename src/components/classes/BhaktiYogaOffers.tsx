@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CourseOfferNote, CoursePrice, InstallmentNote } from "@/components/course/CoursePrice";
+import { CourseOfferNote, CoursePrice, IndiaNote, InstallmentNote, LevelThreePrice } from "@/components/course/CoursePrice";
 import { COURSE_OFFERS } from "@/data/courseOffers";
 import { COURSE_INTEREST_DETAILS } from "@/lib/courseAvailability";
 import { COURSES, LEVEL_1_ID, LEVEL_2_ID, SIX_MONTH_ID } from "@/lib/coursePricing";
@@ -62,6 +62,7 @@ export function BhaktiYogaOffers() {
           <p className="mt-6 text-sm leading-6 text-charcoal/70">{level1.description}</p>
           <p className="mt-10 font-serif text-5xl text-[#ad684d] md:text-6xl"><CoursePrice courseId={LEVEL_1_ID} oldClassName="text-3xl text-charcoal/50" /></p>
           <CourseOfferNote courseId={LEVEL_1_ID} className="mt-3 text-sm text-[#567262]" />
+          <IndiaNote courseId={LEVEL_1_ID} className="mt-2 text-sm text-charcoal/75" />
           <ul className={`${DETAILS} border-charcoal/15 text-charcoal/70`}>{items(level1.details)}</ul>
           <Link href={COURSES[LEVEL_1_ID].route} className={LIGHT_LINK}>View full curriculum ↗</Link>
         </article>
@@ -73,6 +74,7 @@ export function BhaktiYogaOffers() {
           <p className="mt-10 font-serif text-5xl text-[#efd09a] md:text-6xl"><CoursePrice courseId={LEVEL_2_ID} oldClassName="text-3xl text-ivory/70" /></p>
           <CourseOfferNote courseId={LEVEL_2_ID} className="mt-3 text-sm text-[#efd09a]" />
           <InstallmentNote className="mt-2 text-sm text-ivory/85" />
+          <IndiaNote courseId={LEVEL_2_ID} className="mt-2 text-sm text-ivory/85" />
           <p className={`${STATUS} border-[#efd09a]/40 bg-white/10 text-[#efd09a]`}>{level2.status}</p>
           <ul className={`${DETAILS} border-white/20 text-ivory/85`}>{items(level2.details)}</ul>
           <div className="mt-auto pt-12">
@@ -84,7 +86,7 @@ export function BhaktiYogaOffers() {
           <CardLabel number="03" category={sixMonths.category} />
           <h3 className={TITLE}>{sixMonths.title}</h3>
           <p className="mt-6 text-sm leading-6 text-charcoal/70">{sixMonths.description}</p>
-          <p className="mt-10 font-serif text-5xl text-[#ad684d] md:text-6xl">{sixMonths.price}</p>
+          <p className="mt-10 font-serif text-5xl text-[#ad684d] md:text-6xl"><LevelThreePrice /></p>
           <p className="mt-3 text-sm text-[#567262]">{sixMonths.priceNote}</p>
           <p className={`${STATUS} border-[#ad684d] bg-[#ad684d] text-ivory shadow-sm`}><span aria-hidden="true" className="h-2 w-2 rounded-full bg-[#efd09a]" />{sixMonths.status}</p>
           <ul className={`${DETAILS} border-charcoal/15 text-charcoal/70`}>{items(sixMonths.details)}</ul>

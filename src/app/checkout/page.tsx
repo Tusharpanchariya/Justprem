@@ -12,10 +12,10 @@ import Link from "next/link";
 import { CourseOfferNote } from "@/components/course/CoursePrice";
 import { useCoursePrice, useLivePrices } from "@/hooks/useLivePrices";
 import { getCoursePrice } from "@/lib/livePrices";
-import { courseQuote, displayPrice, DIGITAL_POLICY_VERSION, DIGITAL_TERMS, paymentDefaults, transferCode, type CourseMethod } from "@/lib/academy/courseCheckout";
+import { courseQuote, displayPrice, formatMoney, hasRupeePrice, DIGITAL_POLICY_VERSION, DIGITAL_TERMS, paymentDefaults, transferCode, type CourseMethod } from "@/lib/academy/courseCheckout";
 import { LEVEL_1_ID, formatEUR, isCourseProduct, PAYPAL_COURSE_FEE_PERCENT } from "@/lib/coursePricing";
 import { wiseLinkFor } from "@/lib/wiseLinks";
-import { INSTALLMENT_COURSE_ID, installmentDay, installmentDue, installmentsOf, installmentTerms } from "@/lib/installments";
+import { INSTALLMENT_COURSE_ID, installmentDay, installmentDue, installmentsOf, installmentTerms, rupeeInstallmentsOf } from "@/lib/installments";
 import { visitFromIndia, visitSource } from "@/lib/visitSource";
 import { getDeliveryFee, getPayPalFee, type OrderDiscount } from "@/lib/pricing";
 import { LovesLine } from "@/components/commerce/LovesLine";
@@ -84,16 +84,20 @@ export default function CheckoutPage() {
   const previousFingerprint = useRef("");
   const deliveryFee = getDeliveryFee(items);
   const foundation=courseOnly&&items.length===1&&courseKey===LEVEL_1_ID;
-  const indian=foundation&&countryCode==="IN";
+  // Level 1 and Level 2 have a price in rupees, for a visitor in India who pays by UPI. The server checks both again.
+  const upiINR=prices.upiINR;
+  const indian=Boolean(upiINR)&&courseOnly&&items.length===1&&hasRupeePrice(courseKey)&&countryCode==="IN";
   const paymentMethod=chosenMethod==="upi"&&!indian?"razorpay":chosenMethod??(indian?"upi":"razorpay");
-  const quoteFor=(method:string)=>courseQuote(settings,method,cartTotal,appliedCoupon?.discount??0,offerActive);
-  const quote=foundation?quoteFor(paymentMethod):null;
+  const quoteFor=(method:string)=>courseQuote({...settings,upiINR:upiINR??settings.upiINR},method,cartTotal,appliedCoupon?.discount??0,offerActive);
+  const byUpi=paymentMethod==="upi";
+  const quote=foundation||byUpi?quoteFor(paymentMethod):null;
   const currency=quote?.currency??"EUR";
   const methods:CourseMethod[]=indian?["upi","razorpay","wise","paypal"]:["razorpay","wise","paypal"];
   const labels={razorpay:"Card · by Razorpay",upi:"UPI · for India, by Razorpay",wise:"Wise",paypal:"PayPal"};
   // Level 2 on its own can be paid in parts. The number of parts follows the live price.
   const canSplit = courseOnly && items.length === 1 && courseKey === INSTALLMENT_COURSE_ID;
-  const parts = canSplit ? installmentsOf(getCoursePrice(INSTALLMENT_COURSE_ID, prices, now)) : [];
+  const splitPrice = getCoursePrice(INSTALLMENT_COURSE_ID, prices, now);
+  const parts = !canSplit ? [] : byUpi && upiINR ? rupeeInstallmentsOf(upiINR, splitPrice) : installmentsOf(splitPrice);
   const splitting = canSplit && inParts && !appliedCoupon;
   const paypalFee = getPayPalFee(items, appliedCoupon, paymentMethod);
   const payPalExtra = getPayPalFee(items, appliedCoupon, "paypal");
@@ -146,6 +150,13 @@ export default function CheckoutPage() {
       setAppliedCoupon(result.coupon); setCouponInput(result.coupon.code ?? "");
     } catch { setCouponError("There is no connection. Please try again."); }
   };
+  // A visitor in India starts with India and the price in rupees, as the course page showed it.
+  const countryGuessed = useRef(false);
+  useEffect(() => {
+    if (!upiINR || countryGuessed.current) return;
+    countryGuessed.current = true;
+    queueMicrotask(() => { setCountry((current) => current || "India"); setCountryCode((current) => current || "IN"); });
+  }, [upiINR]);
   // From "Pay in installments" on the course page.
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get("plan") === "installments") queueMicrotask(() => setInParts(true));
@@ -298,7 +309,7 @@ export default function CheckoutPage() {
         name: "JustPrem",
         description: courseOnly ? items.map((item) => item.name).join(", ") : "Instrument Purchase",
         order_id: orderData.id,
-        ...(foundation?{config:{display:{blocks:{choice:{name:labels[paymentMethod],instruments:[{method:paymentMethod==="upi"?"upi":"card"}]}},sequence:["block.choice"],preferences:{show_default_blocks:false}}}}:{}),
+        ...(foundation||byUpi?{config:{display:{blocks:{choice:{name:labels[paymentMethod],instruments:[{method:paymentMethod==="upi"?"upi":"card"}]}},sequence:["block.choice"],preferences:{show_default_blocks:false}}}}:{}),
         handler: async function (response: RazorpayPaymentResponse) {
           try {
             const verificationResponse = await fetch("/api/checkout/razorpay/verify", {
@@ -451,7 +462,7 @@ export default function CheckoutPage() {
                     country={country}
                     setCountry={setCountry}
                     countryCode={countryCode}
-                    setCountryCode={(code)=>{setCountryCode(code);if(foundation)setPaymentMethod(undefined)}}
+                    setCountryCode={(code)=>{setCountryCode(code);if(foundation||canSplit)setPaymentMethod(undefined)}}
                     postalCode={postalCode}
                     setPostalCode={setPostalCode}
                     countryOnly={courseOnly}
@@ -472,11 +483,11 @@ export default function CheckoutPage() {
                         {split ? (
                           <span className="mt-2 block space-y-1 text-sm text-charcoal/75">
                             {parts.map((amount, index) => (
-                              <span key={index} className="flex justify-between gap-4"><span>{index ? installmentDay(installmentDue(now, index + 1)) : "Today"}</span><strong className="font-medium">{formatEUR(amount)}</strong></span>
+                              <span key={index} className="flex justify-between gap-4"><span>{index ? installmentDay(installmentDue(now, index + 1)) : "Today"}</span><strong className="font-medium">{formatMoney(amount, currency)}</strong></span>
                             ))}
                             <span className="block pt-1 text-xs text-charcoal/65">{appliedCoupon ? "A code or loves can only be used when you pay at once." : "No extra cost. Your course opens after the first installment."}</span>
                           </span>
-                        ) : <span className="mt-1 block text-sm text-charcoal/75">{formatEUR(Math.max(0, cartTotal - (appliedCoupon?.discount ?? 0)))}</span>}
+                        ) : <span className="mt-1 block text-sm text-charcoal/75">{formatMoney(quote?.total ?? Math.max(0, cartTotal - (appliedCoupon?.discount ?? 0)), currency)}</span>}
                       </span>
                     </label>
                   ))}
@@ -495,6 +506,10 @@ export default function CheckoutPage() {
                       <span className="flex-1">{labels[method]}</span><strong>{displayPrice(amount.total,amount.currency)}</strong>
                     </label>
                   }):<>
+                  {indian && <label className={`flex cursor-pointer items-center gap-4 rounded-lg border p-4 transition-colors ${byUpi ? "border-forest bg-forest/5" : "border-charcoal/20 hover:border-charcoal/40"}`}>
+                    <input type="radio" name="payment_method" value="upi" checked={byUpi} onChange={() => { setPaymentMethod("upi"); setCheckoutError(""); }} className="accent-forest" />
+                    <span><span className="block font-medium text-charcoal">UPI, our price for India</span><span className="mt-1 block text-xs text-charcoal/65">{displayPrice(quoteFor("upi").total, "INR")}, from any UPI app. The other ways to pay are in euros.</span></span>
+                  </label>}
                   <label className={`flex items-center gap-4 p-4 rounded-lg border cursor-pointer transition-colors ${paymentMethod === 'razorpay' ? 'border-forest bg-forest/5' : 'border-charcoal/20 hover:border-charcoal/40'}`}>
                     <input 
                       type="radio" 
@@ -505,7 +520,7 @@ export default function CheckoutPage() {
                       className="accent-forest"
                     />
                     <div>
-                      <h3 className="font-medium text-charcoal">Pay with Razorpay (Cards, UPI, Netbanking)</h3>
+                      <h3 className="font-medium text-charcoal">{indian ? "Card, by Razorpay" : "Pay with Razorpay (Cards, UPI, Netbanking)"}</h3>
                       <p className="text-xs text-charcoal/60 mt-1">Instant secure payment processing in EUR.</p>
                     </div>
                   </label>
@@ -551,7 +566,7 @@ export default function CheckoutPage() {
               
               <div className="bg-white/50 p-6 rounded-lg border border-charcoal/10">
                 <h3 className="font-medium text-charcoal mb-2">Secure Payment</h3>
-                {foundation ? <p>{paymentMethod==="wise"?"Continue to get your Wise link and order number.":"Your course opens when payment is confirmed."}</p> : paymentMethod === 'razorpay' ? (
+                {foundation || byUpi ? <p>{paymentMethod==="wise"?"Continue to get your Wise link and order number.":"Your course opens when payment is confirmed."}</p> : paymentMethod === 'razorpay' ? (
                   <>
                     <p className="text-charcoal/80 text-sm leading-relaxed mb-4">
                       Your payment is processed securely via Razorpay. We support all major Credit/Debit cards, UPI, and Netbanking.
@@ -585,7 +600,7 @@ export default function CheckoutPage() {
               </div>
               </>}
               
-              {!freeByCode && courseOnly && <label className="flex gap-3 text-sm leading-relaxed"><input required type="checkbox" checked={termsAreCurrent} onChange={e=>{setTermsAccepted(e.target.checked);setAcceptedFingerprint(e.target.checked?checkoutFingerprint:"");setTermsError(false)}}/><span>{DIGITAL_TERMS}{splitting && ` ${installmentTerms(parts, now)}`}</span></label>}
+              {!freeByCode && courseOnly && <label className="flex gap-3 text-sm leading-relaxed"><input required type="checkbox" checked={termsAreCurrent} onChange={e=>{setTermsAccepted(e.target.checked);setAcceptedFingerprint(e.target.checked?checkoutFingerprint:"");setTermsError(false)}}/><span>{DIGITAL_TERMS}{splitting && ` ${installmentTerms(parts, now, currency)}`}</span></label>}
               {!freeByCode && !courseOnly && <PurchaseTermsAgreement countryCode={countryCode} accepted={termsAreCurrent} onAcceptedChange={(value) => { setTermsAccepted(value); setAcceptedFingerprint(value ? checkoutFingerprint : ""); if (value) setTermsError(false); }} showError={termsError && !termsAreCurrent} />}
               {checkoutError && <p role="alert" className="border border-red-200 bg-red-50 p-4 text-sm text-red-800">{checkoutError}</p>}
               
@@ -639,7 +654,7 @@ export default function CheckoutPage() {
                     </div>
                   </div>
                   <div className="shrink-0 pl-3 text-right text-sm tracking-widest">
-                    {!foundation && isCourseProduct(item.id) && getCoursePrice(item.id, prices, now).offerActive && (
+                    {!foundation && !byUpi && isCourseProduct(item.id) && getCoursePrice(item.id, prices, now).offerActive && (
                       <s className="mr-2 text-charcoal/50">
                         <span className="sr-only">Old price </span>
                         {formatEUR(getCoursePrice(item.id, prices, now).mainPriceEUR)}
@@ -700,7 +715,7 @@ export default function CheckoutPage() {
             )}
             {splitting && (
               <div className="mt-4 border-t border-forest/30 pt-4 text-forest">
-                <div className="flex items-end justify-between"><span className="text-sm uppercase tracking-widest">To pay today</span><span className="font-serif text-2xl">{formatEUR(orderTotal)}</span></div>
+                <div className="flex items-end justify-between"><span className="text-sm uppercase tracking-widest">To pay today</span><span className="font-serif text-2xl">{formatMoney(orderTotal, currency)}</span></div>
                 <p className="mt-2 text-sm text-charcoal/75">Installment 1 of {parts.length}</p>
               </div>
             )}

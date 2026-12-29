@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useState } from "react";
+import { FormEvent, useState, type ReactNode } from "react";
 
 /** The words of a page that gathers people for the next circle. Without them the page speaks about a course that is not open yet. */
-export type CircleWords = { eyebrow: string; title: string; titleEnd: string; paragraphs: string[]; facts?: string[]; button: string; formTitle: string; thanks: string };
+export type CircleWords = { eyebrow: string; title: string; titleEnd: string; paragraphs: string[]; facts?: ReactNode[]; button: string; formTitle: string; thanks: string };
 type Props = { courseId: string; courseTitle: string; circle?: CircleWords };
 
 export function CourseInterestRegistration({ courseId, courseTitle, circle }: Props) {
@@ -43,7 +43,7 @@ export function CourseInterestRegistration({ courseId, courseTitle, circle }: Pr
         <h1 className="mt-6 font-serif text-[clamp(2.8rem,6vw,5.2rem)] leading-[.9] tracking-[-.04em]">{circle?.title ?? "The Journey"}<br/><em className="text-[#ad684d]">{circle?.titleEnd ?? "Begins Soon!"}</em></h1>
         {circle ? <>
           {circle.paragraphs.map((text, index) => <p key={text} className={`${index ? "mt-4" : "mt-8"} text-base leading-7 text-charcoal/75`}>{text}</p>)}
-          {circle.facts && <ul className="mt-8 grid gap-x-8 border-t border-charcoal/15 sm:grid-cols-2">{circle.facts.map((fact) => <li key={fact} className="border-b border-charcoal/15 py-3 text-base">{fact}</li>)}</ul>}
+          {circle.facts && <ul className="mt-8 grid gap-x-8 border-t border-charcoal/15 sm:grid-cols-2">{circle.facts.map((fact, index) => <li key={index} className="border-b border-charcoal/15 py-3 text-base">{fact}</li>)}</ul>}
         </> : <>
         <p className="mt-8 text-base leading-7 text-charcoal/75">We are currently preparing this course to offer you the best possible learning experience. Registrations of interest are now open.</p>
         <p className="mt-4 text-base leading-7 text-charcoal/75">Be the first to know when the course officially launches. Submit your details below, and we will notify you as soon as enrollment becomes available.</p>

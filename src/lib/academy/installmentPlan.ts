@@ -1,9 +1,9 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { DIGITAL_POLICY_VERSION } from "@/lib/academy/courseCheckout";
+import { DIGITAL_POLICY_VERSION, formatMoney } from "@/lib/academy/courseCheckout";
 import { courseTitle } from "@/lib/academy/courseHome";
 import { academyMail, firstNameOf } from "@/lib/academyMail";
 import type { OrderSnapshot } from "@/lib/checkoutConsent";
-import { COURSES, formatEUR, isCourseProduct } from "@/lib/coursePricing";
+import { COURSES, isCourseProduct } from "@/lib/coursePricing";
 import { installmentDay, installmentDue, installmentName, installmentPath, type InstallmentMark } from "@/lib/installments";
 import { sendTransactionalEmails } from "@/lib/mailer";
 import { siteUrl } from "@/lib/siteUrl";
@@ -26,6 +26,7 @@ export type InstallmentPlan = {
   email: string;
   name: string;
   amounts: number[];
+  currency: "EUR" | "INR";
   startedAt: string;
   /** The parts that are paid, such as [1, 2]. */
   paid: number[];
@@ -49,6 +50,7 @@ function toPlan(first: PlanOrder, later: PlanOrder[]): InstallmentPlan | null {
     email: first.customer_email,
     name: first.customer_name ?? "",
     amounts: installment.amounts,
+    currency: installment.currency ?? "EUR",
     startedAt: installment.startedAt,
     paid,
     waiting: partsWith("awaiting_payment", "wise").filter((entry) => !paid.includes(entry)),
@@ -86,21 +88,23 @@ export async function openInstallments(admin: SupabaseClient) {
 }
 
 /** The order for the next part. The amount is the one agreed on the first day, never one from the browser. */
-export async function startInstallment(admin: SupabaseClient, orderId: string, part: number, method: "razorpay" | "paypal" | "wise") {
+export async function startInstallment(admin: SupabaseClient, orderId: string, part: number, method: "razorpay" | "paypal" | "wise" | "upi") {
   const found = await installmentPlan(admin, orderId);
   if (!found) throw new Error("This payment link is not known. Please write to us and we will help you.");
   const { order, plan } = found;
   if (!plan.next || plan.next.part !== part) throw new Error("This installment is paid already. Please reload the page.");
   const { installment, items, studentId } = order.order_snapshot;
   const amount = plan.next.amount;
-  const line = { ...items[0], name: installmentName(COURSES[plan.courseId].orderName, part, installment.of), quantity: 1, priceEUR: amount };
-  const mark: InstallmentMark = { part, of: installment.of, amounts: installment.amounts, startedAt: installment.startedAt, firstOrderId: order.id };
+  const rupees = plan.currency === "INR";
+  if (rupees !== (method === "upi")) throw new Error(rupees ? "These installments are in rupees and paid by UPI." : "Please choose card, PayPal or bank transfer.");
+  const line = { ...items[0], name: installmentName(COURSES[plan.courseId].orderName, part, installment.of), quantity: 1, ...(rupees ? {} : { priceEUR: amount }) };
+  const mark: InstallmentMark = { part, of: installment.of, amounts: installment.amounts, ...(rupees ? { currency: "INR" as const } : {}), startedAt: installment.startedAt, firstOrderId: order.id };
   const { data, error } = await admin.rpc("create_checkout_consent", {
     p_email: order.customer_email,
     p_country_code: order.country_code,
-    p_currency: "EUR",
+    p_currency: plan.currency,
     p_order_total: amount,
-    p_order_snapshot: { method, items: [line], subtotal: amount, deliveryFee: 0, discount: 0, paypalFee: 0, couponCode: null, codeCourseId: null, loves: 0, referralCode: null, studentId: studentId ?? null, installment: mark },
+    p_order_snapshot: { method, ...(rupees ? { currency: "INR" } : {}), items: [line], subtotal: amount, deliveryFee: 0, discount: 0, paypalFee: 0, couponCode: null, codeCourseId: null, loves: 0, referralCode: null, studentId: studentId ?? null, installment: mark },
     p_customer_snapshot: order.customer_snapshot,
     p_policy_version: DIGITAL_POLICY_VERSION,
     p_policy_snapshot: { version: DIGITAL_POLICY_VERSION, terms: `Installment ${part} of ${installment.of}. The terms were accepted with the first order ${order.id}.` },
@@ -152,11 +156,11 @@ export async function sendInstallmentReminders(admin: SupabaseClient, now = Date
         paragraphs: [
           `Dear ${firstNameOf(plan.name)},`,
           late
-            ? `Installment ${part} of ${plan.amounts.length} for ${course} was planned for ${day}. It is ${formatEUR(amount)}.`
-            : `Thank you for singing with us. Installment ${part} of ${plan.amounts.length} for ${course} is planned for ${day}. It is ${formatEUR(amount)}.`,
+            ? `Installment ${part} of ${plan.amounts.length} for ${course} was planned for ${day}. It is ${formatMoney(amount, plan.currency)}.`
+            : `Thank you for singing with us. Installment ${part} of ${plan.amounts.length} for ${course} is planned for ${day}. It is ${formatMoney(amount, plan.currency)}.`,
           "Nothing is taken automatically. Please use the button below when you are ready.",
         ],
-        button: { label: `Pay ${formatEUR(amount)}`, url: siteUrl() + installmentPath(plan.orderId) },
+        button: { label: `Pay ${formatMoney(amount, plan.currency)}`, url: siteUrl() + installmentPath(plan.orderId) },
         after: ["Do you need a little more time? Just reply to this email."],
       }),
     ];
@@ -165,7 +169,7 @@ export async function sendInstallmentReminders(admin: SupabaseClient, now = Date
         academyMail({
           to: TEAM_EMAIL,
           signed: false,
-          subject: `Installment not paid yet: ${plan.name || plan.email}, ${formatEUR(amount)}`.replace(/[\r\n]+/g, " "),
+          subject: `Installment not paid yet: ${plan.name || plan.email}, ${formatMoney(amount, plan.currency)}`.replace(/[\r\n]+/g, " "),
           heading: "An installment is late",
           paragraphs: [`${plan.name || plan.email} (${plan.email}) has not paid installment ${part} of ${plan.amounts.length} for ${course}. It was planned for ${day}. A reminder went out today. The course stays open until you close it.`],
           button: { label: "Open the students page", url: `${siteUrl()}/admin/students` },

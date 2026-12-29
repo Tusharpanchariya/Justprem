@@ -40,7 +40,6 @@ export const COURSE_OFFERS = {
     title: "Six months of sādhanā",
     description:
       "Not a class, but a small circle of five. For half a year you live with the music, the philosophy and your own daily practice, with your teachers beside you.",
-    price: "€2,000",
     priceNote: "or in installments that we agree with you",
     status: "The next circle · only 5 places",
     details: [

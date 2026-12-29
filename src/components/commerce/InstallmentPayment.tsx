@@ -3,14 +3,15 @@
 import Script from "next/script";
 import { useState } from "react";
 import { PayPalButton } from "@/components/commerce/PayPalButton";
-import { formatEUR } from "@/lib/coursePricing";
+import { formatMoney } from "@/lib/academy/courseCheckout";
 import { installmentDay, installmentDue } from "@/lib/installments";
 
-type Method = "razorpay" | "paypal" | "wise";
+type Method = "razorpay" | "paypal" | "wise" | "upi";
 type Props = {
   orderId: string;
   course: string;
   amounts: number[];
+  currency: string;
   startedAt: string;
   paid: number[];
   waiting: number[];
@@ -23,6 +24,9 @@ const METHODS: [Method, string, string][] = [
   ["wise", "Bank transfer (Wise)", "We confirm it as soon as the money arrives"],
 ];
 
+const ONLY_UPI = { display: { blocks: { choice: { name: "UPI", instruments: [{ method: "upi" }] } }, sequence: ["block.choice"], preferences: { show_default_blocks: false } } };
+const UPI: typeof METHODS = [["upi", "UPI", "From any UPI app, by Razorpay"]];
+
 async function post<T>(url: string, body: unknown): Promise<T> {
   const response = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   const answer = (await response.json().catch(() => ({}))) as T & { error?: string };
@@ -31,8 +35,8 @@ async function post<T>(url: string, body: unknown): Promise<T> {
 }
 
 /** The later installments of a course, one at a time. */
-export function InstallmentPayment({ orderId, course, amounts, startedAt, paid, waiting, next }: Props) {
-  const [method, setMethod] = useState<Method>("razorpay");
+export function InstallmentPayment({ orderId, course, amounts, currency, startedAt, paid, waiting, next }: Props) {
+  const [method, setMethod] = useState<Method>(currency === "INR" ? "upi" : "razorpay");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [paidNow, setPaidNow] = useState(false);
@@ -63,6 +67,7 @@ export function InstallmentPayment({ orderId, course, amounts, startedAt, paid, 
         name: "JustPrem",
         description: `${course}, installment ${next.part} of ${amounts.length}`,
         order_id: order.id,
+        ...(method === "upi" ? { config: ONLY_UPI } : {}),
         theme: { color: "#2c1810" },
         handler: async (answer: { razorpay_payment_id: string; razorpay_signature: string }) => {
           setBusy(true);
@@ -98,7 +103,7 @@ export function InstallmentPayment({ orderId, course, amounts, startedAt, paid, 
             return (
               <li key={part} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 py-4">
                 <span>{part}. {installmentDay(installmentDue(startedAt, part))}</span>
-                <span className="flex items-center gap-4"><strong className="font-medium">{formatEUR(amount)}</strong><span className={`min-w-20 text-right text-sm ${isPaid(part) ? "text-[#567262]" : "text-charcoal/65"}`}>{isPaid(part) ? "Paid ✓" : waiting.includes(part) ? "On its way" : "Open"}</span></span>
+                <span className="flex items-center gap-4"><strong className="font-medium">{formatMoney(amount, currency)}</strong><span className={`min-w-20 text-right text-sm ${isPaid(part) ? "text-[#567262]" : "text-charcoal/65"}`}>{isPaid(part) ? "Paid ✓" : waiting.includes(part) ? "On its way" : "Open"}</span></span>
               </li>
             );
           })}
@@ -109,7 +114,7 @@ export function InstallmentPayment({ orderId, course, amounts, startedAt, paid, 
 
         {transfer && next && (
           <div role="status" className="mt-8 border border-[#567262]/40 bg-[#f4efe5] p-6 leading-7">
-            <h2 className="font-serif text-2xl">Please transfer {formatEUR(next.amount)}</h2>
+            <h2 className="font-serif text-2xl">Please transfer {formatMoney(next.amount, currency)}</h2>
             <p className="mt-3">Account: vitthal prem travels llp<br />IBAN: BE75 9059 5938 2951<br />BIC: TRWIBEB1XXX</p>
             <p className="mt-3">Write this number in the message:<br /><strong className="break-all font-medium">{transfer}</strong></p>
             <p className="mt-3 text-sm text-charcoal/75">These details are in your email too. We confirm the payment as soon as the money arrives.</p>
@@ -118,10 +123,10 @@ export function InstallmentPayment({ orderId, course, amounts, startedAt, paid, 
 
         {next && !paidNow && !transfer && (
           <section className="mt-10">
-            <h2 className="font-serif text-2xl">Pay installment {next.part} of {amounts.length}: {formatEUR(next.amount)}</h2>
+            <h2 className="font-serif text-2xl">Pay installment {next.part} of {amounts.length}: {formatMoney(next.amount, currency)}</h2>
             {onItsWay && <p className="mt-3 border-l-2 border-[#ad684d] pl-4 leading-7">You chose a bank transfer for this installment. If you have sent it already, there is nothing else to do.</p>}
             <div className="mt-5 space-y-3">
-              {METHODS.map(([id, label, hint]) => (
+              {(currency === "INR" ? UPI : METHODS).map(([id, label, hint]) => (
                 <label key={id} className={`flex cursor-pointer items-center gap-4 rounded-lg border p-4 ${method === id ? "border-forest bg-forest/5" : "border-charcoal/20 hover:border-charcoal/40"}`}>
                   <input type="radio" name="method" checked={method === id} onChange={() => { setMethod(id); setError(""); }} className="accent-forest" />
                   <span><span className="block font-medium">{label}</span><span className="text-sm text-charcoal/65">{hint}</span></span>
@@ -141,7 +146,7 @@ export function InstallmentPayment({ orderId, course, amounts, startedAt, paid, 
                 />
               ) : (
                 <button type="button" onClick={() => void pay()} disabled={busy} className="min-h-14 w-full cursor-pointer bg-forest px-6 text-xs uppercase tracking-[.18em] text-ivory hover:bg-forest/90 disabled:cursor-wait disabled:opacity-50">
-                  {busy ? "One moment…" : method === "wise" ? "Show me the bank details" : `Pay ${formatEUR(next.amount)}`}
+                  {busy ? "One moment…" : method === "wise" ? "Show me the bank details" : `Pay ${formatMoney(next.amount, currency)}`}
                 </button>
               )}
             </div>

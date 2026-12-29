@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { LevelThreePrice } from "@/components/course/CoursePrice";
 import { CourseInterestRegistration } from "@/components/course/CourseInterestRegistration";
 import { COURSE_INTEREST_DETAILS } from "@/lib/courseAvailability";
 import { SIX_MONTH_ID } from "@/lib/coursePricing";
@@ -23,7 +24,7 @@ export default function SixMonthImmersionPage() {
         title: "Five seats.",
         titleEnd: "Six months.",
         paragraphs,
-        facts: ["Only 5 places", "20 live sessions", "Six months together", "€2,000, installments available"],
+        facts: ["Only 5 places", "20 live sessions", "Six months together", <><LevelThreePrice />, installments available</>],
         formTitle: "Ask for your place",
         button: "Ask for my place",
         thanks: "We will write to you personally about the next circle, the free places and paying in installments. There is nothing to pay now.",

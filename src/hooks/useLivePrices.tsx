@@ -1,6 +1,8 @@
 "use client";
 
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { formatMoney, hasRupeePrice, rupeesFor } from "@/lib/academy/courseCheckout";
+import { SIX_MONTH_ID } from "@/lib/coursePricing";
 import { mockHarmoniums } from "@/lib/data/mockProducts";
 import { CODE_PRICES, getCoursePrice, type LivePrices } from "@/lib/livePrices";
 
@@ -47,6 +49,13 @@ export const useLivePrices = () => useContext(Prices);
 export function useCoursePrice(courseId: string) {
   const { prices, now } = useLivePrices();
   return getCoursePrice(courseId, prices, now);
+}
+
+/** Writes a course price the way this visitor pays it: in rupees for a visitor in India, in euros everywhere else. */
+export function useCourseMoney(courseId: string) {
+  const { upiINR } = useLivePrices().prices;
+  const rupees = Boolean(upiINR) && (hasRupeePrice(courseId) || courseId === SIX_MONTH_ID);
+  return { rupees, money: (priceEUR: number) => (rupees ? formatMoney(rupeesFor(upiINR!, priceEUR), "INR") : formatMoney(priceEUR)) };
 }
 
 /** The harmoniums of the shop with their prices of today. */

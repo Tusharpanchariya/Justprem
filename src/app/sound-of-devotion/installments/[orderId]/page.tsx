@@ -20,6 +20,6 @@ export default async function InstallmentsPage({ params }: { params: Promise<{ o
       </main>
     );
   }
-  const { amounts, startedAt, paid, waiting, next } = found.plan;
-  return <InstallmentPayment orderId={found.plan.orderId} course={courseTitle(found.plan.courseId)} amounts={amounts} startedAt={startedAt} paid={paid} waiting={waiting} next={next} />;
+  const { amounts, currency, startedAt, paid, waiting, next } = found.plan;
+  return <InstallmentPayment orderId={found.plan.orderId} course={courseTitle(found.plan.courseId)} amounts={amounts} currency={currency} startedAt={startedAt} paid={paid} waiting={waiting} next={next} />;
 }
