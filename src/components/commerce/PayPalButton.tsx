@@ -39,6 +39,8 @@ export type OpenedPayment = { emailSent?: boolean; courseId?: string | null; nex
 type PayPalButtonProps = {
   items: CartItem[];
   couponCode?: string;
+  /** Where the order is prepared. The later installments have their own address. */
+  prepareUrl?: string;
   consentInput: Record<string, unknown>;
   termsAccepted: boolean;
   validateCheckout: () => boolean;
@@ -49,6 +51,7 @@ type PayPalButtonProps = {
 export function PayPalButton({
   items,
   couponCode,
+  prepareUrl = "/api/checkout/accept-terms",
   consentInput,
   termsAccepted,
   validateCheckout,
@@ -90,7 +93,7 @@ export function PayPalButton({
           setError("");
           lastActionErrorRef.current = "";
           latestRef.current.onProcessingChange(true);
-          const response = await fetch("/api/checkout/accept-terms", {
+          const response = await fetch(prepareUrl, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ ...latestRef.current.consentInput, utm: visitSource(), accepted: latestRef.current.termsAccepted, items: latestRef.current.items, couponCode: latestRef.current.couponCode, policyVersion: latestRef.current.consentInput.policyVersion }),
@@ -149,7 +152,7 @@ export function PayPalButton({
         setError("PayPal is unavailable at the moment. Please try again later.");
         latestRef.current.onProcessingChange(false);
       });
-  }, [isSdkReady]);
+  }, [isSdkReady, prepareUrl]);
 
   if (!clientId) {
     return <p className="text-sm text-red-700">PayPal is not configured yet.</p>;

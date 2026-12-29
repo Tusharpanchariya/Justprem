@@ -18,6 +18,8 @@ export async function sendCourseRegistrationConfirmationEmail(params: {
   phone?: string | null;
   courseName: string;
   experienceNote?: string | null;
+  /** For the next circle of a course: the team writes back personally, nothing is launched. */
+  circle?: boolean;
 }) {
   const adminEmail = resolveAdminEmail();
   const fromEmail = fromAddressForProvider();
@@ -31,12 +33,12 @@ export async function sendCourseRegistrationConfirmationEmail(params: {
   <table role="presentation" width="600" align="center" cellspacing="0" cellpadding="0" style="max-width:600px;width:100%;background:#ffffff;border:1px solid #e5e8e2">
     <tr><td style="background:#243A33;padding:26px 32px;color:#F7F7F3">
       <p style="margin:0 0 6px;font-size:11px;letter-spacing:0.18em;text-transform:uppercase;color:#efd09a">JustPrem Academy</p>
-      <h1 style="margin:0;font-family:Georgia,serif;font-size:26px;font-weight:normal;line-height:1.2">You are on the course launch list.</h1>
+      <h1 style="margin:0;font-family:Georgia,serif;font-size:26px;font-weight:normal;line-height:1.2">${params.circle ? "We have your name." : "You are on the course launch list."}</h1>
     </td></tr>
     <tr><td style="padding:28px 32px;font-size:15px;line-height:1.7;color:#252B28">
       <p style="margin:0 0 16px">Dear ${safeName},</p>
-      <p style="margin:0 0 16px">Thank you for registering your interest in <strong>${safeCourse}</strong>. Your place on our launch notification list is saved.</p>
-      <p style="margin:0 0 18px">As soon as the course opens for enrollment, we will send you a personal email with full curriculum access and registration details.</p>
+      <p style="margin:0 0 16px">Thank you for registering your interest in <strong>${safeCourse}</strong>. ${params.circle ? "It is not a booking yet, and there is nothing to pay now." : "Your place on our launch notification list is saved."}</p>
+      <p style="margin:0 0 18px">${params.circle ? "We will write to you personally about the dates, the free places and paying in installments." : "As soon as the course opens for enrollment, we will send you a personal email with full curriculum access and registration details."}</p>
       ${safeNote ? `<p style="margin:0 0 18px;padding:12px 16px;background:#f4efe5;border-left:3px solid #ad684d;font-size:13px;color:#2f3330"><strong>Your note:</strong> ${safeNote}</p>` : ""}
       ${PRACTICE_STUDIO_ENABLED ? `<p style="margin:24px 0"><a href="${escapeHtml(siteUrl)}/practice-studio" style="display:inline-block;background:#31594D;color:#ffffff;text-decoration:none;padding:12px 22px;font-size:12px;letter-spacing:0.14em;text-transform:uppercase">Explore Practice Studio</a></p>` : ""}
       <p style="margin:0;font-size:13px;color:#6B746E">With love and devotion,<br/>The JustPrem Family · Rishikesh</p>
@@ -47,8 +49,9 @@ export async function sendCourseRegistrationConfirmationEmail(params: {
   const studentText = [
     `Dear ${params.fullName},`,
     "",
-    `Thank you for registering for ${params.courseName}. You are now on the JustPrem Academy launch notification list.`,
-    "We will email you as soon as the course launches and enrollment opens.",
+    ...(params.circle
+      ? [`Thank you for your interest in ${params.courseName}. It is not a booking yet, and there is nothing to pay now.`, "We will write to you personally about the dates, the free places and paying in installments."]
+      : [`Thank you for registering for ${params.courseName}. You are now on the JustPrem Academy launch notification list.`, "We will email you as soon as the course launches and enrollment opens."]),
     "",
     ...(PRACTICE_STUDIO_ENABLED ? [`Practice Studio: ${siteUrl}/practice-studio`, ""] : []),
     "With love and devotion,",
@@ -82,7 +85,7 @@ export async function sendCourseRegistrationConfirmationEmail(params: {
       fromEmail,
       to: params.email,
       replyTo: adminEmail,
-      subject: `You’re registered: ${params.courseName}`,
+      subject: params.circle ? `We have your name: ${params.courseName}` : `You’re registered: ${params.courseName}`,
       html: studentHtml,
       text: studentText,
     },
@@ -91,7 +94,7 @@ export async function sendCourseRegistrationConfirmationEmail(params: {
       fromEmail,
       to: adminEmail,
       replyTo: params.email,
-      subject: `New Course Launch Registration: ${params.fullName}`,
+      subject: params.circle ? `Someone asks for a place: ${params.fullName}, ${params.courseName}`.replace(/[\r\n]+/g, " ") : `New Course Launch Registration: ${params.fullName}`,
       html: adminHtml,
       text: adminText,
     },

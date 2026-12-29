@@ -1,7 +1,9 @@
 import { createClient } from "@supabase/supabase-js";
 import { requireCheckoutConsent } from "@/lib/checkoutConsent";
 import { sendOrderEmail, type OrderDetails } from "@/lib/email";
+import { installmentDay, installmentDue, installmentPath, type InstallmentMark } from "@/lib/installments";
 import { createInvoicePdf } from "@/lib/invoice";
+import { siteUrl } from "@/lib/siteUrl";
 
 type StoredOrderConsent = {
   order_id: string;
@@ -21,6 +23,7 @@ type StoredOrderConsent = {
       paypalFee?: number;
       couponCode?: string | null;
       referralCode?: string | null;
+      installment?: InstallmentMark;
       invoiceEmailSentAt?: string;
       invoiceEmailClaimedAt?: string | null;
       invoiceEmailProvider?: string | null;
@@ -43,6 +46,13 @@ function database() {
   const key = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !key) return null;
   return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
+}
+
+function installmentNote(orderId: string, mark?: InstallmentMark): OrderDetails["installment"] {
+  if (!mark) return undefined;
+  const { part, of, amounts, startedAt, firstOrderId } = mark;
+  const next = part < of ? { amount: amounts[part], day: installmentDay(installmentDue(startedAt, part + 1)), url: siteUrl() + installmentPath(firstOrderId ?? orderId) } : undefined;
+  return { part, of, next };
 }
 
 export function buildOrderDetailsFromConsent(
@@ -73,6 +83,7 @@ export function buildOrderDetailsFromConsent(
     paymentMethod,
     policyVersion: consent.policy_version,
     referralCode: snapshot.referralCode ?? undefined,
+    installment: installmentNote(order.id, snapshot.installment),
   };
 }
 

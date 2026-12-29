@@ -5,20 +5,22 @@ import { EnrollmentNotice } from "@/components/course/EnrollmentNotice";
 import { useCourseEnrollment } from "@/hooks/useCourseEnrollment";
 import { LEVEL_2_ID } from "@/lib/coursePricing";
 
-/** Straight on to payment. */
+const BUTTON = "inline-flex min-h-14 w-full cursor-pointer items-center justify-center px-7 text-xs uppercase tracking-[.18em] transition-colors disabled:cursor-wait disabled:opacity-60";
+
+/** Straight on to payment, all at once or in installments. */
 export function Level2Enroll() {
   const { enroll, checking, notice, clearNotice } = useCourseEnrollment(LEVEL_2_ID);
   return (
     <>
       {notice && <EnrollmentNotice message={notice} onDismiss={clearNotice} />}
-      <button
-        type="button"
-        onClick={() => void enroll()}
-        disabled={checking}
-        className="inline-flex min-h-14 w-full cursor-pointer items-center justify-center bg-[#efd09a] px-7 text-xs uppercase tracking-[.18em] text-forest transition-colors hover:bg-ivory disabled:cursor-wait disabled:opacity-60 sm:w-auto"
-      >
-        {checking ? "One moment…" : <>Register now ·&nbsp;<CourseAmount courseId={LEVEL_2_ID} /></>}
-      </button>
+      <div className="space-y-3">
+        <button type="button" onClick={() => void enroll()} disabled={checking} className={`${BUTTON} bg-[#efd09a] text-forest hover:bg-ivory`}>
+          {checking ? "One moment…" : <>Register now ·&nbsp;<CourseAmount courseId={LEVEL_2_ID} /></>}
+        </button>
+        <button type="button" onClick={() => void enroll(true)} disabled={checking} className={`${BUTTON} border border-[#efd09a]/60 text-[#efd09a] hover:bg-white/10`}>
+          Pay in installments
+        </button>
+      </div>
     </>
   );
 }

@@ -14,6 +14,7 @@ import { useCoursePrice, useLivePrices } from "@/hooks/useLivePrices";
 import { getCoursePrice } from "@/lib/livePrices";
 import { courseQuote, displayPrice, DIGITAL_POLICY_VERSION, DIGITAL_TERMS, paymentDefaults, transferCode, type CourseMethod } from "@/lib/academy/courseCheckout";
 import { LEVEL_1_ID, formatEUR, isCourseProduct, PAYPAL_COURSE_FEE_PERCENT } from "@/lib/coursePricing";
+import { INSTALLMENT_COURSE_ID, installmentDay, installmentDue, installmentsOf, installmentTerms } from "@/lib/installments";
 import { visitFromIndia, visitSource } from "@/lib/visitSource";
 import { getDeliveryFee, getPayPalFee, type OrderDiscount } from "@/lib/pricing";
 import { LovesLine } from "@/components/commerce/LovesLine";
@@ -45,6 +46,7 @@ export default function CheckoutPage() {
   const [settings,configure]=useState(paymentDefaults);
   const [transfer,reserve]=useState<{fingerprint:string;consentId:string;order:string}>();
   const [openedLesson,showLesson]=useState<string>();
+  const [inParts, setInParts] = useState(false);
   const [pendingAccess, setPendingAccess] = useState<"" | "paid" | "wise">("");
   useEffect(()=>{fetch("/api/checkout/course-settings").then(r=>r.ok?r.json():null).then(data=>{if(data)configure(data)}).catch(()=>{});},[]);
   const router = useRouter();
@@ -88,17 +90,21 @@ export default function CheckoutPage() {
   const currency=quote?.currency??"EUR";
   const methods:CourseMethod[]=indian?["upi","razorpay","wise","paypal"]:["razorpay","wise","paypal"];
   const labels={razorpay:"Card · by Razorpay",upi:"UPI · for India, by Razorpay",wise:"Wise",paypal:"PayPal"};
+  // Level 2 on its own can be paid in parts. The number of parts follows the live price.
+  const canSplit = courseOnly && items.length === 1 && courseKey === INSTALLMENT_COURSE_ID;
+  const parts = canSplit ? installmentsOf(getCoursePrice(INSTALLMENT_COURSE_ID, prices, now)) : [];
+  const splitting = canSplit && inParts && !appliedCoupon;
   const paypalFee = getPayPalFee(items, appliedCoupon, paymentMethod);
   const payPalExtra = getPayPalFee(items, appliedCoupon, "paypal");
-  const orderTotal = quote?.total ?? Math.max(0, cartTotal + deliveryFee - (appliedCoupon?.discount || 0)) + paypalFee;
+  const orderTotal = splitting ? parts[0] : quote?.total ?? Math.max(0, cartTotal + deliveryFee - (appliedCoupon?.discount || 0)) + paypalFee;
   // A free code opens the course at once; loves can also pay a whole order.
   const freeByCode = courseOnly && items.length === 1 && appliedCoupon?.kind === "code" && orderTotal === 0;
   const paidByLoves = appliedCoupon?.kind === "loves" && orderTotal === 0;
   const nothingToPay = freeByCode || paidByLoves;
-  const checkoutFingerprint = JSON.stringify([items.map(({ id, quantity }) => [id, quantity]), paymentMethod, currency, orderTotal, appliedCoupon?.code, appliedCoupon?.loves, referralCode.trim(), email, name, fullPhone, address, city, region, country, countryCode, postalCode]);
+  const checkoutFingerprint = JSON.stringify([items.map(({ id, quantity }) => [id, quantity]), paymentMethod, splitting ? parts.length : 0, currency, orderTotal, appliedCoupon?.code, appliedCoupon?.loves, referralCode.trim(), email, name, fullPhone, address, city, region, country, countryCode, postalCode]);
   const wiseOrder=transfer?.fingerprint===checkoutFingerprint?transfer:null;
   const termsAreCurrent = termsAccepted && acceptedFingerprint === checkoutFingerprint;
-  const consentInput = { accepted: termsAreCurrent, policyVersion: courseOnly?DIGITAL_POLICY_VERSION:HARMONIUM_POLICY_VERSION, shownCurrency:paidByLoves ? 'EUR' : currency, countryCode, country, email, name, phone: courseOnly?"":fullPhone, address, city, region, postalCode, referralCode: referralCode.trim(), paymentMethod: paidByLoves ? "loves" : paymentMethod, shownTotal: orderTotal, loves: appliedCoupon?.loves };
+  const consentInput = { accepted: termsAreCurrent, policyVersion: courseOnly?DIGITAL_POLICY_VERSION:HARMONIUM_POLICY_VERSION, shownCurrency:paidByLoves ? 'EUR' : currency, countryCode, country, email, name, phone: courseOnly?"":fullPhone, address, city, region, postalCode, referralCode: referralCode.trim(), paymentMethod: paidByLoves ? "loves" : paymentMethod, shownTotal: orderTotal, ...(splitting ? { installments: parts.length } : {}), loves: appliedCoupon?.loves };
   useEffect(() => {
     if (previousFingerprint.current && previousFingerprint.current !== checkoutFingerprint) {
       setTermsAccepted(false);
@@ -139,6 +145,10 @@ export default function CheckoutPage() {
       setAppliedCoupon(result.coupon); setCouponInput(result.coupon.code ?? "");
     } catch { setCouponError("There is no connection. Please try again."); }
   };
+  // From "Pay in installments" on the course page.
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("plan") === "installments") queueMicrotask(() => setInParts(true));
+  }, []);
   // From "I have a code": the code is in the address already.
   const codeFromAddress = useRef(false);
   useEffect(() => {
@@ -450,6 +460,27 @@ export default function CheckoutPage() {
               
               {/* Step 3: Payment Method */}
               {!nothingToPay && <>
+              {canSplit && <section>
+                <h2 className="mb-6 text-xs uppercase tracking-widest text-charcoal/50">All at once or in installments</h2>
+                <div className="space-y-4">
+                  {[false, true].map((split) => (
+                    <label key={String(split)} className={`flex items-start gap-4 rounded-lg border p-4 transition-colors ${splitting === split ? "border-forest bg-forest/5" : "border-charcoal/20"} ${split && appliedCoupon ? "opacity-60" : "cursor-pointer hover:border-charcoal/40"}`}>
+                      <input type="radio" name="payment_plan" checked={splitting === split} disabled={split && Boolean(appliedCoupon)} onChange={() => { setInParts(split); setCheckoutError(""); }} className="mt-1 accent-forest" />
+                      <span className="flex-1">
+                        <span className="block font-medium text-charcoal">{split ? `In ${parts.length} monthly installments` : "All at once"}</span>
+                        {split ? (
+                          <span className="mt-2 block space-y-1 text-sm text-charcoal/75">
+                            {parts.map((amount, index) => (
+                              <span key={index} className="flex justify-between gap-4"><span>{index ? installmentDay(installmentDue(now, index + 1)) : "Today"}</span><strong className="font-medium">{formatEUR(amount)}</strong></span>
+                            ))}
+                            <span className="block pt-1 text-xs text-charcoal/65">{appliedCoupon ? "A code or loves can only be used when you pay at once." : "No extra cost. Your course opens after the first installment."}</span>
+                          </span>
+                        ) : <span className="mt-1 block text-sm text-charcoal/75">{formatEUR(Math.max(0, cartTotal - (appliedCoupon?.discount ?? 0)))}</span>}
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              </section>}
               <section>
                 <h2 className="text-xs tracking-widest uppercase text-charcoal/50 mb-6 flex items-center gap-4">
                   <span className="w-6 h-6 rounded-full bg-charcoal/10 text-charcoal flex items-center justify-center">3</span>
@@ -553,7 +584,7 @@ export default function CheckoutPage() {
               </div>
               </>}
               
-              {!freeByCode && courseOnly && <label className="flex gap-3 text-sm leading-relaxed"><input required type="checkbox" checked={termsAreCurrent} onChange={e=>{setTermsAccepted(e.target.checked);setAcceptedFingerprint(e.target.checked?checkoutFingerprint:"");setTermsError(false)}}/>{DIGITAL_TERMS}</label>}
+              {!freeByCode && courseOnly && <label className="flex gap-3 text-sm leading-relaxed"><input required type="checkbox" checked={termsAreCurrent} onChange={e=>{setTermsAccepted(e.target.checked);setAcceptedFingerprint(e.target.checked?checkoutFingerprint:"");setTermsError(false)}}/><span>{DIGITAL_TERMS}{splitting && ` ${installmentTerms(parts, now)}`}</span></label>}
               {!freeByCode && !courseOnly && <PurchaseTermsAgreement countryCode={countryCode} accepted={termsAreCurrent} onAcceptedChange={(value) => { setTermsAccepted(value); setAcceptedFingerprint(value ? checkoutFingerprint : ""); if (value) setTermsError(false); }} showError={termsError && !termsAreCurrent} />}
               {checkoutError && <p role="alert" className="border border-red-200 bg-red-50 p-4 text-sm text-red-800">{checkoutError}</p>}
               
@@ -664,6 +695,12 @@ export default function CheckoutPage() {
               <div className="mt-4 flex justify-between items-end border-t border-forest/30 pt-4 text-forest">
                 <span className="text-sm uppercase tracking-widest">Discounted total</span>
                 <span className="font-serif text-2xl">{currency} {orderTotal.toLocaleString("en-US", { maximumFractionDigits: 2 })}</span>
+              </div>
+            )}
+            {splitting && (
+              <div className="mt-4 border-t border-forest/30 pt-4 text-forest">
+                <div className="flex items-end justify-between"><span className="text-sm uppercase tracking-widest">To pay today</span><span className="font-serif text-2xl">{formatEUR(orderTotal)}</span></div>
+                <p className="mt-2 text-sm text-charcoal/75">Installment 1 of {parts.length}</p>
               </div>
             )}
           </div>

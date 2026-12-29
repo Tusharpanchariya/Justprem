@@ -14,7 +14,7 @@ export function useCourseEnrollment(courseId: string) {
   const [checking, setChecking] = useState(false);
   const [notice, setNotice] = useState("");
 
-  const enroll = useCallback(async () => {
+  const enroll = useCallback(async (inInstallments = false) => {
     if (checking) return;
     setChecking(true);
     setNotice("");
@@ -45,7 +45,7 @@ export function useCourseEnrollment(courseId: string) {
         image: getHarmoniumImageUrl("mainpage.JPG"),
       });
       setIsCartOpen(false);
-      router.push("/checkout");
+      router.push(inInstallments ? "/checkout?plan=installments" : "/checkout");
     } catch {
       setNotice("There is no connection. Please try again.");
     } finally {

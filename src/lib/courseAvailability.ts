@@ -23,7 +23,7 @@ export const COURSE_INTEREST_DETAILS: Record<string, { title: string; route: str
     route: "/sound-of-devotion/level-2",
   },
   [SIX_MONTH_ID]: {
-    title: "Six-Month Immersion",
+    title: "Six months of sādhanā · The circle of five",
     route: "/sound-of-devotion/six-month-immersion",
   },
 };
@@ -32,6 +32,7 @@ export function isCourseComingSoon(courseId: string) {
   return COURSE_AVAILABILITY[courseId] === "coming_soon";
 }
 
+/** Level 2 can be bought and also takes names for the next circle. */
 export function acceptsCourseInterest(courseId: string) {
-  return isCourseComingSoon(courseId) || COURSE_AVAILABILITY[courseId] === "interest_only";
+  return courseId === LEVEL_2_ID || isCourseComingSoon(courseId) || COURSE_AVAILABILITY[courseId] === "interest_only";
 }

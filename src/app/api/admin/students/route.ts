@@ -2,6 +2,7 @@ import { after, NextResponse } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { closeCourse, grantCourse, sendWelcome, type AccessSource } from "@/lib/academy/access";
+import { openInstallments } from "@/lib/academy/installmentPlan";
 import { confirmBankTransfer, openWaitingOrders, waitingOrders } from "@/lib/academy/orders";
 import { recheckPaymentsNowAndThen } from "@/lib/academy/recheckPayments";
 import { ACCESS_REASONS } from "@/lib/academy/reasons";
@@ -73,9 +74,16 @@ export async function GET(request: Request) {
   const admin = createSupabaseAdminClient();
   if (!admin) return NextResponse.json({ error: "The database is not connected." }, { status: 503 });
   after(recheckPaymentsNowAndThen);
-  const [students, waiting] = await Promise.all([listStudents(admin), waitingOrders(admin)]);
+  const [students, waiting, installments] = await Promise.all([
+    listStudents(admin),
+    waitingOrders(admin),
+    openInstallments(admin).catch((error) => {
+      console.error("Installments:", error);
+      return [];
+    }),
+  ]);
   if (!students) return NextResponse.json({ error: "The students could not be loaded. Has the new SQL file been run?" }, { status: 503 });
-  return NextResponse.json({ students, ...waiting });
+  return NextResponse.json({ students, ...waiting, installments });
 }
 
 export async function POST(request: Request) {

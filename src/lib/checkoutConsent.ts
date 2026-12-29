@@ -9,6 +9,7 @@ import { lookupAuthUserStatusByEmail } from "@/lib/auth/accountGuards";
 import { BOOK_ID, COURSES, isCourseProduct, LEVEL_1_ID } from "@/lib/coursePricing";
 import { getCoursePrice, type LivePrices } from "@/lib/livePrices";
 import { getLivePrices } from "@/lib/livePricesServer";
+import { INSTALLMENT_COURSE_ID, installmentName, installmentsOf, installmentTerms, type InstallmentMark } from "@/lib/installments";
 import { codeDiscount, giftDiscount } from "@/lib/orderDiscount";
 import { calculateOrderPricing, getPayPalFee, type OrderDiscount } from "@/lib/pricing";
 import { createSupabaseAdminClient, getAuthenticatedStudent } from "@/lib/supabase/server";
@@ -39,6 +40,8 @@ export type OrderSnapshot = {
   studentId?: string | null;
   /** Where the buyer came from, such as Instagram, from the tags of the link. */
   utm?: VisitSource;
+  /** Set when this order pays one part of a course. */
+  installment?: InstallmentMark;
 };
 
 export type CheckoutConsentInput = {
@@ -63,6 +66,8 @@ export type CheckoutConsentInput = {
   shownTotal?: number;
   shownCurrency?: string;
   utm?: unknown;
+  /** The number of parts on the screen, when the course is paid in installments. */
+  installments?: number;
 };
 
 function database() {
@@ -128,6 +133,16 @@ export async function recordCheckoutConsent(input: CheckoutConsentInput) {
     if (owner) await refuseOwnedCourses(courseIds, owner);
   }
 
+  let installment: InstallmentMark | undefined;
+  if (input.installments) {
+    if (lines.length !== 1 || courseIds[0] !== INSTALLMENT_COURSE_ID) throw new Error("Only Level 2 can be paid in installments.");
+    if (input.couponCode || wantsLoves) throw new Error("A code or loves can only be used when you pay at once.");
+    const amounts = installmentsOf(getCoursePrice(INSTALLMENT_COURSE_ID, prices));
+    if (amounts.length !== input.installments) throw new Error("The price has changed since you opened this page. Please reload it and check the installments before paying.");
+    installment = { part: 1, of: amounts.length, amounts, startedAt: new Date().toISOString() };
+    lines[0] = { id: lines[0].id, name: installmentName(lines[0].name, 1, amounts.length), quantity: 1, priceEUR: amounts[0] };
+  }
+
   const admin = createSupabaseAdminClient();
   let applied: OrderDiscount | null = null;
   if (wantsLoves) {
@@ -155,9 +170,9 @@ export async function recordCheckoutConsent(input: CheckoutConsentInput) {
   const { data, error } = await database().rpc("create_checkout_consent", {
     p_email: email, p_country_code: countryCode,
     p_currency: currency, p_order_total: pricing.total,
-    p_order_snapshot: { method, ...(foundation ? {currency} : {}), items: lines, subtotal: pricing.subtotal, deliveryFee: pricing.deliveryFee, discount: pricing.discount, paypalFee: pricing.paypalFee, couponCode: applied?.code ?? null, codeCourseId: applied?.courseId ?? null, loves: applied?.loves ?? 0, referralCode, studentId: student?.id ?? null, ...(utm ? { utm } : {}) },
+    p_order_snapshot: { method, ...(foundation ? {currency} : {}), items: lines, subtotal: pricing.subtotal, deliveryFee: pricing.deliveryFee, discount: pricing.discount, paypalFee: pricing.paypalFee, couponCode: applied?.code ?? null, codeCourseId: applied?.courseId ?? null, loves: applied?.loves ?? 0, referralCode, studentId: student?.id ?? null, ...(utm ? { utm } : {}), ...(installment ? { installment } : {}) },
     p_customer_snapshot: { name: input.name, phone: input.phone ?? "", address: input.address ?? "", city: input.city ?? "", region: input.region ?? "", country: input.country ?? "", postalCode: input.postalCode ?? "" },
-    p_policy_version: version, p_policy_snapshot: digital ? {version, terms:DIGITAL_TERMS} : buildPurchasePolicySnapshot(countryCode),
+    p_policy_version: version, p_policy_snapshot: digital ? {version, terms:installment ? `${DIGITAL_TERMS} ${installmentTerms(installment.amounts, installment.startedAt)}` : DIGITAL_TERMS} : buildPurchasePolicySnapshot(countryCode),
   });
   if (error) {
     console.error("Supabase create_checkout_consent RPC error:", error);
@@ -200,6 +215,12 @@ export async function requirePayableOrder(consentId: unknown, provider: "razorpa
   if (!snapshot?.items?.length) throw new Error("Your cart is empty.");
   if(snapshot.method && (snapshot.method==="upi"?"razorpay":snapshot.method)!==provider)throw new Error("Please accept the terms for this payment method.");
   if (status !== "pending" && status !== "awaiting_payment") throw new Error("This order has already been paid.");
+  // The same part, paid from another tab or with another way of paying in the meantime.
+  if (snapshot.installment?.firstOrderId) {
+    const { count } = await database().from("checkout_orders").select("id", { head: true, count: "exact" }).eq("payment_status", "paid")
+      .eq("order_snapshot->installment->>firstOrderId", snapshot.installment.firstOrderId).eq("order_snapshot->installment->>part", String(snapshot.installment.part));
+    if (count) throw new Error("This installment is paid already. Please reload the page.");
+  }
   // The fee belongs to the way of paying that was on the screen when the terms were accepted.
   if (getPayPalFee(snapshot.items, { discount: snapshot.discount, courseId: snapshot.codeCourseId ?? undefined }, provider) !== (snapshot.paypalFee ?? 0)) {
     throw new Error("The payment method changed. Please review the total and accept the terms again.");

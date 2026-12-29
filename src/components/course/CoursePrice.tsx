@@ -2,6 +2,7 @@
 
 import { useCoursePrice } from "@/hooks/useLivePrices";
 import { formatEUR } from "@/lib/coursePricing";
+import { INSTALLMENT_COURSE_ID, installmentsOf } from "@/lib/installments";
 
 /** The old price crossed out beside the current one; only the main price once the offer is over. */
 export function CoursePrice({
@@ -39,6 +40,13 @@ export function CourseOfferNote({ courseId, className = "" }: { courseId: string
   const { offerActive, offerPriceEUR, mainPriceEUR, endsLabel } = useCoursePrice(courseId);
   if (!offerActive) return null;
   return <p className={className}>{offerPriceEUR * 2 === mainPriceEUR ? "Half price" : "Special price"}{endsLabel && ` until ${endsLabel}`}</p>;
+}
+
+/** "or 2 monthly installments of €212.50". It changes with the price at the moment the offer ends. */
+export function InstallmentNote({ className = "" }: { className?: string }) {
+  const parts = installmentsOf(useCoursePrice(INSTALLMENT_COURSE_ID));
+  const equal = parts.every((amount) => amount === parts[0]);
+  return <p className={className}>or {parts.length} monthly installments of {equal ? formatEUR(parts[0]) : `about ${formatEUR(Math.round(parts[0]))}`}, at no extra cost</p>;
 }
 
 /** " until 10 January" inside a sentence, or nothing after the offer. */
