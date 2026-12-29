@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Download, FileText } from "lucide-react";
 import { PdfDialog } from "@/components/student/PdfDialog";
-import { PdfCover, coursePdf } from "@/components/student/PdfViewer";
+import { PdfCover, pdfUrl } from "@/components/student/PdfViewer";
 import { PortalBanner, PortalEmptyState, PortalLoadingSkeleton, PortalSurface } from "@/components/student/PortalUI";
 import { COURSE_MODULES } from "@/data/courseData";
 import { findLevel1Pdf, useLevel1Pdfs } from "@/hooks/useLevel1Pdfs";
@@ -75,7 +75,7 @@ export function Level1Resources() {
                 </button>
                 <h3 className="mt-3 font-semibold text-[var(--jp-ink)]">{book.title}</h3>
                 <p className="mt-1 text-sm text-[var(--jp-muted)]">{book.description}</p>
-                <a href={coursePdf(book).download} className="mt-1 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-[var(--jp-copper-ink)] hover:underline">
+                <a href={`${pdfUrl(book.key)}?download`} className="mt-1 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-[var(--jp-copper-ink)] hover:underline">
                   <Download aria-hidden="true" className="h-4 w-4" /> Download
                 </a>
               </li>
@@ -84,7 +84,7 @@ export function Level1Resources() {
         </section>
       )}
 
-      {open && <PdfDialog pdf={coursePdf(open)} onClose={() => setOpen(null)} />}
+      {open && <PdfDialog pdf={open} onClose={() => setOpen(null)} />}
     </div>
   );
 }

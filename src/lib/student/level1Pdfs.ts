@@ -32,9 +32,6 @@ export const LEVEL_1_BOOK_COVERS: Level1Pdf[] = [
   },
 ];
 
-/** The only course PDF a student may keep: the Level One book, with either cover. */
-export const mayDownloadPdf = (key: string) => LEVEL_1_BOOK_COVERS.some((book) => book.key === key);
-
 export const LEVEL_1_STUDY_BOOK: Level1Pdf = {
   key: "study-book",
   title: "Sound of Devotion · Level 1 with Kirtans",

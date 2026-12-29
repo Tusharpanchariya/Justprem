@@ -1,32 +1,55 @@
 import { BOOK_ID, LEVEL_1_ID } from "@/lib/coursePricing";
 import { requireStudentApi } from "@/lib/student/apiAuth";
-import { backToCourse, openedAsPage, pdfFromMemory, pdfFromStorage } from "@/lib/student/courseFile";
 import { getLevel1PdfLink, readWeeklyPdf } from "@/lib/student/level1PdfFiles";
-import { LEVEL_1_PDFS, mayDownloadPdf, mayOpenLevel1Pdf } from "@/lib/student/level1Pdfs";
+import { LEVEL_1_PDFS, mayOpenLevel1Pdf } from "@/lib/student/level1Pdfs";
 
 /** A whole book is almost 50 MB, and a slow phone needs a few minutes for it. */
 export const maxDuration = 300;
 
 /**
- * A Level 1 PDF for the reader in the course, only for a signed-in student who bought the course, or the book for its two covers.
- * Only the Level One book may also be downloaded, with `?download`.
- * The reader asks for small ranges, so a large book does not have to load as a whole on a phone.
+ * A Level 1 PDF, only for a signed-in student who bought the course, or the book for its two covers. The address itself opens nothing for others.
+ * The viewer asks for small ranges, so a large book does not have to load as a whole on a phone.
  */
 export async function GET(request: Request, context: { params: Promise<{ key: string }> }) {
-  const { key } = await context.params;
-  const pdf = LEVEL_1_PDFS.find((item) => item.key === key);
-  const saveAs = pdf && mayDownloadPdf(key) && new URL(request.url).searchParams.has("download") ? pdf.fileName : undefined;
-  if (!saveAs && openedAsPage(request)) return backToCourse(`/student/resources${pdf ? `?pdf=${encodeURIComponent(key)}` : ""}`);
-
   const auth = await requireStudentApi(request);
   if (!auth.ok) return auth.response;
+
+  const { key } = await context.params;
   const owns = { course: auth.ctx.isEnrolledInCourse(LEVEL_1_ID), book: auth.ctx.isEnrolledInCourse(BOOK_ID) };
   if (!mayOpenLevel1Pdf(key, owns)) {
     return Response.json({ error: "This PDF is not part of what you have bought.", code: "ENROLLMENT_REQUIRED" }, { status: 403 });
   }
+  const pdf = LEVEL_1_PDFS.find((item) => item.key === key);
   const weekly = pdf && (await readWeeklyPdf(pdf.key));
-  if (weekly) return pdfFromMemory(weekly);
+  if (weekly) {
+    return new Response(new Uint8Array(weekly), {
+      headers: {
+        "Content-Type": "application/pdf",
+        "Content-Length": String(weekly.length),
+        "Content-Disposition": `${new URL(request.url).searchParams.has("download") ? "attachment" : "inline"}; filename="${pdf.fileName}"`,
+        "Cache-Control": "private, no-store",
+        "X-Content-Type-Options": "nosniff",
+      },
+    });
+  }
   const link = pdf && (await getLevel1PdfLink(pdf.key));
   if (!link) return Response.json({ error: "This PDF is not available yet." }, { status: 404 });
-  return pdfFromStorage(request, link, saveAs);
+
+  const range = request.headers.get("range");
+  const file = await fetch(link, { headers: range ? { Range: range } : {}, cache: "no-store", signal: request.signal });
+  if (file.status === 416) return new Response(null, { status: 416 });
+  if (!file.ok || !file.body) return Response.json({ error: "This PDF could not be opened. Please try again." }, { status: 502 });
+
+  const headers = new Headers({
+    "Content-Type": "application/pdf",
+    "Content-Disposition": `${new URL(request.url).searchParams.has("download") ? "attachment" : "inline"}; filename="${pdf.fileName}"`,
+    "Accept-Ranges": "bytes",
+    "Cache-Control": "private, no-store",
+    "X-Content-Type-Options": "nosniff",
+  });
+  for (const name of ["content-length", "content-range"]) {
+    const value = file.headers.get(name);
+    if (value) headers.set(name, value);
+  }
+  return new Response(file.body, { status: file.status, headers });
 }

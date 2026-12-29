@@ -2,14 +2,13 @@
 
 import { Level2Invitation } from "@/components/student/Level2Invitation";
 import { PdfDialog } from "@/components/student/PdfDialog";
-import { coursePdf, resourceUrl, type CoursePdf } from "@/components/student/PdfViewer";
 import { findLevel1Pdf, useLevel1Pdfs } from "@/hooks/useLevel1Pdfs";
 import { MODULE_PDF_KEYS } from "@/lib/student/level1Pdfs";
 import { useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Check, ChevronLeft, ChevronRight, FileText, Lock, Play } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Download, FileText, Lock, Play } from "lucide-react";
 import {
   StudentShell,
   type NotificationItem,
@@ -110,6 +109,7 @@ export function CourseDashboardClient({ initialData: data }: { initialData: Dash
     () => (data.modules.find((mod) => Number(mod.module_number) === asked) ?? data.modules.find((mod) => mod.lessons.some((lesson) => lesson.id === nextId)) ?? data.modules[0])?.id,
   );
   const row = useRef<HTMLUListElement>(null);
+  const [downloadNotice, setDownloadNotice] = useState("");
   const [askedId, setAskedId] = useState<string | null>(null);
   const current = data.modules.find((mod) => mod.id === moduleId) ?? data.modules[0];
   const lessonHref = (id: string) => `/student/courses/${data.course.id}/lessons/${id}`;
@@ -117,8 +117,30 @@ export function CourseDashboardClient({ initialData: data }: { initialData: Dash
   const hasLevel2 = data.enrolledCourseIds.includes(LEVEL_2_ID);
   const { available: pdfs } = useLevel1Pdfs();
   const modulePdf = findLevel1Pdf(MODULE_PDF_KEYS[current?.id ?? ""] ?? "");
-  const [openPdf, setOpenPdf] = useState<CoursePdf | null>(null);
+  const [pdfOpen, setPdfOpen] = useState(false);
 
+  const downloadPdf = async (resourceId: string, fromModuleId: string) => {
+    setDownloadNotice("");
+    try {
+      const res = await fetch("/api/student/resources/download", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          scope: "module",
+          resourceId,
+          courseId: data.course.id,
+          moduleId: fromModuleId,
+          disposition: "download",
+        }),
+      });
+      const payload = (await res.json()) as { url?: string; error?: string };
+      if (!res.ok || !payload.url) throw new Error(payload.error);
+      // The link downloads a file, so the page stays open (a new window would be blocked here).
+      window.location.assign(payload.url);
+    } catch (error) {
+      setDownloadNotice((error instanceof Error && error.message) || "The PDF could not be opened. Please try again.");
+    }
+  };
 
   return (
     <StudentShell
@@ -242,7 +264,7 @@ export function CourseDashboardClient({ initialData: data }: { initialData: Dash
               {data.enrolled && modulePdf && pdfs.has(modulePdf.key) && (
                 <button
                   type="button"
-                  onClick={() => setOpenPdf(coursePdf(modulePdf))}
+                  onClick={() => setPdfOpen(true)}
                   className="inline-flex min-h-11 max-w-full cursor-pointer items-center gap-2 text-sm text-[var(--jp-ink)] underline underline-offset-4 hover:text-[var(--jp-copper-ink)]"
                 >
                   <FileText aria-hidden="true" className="h-4 w-4 shrink-0" />
@@ -253,11 +275,11 @@ export function CourseDashboardClient({ initialData: data }: { initialData: Dash
                 <button
                   key={file.id}
                   type="button"
-                  onClick={() => setOpenPdf({ url: resourceUrl(file.id), title: file.title })}
+                  onClick={() => void downloadPdf(file.id, current.id)}
                   title={file.title}
                   className="inline-flex min-h-11 max-w-full cursor-pointer items-center gap-2 text-sm text-[var(--jp-ink)] underline underline-offset-4 hover:text-[var(--jp-copper-ink)]"
                 >
-                  <FileText aria-hidden="true" className="h-4 w-4 shrink-0" />
+                  <Download aria-hidden="true" className="h-4 w-4 shrink-0" />
                   <span className="truncate">{file.title}</span>
                 </button>
               ))}
@@ -275,6 +297,9 @@ export function CourseDashboardClient({ initialData: data }: { initialData: Dash
                 ))}
               </span>
             </div>
+            {downloadNotice && (
+              <p role="alert" className="pb-2 text-sm text-[var(--jp-copper-ink)]">{downloadNotice}</p>
+            )}
             <ul ref={row} className="grid [scrollbar-width:none] gap-x-4 gap-y-6 sm:grid-cols-2 lg:flex lg:overflow-x-auto lg:pb-3">
               {current.lessons.map((lesson) => {
                 const waiting = lesson.status === "Waiting";
@@ -346,7 +371,7 @@ export function CourseDashboardClient({ initialData: data }: { initialData: Dash
           </section>
         )}
         {data.enrolled && !hasLevel2 && <Level2Invitation className="mt-4 shrink-0" />}
-        {openPdf && <PdfDialog pdf={openPdf} onClose={() => setOpenPdf(null)} />}
+        {pdfOpen && modulePdf && <PdfDialog pdf={modulePdf} onClose={() => setPdfOpen(false)} />}
       </div>
       )}
     </StudentShell>

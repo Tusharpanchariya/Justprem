@@ -7,7 +7,6 @@ import { LogoHeart } from "@/components/layout/Logo";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useCourseCover } from "@/hooks/useCourseCover";
 import { PRACTICE_STUDIO_ENABLED } from "@/lib/features";
 import { clearSavedLessons, removeDownloadedLessons } from "@/lib/student/savedLessons";
 import { clearStudentApiCache, studentApiFetch, warmStudentPage } from "@/lib/student/clientDataCache";
@@ -345,8 +344,6 @@ function StudentShellFrame({
     });
     window.location.reload();
   }, [currentMode]);
-
-  useCourseCover();
 
   const handleLogout = async () => {
     clearSavedLessons();

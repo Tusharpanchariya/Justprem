@@ -3,14 +3,12 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Archive, BookOpen, Copy, FileText, Heart, MessageCircleQuestion, Music2, Pencil, Plus, Save, Search, Star, Trash2 } from "lucide-react";
+import { Archive, BookOpen, Copy, Download, FileText, Heart, MessageCircleQuestion, Music2, Pencil, Plus, Save, Search, Star, Trash2 } from "lucide-react";
 import { ChordRequestForm, EMPTY_WISH, type ChordWish } from "@/components/library/ChordRequestForm";
 import { Playlists } from "@/components/library/Playlists";
 import { EMPTY_SONG, SongEditor, type SongDraft } from "@/components/library/SongEditor";
 import { SongImport } from "@/components/library/SongImport";
 import { SongSheet } from "@/components/library/SongSheet";
-import { PdfDialog } from "@/components/student/PdfDialog";
-import type { CoursePdf } from "@/components/student/PdfViewer";
 import { PortalDialog } from "@/components/student/PortalDialog";
 import { PortalBanner, PortalButton, PortalEmptyState, PortalLinkButton, PortalLoadingSkeleton, PortalPageHeading, PortalSurface } from "@/components/student/PortalUI";
 import { StudentShell } from "@/components/student/StudentShell";
@@ -53,7 +51,6 @@ export default function StudentLibraryPage() {
   const router = useRouter();
   const [data, setData] = useState<LibraryData | null>(null);
   const [busy, setBusy] = useState(false);
-  const [openPdf, setOpenPdf] = useState<CoursePdf | null>(null);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
@@ -276,9 +273,9 @@ export default function StudentLibraryPage() {
                         <li key={request.id} className="flex min-h-12 items-center justify-between gap-3">
                           <span className="min-w-0 truncate text-[var(--jp-ink)]">{request.title}</span>
                           {request.status === "sent" ? (
-                            <button type="button" onClick={() => setOpenPdf({ url: `/api/student/chord-requests/${request.id}`, title: request.title })} className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2 text-sm font-semibold text-[var(--jp-copper-ink)] hover:underline">
-                              <FileText aria-hidden="true" className="h-4 w-4" /> Open the PDF
-                            </button>
+                            <a href={`/api/student/chord-requests/${request.id}`} className="inline-flex min-h-11 shrink-0 items-center gap-2 text-sm font-semibold text-[var(--jp-copper-ink)] hover:underline">
+                              <Download aria-hidden="true" className="h-4 w-4" /> Open the PDF
+                            </a>
                           ) : (
                             <span className="shrink-0 text-sm text-[var(--jp-muted)]">{request.status === "working" ? "We are working on it" : "We have your request"}</span>
                           )}
@@ -322,7 +319,6 @@ export default function StudentLibraryPage() {
           />
         </PortalDialog>
       )}
-      {openPdf && <PdfDialog pdf={openPdf} onClose={() => setOpenPdf(null)} />}
     </StudentShell>
   );
 }

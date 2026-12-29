@@ -3,17 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 import { Download, Loader2, Minus, Plus } from "lucide-react";
 import { loadPdfViewer, openPdf, type PdfLoading, type PdfPages } from "@/lib/student/pdfjs";
-import { mayDownloadPdf, type Level1Pdf } from "@/lib/student/level1Pdfs";
-import { PdfWatermark } from "@/components/student/Watermark";
+import type { Level1Pdf } from "@/lib/student/level1Pdfs";
 
 export const pdfUrl = (key: string) => `/api/student/pdfs/${encodeURIComponent(key)}`;
-/** A PDF the team added in the admin. */
-export const resourceUrl = (id: string) => `/api/student/resources/${encodeURIComponent(id)}`;
-
-/** `download` is there only for the Level One book. */
-export type CoursePdf = { url: string; title: string; download?: string };
-
-export const coursePdf = ({ key, title }: Level1Pdf): CoursePdf => ({ url: pdfUrl(key), title, download: mayDownloadPdf(key) ? `${pdfUrl(key)}?download` : undefined });
 
 const NEW_TAB = 2;
 const TOOL =
@@ -24,7 +16,7 @@ const currentAddress = (url: string) =>
   url.replace(/^https?:\/\/(?:www\.)?justprem\.shop\/(harmoniums(?:\/|$))/i, (_match, path: string) => `${window.location.origin}/${path}`);
 
 /** A PDF inside the page, with its links and tabs working, on phones too. */
-export function PdfViewer({ pdf, page = 1 }: { pdf: CoursePdf; page?: number }) {
+export function PdfViewer({ pdf, page = 1 }: { pdf: Level1Pdf; page?: number }) {
   const container = useRef<HTMLDivElement>(null);
   const viewer = useRef<PdfPages>(null);
   const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
@@ -60,7 +52,7 @@ export function PdfViewer({ pdf, page = 1 }: { pdf: CoursePdf; page?: number }) 
         });
         eventBus.on("pagechanging", (event) => setCurrent(event.pageNumber));
 
-        loading = await openPdf(pdf.url);
+        loading = await openPdf(pdfUrl(pdf.key));
         if (closed) return void loading.destroy();
         const file = await loading.promise;
         if (closed) return;
@@ -90,7 +82,7 @@ export function PdfViewer({ pdf, page = 1 }: { pdf: CoursePdf; page?: number }) 
       viewer.current = null;
       void loading?.destroy();
     };
-  }, [pdf.url, page, attempt]);
+  }, [pdf.key, page, attempt]);
 
   const retry = () => {
     setState("loading");
@@ -113,18 +105,15 @@ export function PdfViewer({ pdf, page = 1 }: { pdf: CoursePdf; page?: number }) 
           <button type="button" className={TOOL} aria-label="Larger" disabled={state !== "ready"} onClick={() => viewer.current?.increaseScale()}>
             <Plus aria-hidden="true" className="h-4 w-4" />
           </button>
-          {pdf.download && (
-            <a href={pdf.download} className={TOOL} aria-label={`Download ${pdf.title}`}>
-              <Download aria-hidden="true" className="h-4 w-4" />
-              <span className="hidden sm:inline">Download</span>
-            </a>
-          )}
+          <a href={`${pdfUrl(pdf.key)}?download`} className={TOOL} aria-label={`Download ${pdf.title}`}>
+            <Download aria-hidden="true" className="h-4 w-4" />
+            <span className="hidden sm:inline">Download</span>
+          </a>
         </div>
       </div>
 
-      <div onContextMenu={(event) => event.preventDefault()} className="jp-protected relative h-[78dvh] min-h-96 bg-[var(--jp-surface-soft)]">
+      <div className="relative h-[78dvh] min-h-96 bg-[var(--jp-surface-soft)]">
         <div ref={container} tabIndex={0} className="jp-pdf absolute inset-0 overflow-auto" />
-        {state === "ready" && <PdfWatermark />}
         {state === "loading" && (
           <div role="status" className="pointer-events-none absolute inset-0 flex items-center justify-center gap-3 text-sm text-[var(--jp-muted)]">
             <Loader2 aria-hidden="true" className="h-5 w-5 animate-spin" /> Opening the PDF

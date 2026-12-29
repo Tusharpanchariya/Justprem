@@ -25,8 +25,6 @@ type LessonVideoProps = {
   onEnded?: () => void;
   /** Shown beside "Watch again" when the video ends. */
   endAction?: ReactNode;
-  /** Marks a lesson of the paid course: it lies over the picture, also in full screen, and the picture is protected. */
-  watermark?: ReactNode;
 };
 
 /** The lesson player: store colours, and a glow behind the picture that follows the video. */
@@ -42,7 +40,6 @@ export function LessonVideo({
   onPause,
   onEnded,
   endAction,
-  watermark,
 }: LessonVideoProps) {
   const frame = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
@@ -178,7 +175,7 @@ export function LessonVideo({
           full && playing && !awake ? "cursor-none" : ""
         }`}
       >
-        <div className={`relative ${full ? "h-full" : "aspect-video"} ${watermark ? "jp-protected" : ""}`}>
+        <div className={`relative ${full ? "h-full" : "aspect-video"}`}>
         <video
           ref={video}
           src={src}
@@ -186,7 +183,6 @@ export function LessonVideo({
           preload={preload}
           playsInline
           disablePictureInPicture
-          controlsList="nodownload"
           aria-label={title}
           onContextMenu={(event) => event.preventDefault()}
           onClick={(event) => {
@@ -253,8 +249,6 @@ export function LessonVideo({
           onCanPlay={() => setWaiting(false)}
           className={`h-full w-full ${full ? "object-contain" : "object-cover"}`}
         />
-
-        {watermark}
 
         {waiting && playing && (
           <span role="status" aria-label="Loading" className="jp-player-wait pointer-events-none absolute left-1/2 top-1/2" />
