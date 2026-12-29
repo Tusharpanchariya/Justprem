@@ -20,6 +20,8 @@ const nextConfig: NextConfig = {
     // Keep resized pictures for a week, so they are not made again every few hours.
     minimumCacheTTL: 604800,
     remotePatterns: [
+      // The photos of the retreats.
+      { protocol: "https", hostname: "www.justprem.in", pathname: "/jp/**" },
       {
         protocol: "https",
         hostname: supabaseHostname,

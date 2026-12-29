@@ -13,6 +13,7 @@ const navLinks = [
   { name: "Collection", href: "/harmoniums" },
   { name: "Course", href: "/sound-of-devotion" },
   ...(PRACTICE_STUDIO_ENABLED ? [{ name: "Practice Studio", href: "/practice-studio" }] : []),
+  { name: "Retreats", href: "/#retreats" },
   { name: "Our Story", href: "/our-story" },
   { name: "Reviews", href: "/reviews" },
 ];
@@ -56,7 +57,7 @@ export function Header() {
         </Link>
 
         {/* Desktop Navigation */}
-        <nav className="hidden md:flex items-center space-x-8 text-sm tracking-wide">
+        <nav className="hidden md:flex items-center space-x-4 whitespace-nowrap text-sm tracking-wide lg:space-x-8">
           {navLinks.map((link) => (
             <Link
               key={link.name}
@@ -69,7 +70,7 @@ export function Header() {
         </nav>
 
         {/* Icons */}
-        <div className="hidden md:flex items-center space-x-6 relative z-50">
+        <div className="hidden md:flex items-center space-x-4 lg:space-x-6 relative z-50">
           <button className="text-sm tracking-wider uppercase hover:opacity-70 transition-opacity">
             EN
           </button>
