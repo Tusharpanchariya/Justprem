@@ -4,13 +4,12 @@ import { CodeLink } from "@/components/course/CodeLink";
 import { LogoHeart } from "@/components/layout/Logo";
 import { FormEvent, Suspense, useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { sanitizeNextPath } from "@/lib/auth/validation";
 
 type RegistrationStep = "details" | "otp" | "password";
 
 function SignupContent() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const nextPath = sanitizeNextPath(searchParams.get("next"), "/student");
   const courseId = searchParams.get("course");
@@ -103,8 +102,8 @@ function SignupContent() {
         setError(data.error || "Unable to save password.");
         return;
       }
-      router.push(nextPath);
-      router.refresh();
+      // A full page load: the browser still remembers that this page led to the sign-in before.
+      window.location.assign(nextPath);
     } catch {
       setError("Unable to complete registration.");
     } finally {

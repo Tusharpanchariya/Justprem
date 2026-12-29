@@ -77,8 +77,8 @@ async function deliverMail(params: { to: string; subject: string; html: string; 
   return { sent: false as const, smtpError: smtpErrorMessage, resendError: resendErrorMessage };
 }
 
-export async function sendStudentOtpEmail(input: { email: string; fullName: string; otp: string }) {
-  const safeName = escapeHtml(input.fullName || "Student");
+export async function sendStudentOtpEmail(input: { email: string; fullName: string; otp: string; signIn?: boolean }) {
+  const safeName = escapeHtml(input.fullName || (input.signIn ? "" : "Student"));
   const safeOtp = escapeHtml(input.otp);
   const otpDigits = input.otp.trim().length || 6;
 
@@ -93,20 +93,20 @@ export async function sendStudentOtpEmail(input: { email: string; fullName: stri
           <tr>
             <td style="background:#567262;padding:24px 28px;color:#fbf9f4">
               <p style="margin:0;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#efd09a">JustPrem Academy</p>
-              <h1 style="margin:8px 0 0;font-family:Georgia,serif;font-size:24px;font-weight:normal">Verify Your Email</h1>
+              <h1 style="margin:8px 0 0;font-family:Georgia,serif;font-size:24px;font-weight:normal">${input.signIn ? "Your Sign-in Code" : "Verify Your Email"}</h1>
             </td>
           </tr>
           <tr>
             <td style="padding:28px">
-              <p style="margin:0 0 14px;font-size:15px;line-height:1.6">Namaste ${safeName},</p>
+              <p style="margin:0 0 14px;font-size:15px;line-height:1.6">Namaste${safeName && ` ${safeName}`},</p>
               <p style="margin:0 0 20px;font-size:14px;line-height:1.6;color:#4a5448">
-                Use the ${otpDigits}-digit verification code below to verify your email and finish setting up your JustPrem student account:
+                ${input.signIn ? "Type this code on the sign-in page and your course opens. You need no password." : `Use the ${otpDigits}-digit verification code below to verify your email and finish setting up your JustPrem student account:`}
               </p>
               <div style="background:#fbf9f4;border:1px solid #d7cbb8;padding:18px;text-align:center;margin:0 0 22px">
                 <span style="font-family:monospace;font-size:32px;font-weight:bold;letter-spacing:4px;color:#1b3023">${safeOtp}</span>
               </div>
               <p style="margin:0;font-size:12px;line-height:1.6;color:#6e756a">
-                After entering this code, you will create your password. If you did not request this code, you can safely ignore this email.
+                ${input.signIn ? "Please give this code to nobody. If you did not ask for it, you can ignore this email." : "After entering this code, you will create your password. If you did not request this code, you can safely ignore this email."}
               </p>
             </td>
           </tr>
@@ -117,11 +117,13 @@ export async function sendStudentOtpEmail(input: { email: string; fullName: stri
 </body>
 </html>`;
 
-  const text = `Namaste ${input.fullName || "Student"},\n\nYour JustPrem Academy verification code is: ${input.otp}\n\nEnter this ${otpDigits}-digit code to verify your email and create your password.`;
+  const text = input.signIn
+    ? `Namaste${input.fullName && ` ${input.fullName}`},\n\nYour JustPrem sign-in code is: ${input.otp}\n\nType it on the sign-in page and your course opens. Please give this code to nobody.`
+    : `Namaste ${input.fullName || "Student"},\n\nYour JustPrem Academy verification code is: ${input.otp}\n\nEnter this ${otpDigits}-digit code to verify your email and create your password.`;
 
   return deliverMail({
     to: input.email,
-    subject: `${input.otp} is your JustPrem Academy verification code`,
+    subject: `${input.otp} is your JustPrem ${input.signIn ? "sign-in" : "Academy verification"} code`,
     html,
     text,
   });

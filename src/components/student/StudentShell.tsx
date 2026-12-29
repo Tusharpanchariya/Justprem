@@ -6,7 +6,7 @@ import { isThemeColour, type ThemeColour } from "@/lib/student/themeColours";
 import { LogoHeart } from "@/components/layout/Logo";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { PRACTICE_STUDIO_ENABLED } from "@/lib/features";
 import { clearSavedLessons, removeDownloadedLessons } from "@/lib/student/savedLessons";
 import { clearStudentApiCache, studentApiFetch, warmStudentPage } from "@/lib/student/clientDataCache";
@@ -172,7 +172,6 @@ function StudentShellFrame({
   fullBleed = false,
 }: StudentShellProps) {
   const pathname = usePathname();
-  const router = useRouter();
   const [routeConfig, setRouteConfig] = useState<StudentShellRouteConfig>(() => ({
     studentName,
     avatarUrl,
@@ -350,8 +349,7 @@ function StudentShellFrame({
     clearSavedLessons();
     clearStudentApiCache();
     await studentApiFetch("/api/auth/logout", { method: "POST" });
-    router.push("/auth/login");
-    router.refresh();
+    window.location.assign("/auth/login");
   };
 
   useEffect(() => {
