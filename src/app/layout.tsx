@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { DM_Serif_Display, Inter, JetBrains_Mono, Source_Sans_3, Tenor_Sans, Bodoni_Moda } from "next/font/google";
+import { DM_Serif_Display, Inter, JetBrains_Mono, Playfair_Display, Source_Sans_3, Tenor_Sans, Tiro_Devanagari_Hindi, Bodoni_Moda } from "next/font/google";
 import "./globals.css";
 
 const inter = Inter({
@@ -42,6 +42,25 @@ const jetbrainsMono = JetBrains_Mono({
   preload: false,
 });
 
+// Bodoni Moda and DM Serif Display have no Cyrillic letters. Browsers fetch this one only on pages shown in Russian.
+const playfair = Playfair_Display({
+  variable: "--font-cyrillic-serif",
+  subsets: ["cyrillic"],
+  style: ["normal", "italic"],
+  display: "swap",
+  preload: false,
+});
+
+// The same for Hindi.
+const tiro = Tiro_Devanagari_Hindi({
+  variable: "--font-devanagari-serif",
+  subsets: ["devanagari"],
+  weight: "400",
+  style: ["normal", "italic"],
+  display: "swap",
+  preload: false,
+});
+
 export const metadata: Metadata = {
   title: "JustPrem | A Journey Into Devotion",
   description: "Premium Harmoniums and Sacred Sound.",
@@ -58,6 +77,7 @@ import { LivePricesProvider } from "@/hooks/useLivePrices";
 import { CartProvider } from "@/lib/context/CartContext";
 import { getPagePrices } from "@/lib/livePricesServer";
 import { SiteChrome } from "@/components/layout/SiteChrome";
+import { LanguageProvider } from "@/components/i18n/LanguageProvider";
 
 export default async function RootLayout({
   children,
@@ -68,14 +88,16 @@ export default async function RootLayout({
   return (
     <html
       lang="en"
-      className={`${inter.variable} ${tenorSans.variable} ${bodoniModa.variable} ${sourceSans.variable} ${dmSerif.variable} ${jetbrainsMono.variable} h-full antialiased`}
+      className={`${inter.variable} ${tenorSans.variable} ${bodoniModa.variable} ${sourceSans.variable} ${dmSerif.variable} ${jetbrainsMono.variable} ${playfair.variable} ${tiro.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col font-sans bg-ivory text-charcoal">
-        <LivePricesProvider {...prices}>
-          <CartProvider>
-            <SiteChrome>{children}</SiteChrome>
-          </CartProvider>
-        </LivePricesProvider>
+        <LanguageProvider>
+          <LivePricesProvider {...prices}>
+            <CartProvider>
+              <SiteChrome>{children}</SiteChrome>
+            </CartProvider>
+          </LivePricesProvider>
+        </LanguageProvider>
       </body>
     </html>
   );

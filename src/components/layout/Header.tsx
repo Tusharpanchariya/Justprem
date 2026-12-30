@@ -1,5 +1,7 @@
 "use client";
 
+import { LanguageMenu } from "@/components/i18n/LanguageMenu";
+import { LANGUAGES_ENABLED } from "@/lib/i18n/languages";
 import { LogoHeart } from "@/components/layout/Logo";
 import { useState, useEffect, useSyncExternalStore } from "react";
 import Link from "next/link";
@@ -71,9 +73,13 @@ export function Header() {
 
         {/* Icons */}
         <div className="hidden md:flex items-center space-x-4 lg:space-x-6 relative z-50">
-          <button className="text-sm tracking-wider uppercase hover:opacity-70 transition-opacity">
-            EN
-          </button>
+          {LANGUAGES_ENABLED ? (
+            <LanguageMenu className="inline-flex min-h-11 cursor-pointer items-center text-sm tracking-wider uppercase hover:opacity-70 transition-opacity" />
+          ) : (
+            <button className="text-sm tracking-wider uppercase hover:opacity-70 transition-opacity">
+              EN
+            </button>
+          )}
           <Link href="/student" prefetch={false} aria-label="Student sign in and my course" className="inline-flex min-h-11 items-center hover:opacity-70 transition-opacity">
             <User className="w-5 h-5" strokeWidth={1.5} />
           </Link>
@@ -145,9 +151,13 @@ export function Header() {
               ))}
             </nav>
             <div className="mt-auto pb-12 flex justify-between items-center border-t border-white/10 pt-8">
-              <button className="text-sm tracking-wider uppercase hover:text-saffron transition-colors">
-                EN / Language
-              </button>
+              {LANGUAGES_ENABLED ? (
+                <LanguageMenu up className="inline-flex min-h-11 cursor-pointer items-center text-sm tracking-wider uppercase hover:text-saffron transition-colors" />
+              ) : (
+                <button className="text-sm tracking-wider uppercase hover:text-saffron transition-colors">
+                  EN / Language
+                </button>
+              )}
               <div className="flex space-x-4">
                 {/* Socials can go here */}
               </div>

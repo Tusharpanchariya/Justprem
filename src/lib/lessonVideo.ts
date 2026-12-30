@@ -1,6 +1,7 @@
 import { requireStudentApi } from "@/lib/student/apiAuth";
 import { lessonVideoFile } from "@/lib/student/level1Pdfs";
 import { getCourseCurriculumData } from "@/lib/student/studentRepository";
+import { isReadyIn } from "@/lib/i18n/lessonMedia";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 const COURSE_ID = "recorded-bhakti-foundation";
@@ -37,7 +38,7 @@ export async function redirectToLessonVideo(file: string, accessToken?: string) 
 }
 
 /** The private link of a lesson for the signed-in student, or the response that refuses it. */
-export async function getStudentLessonLink(request: Request, lessonId: string) {
+export async function getStudentLessonLink(request: Request, lessonId: string, language?: string | null) {
   const auth = await requireStudentApi(request);
   if (!auth.ok) return auth.response;
 
@@ -51,6 +52,11 @@ export async function getStudentLessonLink(request: Request, lessonId: string) {
 
   const supabase = await createSupabaseServerClient();
   const { data } = await supabase.auth.getSession();
-  const link = await getLessonLink(lessonVideoFile(lesson.id), data.session?.access_token);
+  const token = data.session?.access_token;
+  const file = lessonVideoFile(lesson.id);
+  // Other languages are stored beside the English file, as 02.02.es.mp4. Traditional Chinese has the same voice
+  // as Simplified, but its own file, because the titles in the picture are written differently.
+  let link = isReadyIn(lesson.id, language) ? await getLessonLink(`${file}.${language}`, token) : failed(404);
+  if (typeof link !== "string") link = await getLessonLink(file, token);
   return typeof link === "string" ? { link, lesson, userId: auth.ctx.userId } : link;
 }

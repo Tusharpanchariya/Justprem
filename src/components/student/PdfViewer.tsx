@@ -3,19 +3,21 @@
 import { useEffect, useRef, useState } from "react";
 import { Download, Globe, Loader2, Minus, Plus } from "lucide-react";
 import { loadPdfViewer, openPdf, type PdfLoading, type PdfPages } from "@/lib/student/pdfjs";
+import { useLanguage } from "@/components/i18n/LanguageProvider";
 import { PDF_LANGUAGES, type Level1Pdf, type PdfLanguage } from "@/lib/student/level1Pdfs";
 
 export const pdfUrl = (key: string, language?: PdfLanguage) => `/api/student/pdfs/${encodeURIComponent(key)}${language ? `?lang=${language}` : ""}`;
 
-/** The language a student chose for one PDF opens the next PDF too. */
+/** The language a student chose for one PDF opens the next PDF too, until the language of the website changes. */
 const LANGUAGE_STORE = "jp-pdf-language";
+const PDF_OF_SITE: Record<string, string> = { zh: "zh-Hans" };
 const NO_LANGUAGES: PdfLanguage[] = [];
-function rememberedLanguage() {
+function rememberedLanguage(site: string) {
   try {
-    return window.localStorage.getItem(LANGUAGE_STORE);
-  } catch {
-    return null;
-  }
+    const [of, language] = (window.localStorage.getItem(LANGUAGE_STORE) ?? "").split(":");
+    if (of === site && language) return language;
+  } catch {}
+  return PDF_OF_SITE[site] ?? site;
 }
 
 const NEW_TAB = 2;
@@ -34,7 +36,9 @@ export function PdfViewer({ pdf, page = 1, languages = NO_LANGUAGES }: { pdf: Le
   const [attempt, setAttempt] = useState(0);
   const [current, setCurrent] = useState(page);
   const [total, setTotal] = useState(0);
-  const [wanted, setWanted] = useState(rememberedLanguage);
+  const { language: site } = useLanguage();
+  const [chosen, setChosen] = useState<{ site: string; language: string }>();
+  const wanted = chosen?.site === site ? chosen.language : rememberedLanguage(site);
   const language = languages.find((id) => id === wanted);
   /** Another language opens at the page that is being read: every language has the same pages. */
   const startPage = useRef(page);
@@ -107,12 +111,12 @@ export function PdfViewer({ pdf, page = 1, languages = NO_LANGUAGES }: { pdf: Le
   const choose = (id: string) => {
     startPage.current = current;
     try {
-      window.localStorage.setItem(LANGUAGE_STORE, id);
+      window.localStorage.setItem(LANGUAGE_STORE, `${site}:${id}`);
     } catch {
       // Private browsing: the choice then lasts as long as this PDF is open.
     }
     setState("loading");
-    setWanted(id);
+    setChosen({ site, language: id });
   };
   const download = pdfUrl(pdf.key, language);
 

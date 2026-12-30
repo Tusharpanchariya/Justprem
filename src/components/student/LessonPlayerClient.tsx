@@ -485,6 +485,7 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
                     key={current.lesson.id}
                     ref={videoRef}
                     src={current.playback.directVideoUrl}
+                    lessonId={current.lesson.id}
                     title={current.lesson.title}
                     poster={lessonThumb(current.lesson.id)}
                     onLoadedMetadata={() => {
