@@ -293,10 +293,10 @@ export function LessonVideo({
             lang={languageTag(language)}
             data-no-translate
             className={`jp-caption pointer-events-none absolute inset-x-[6%] text-balance text-center transition-[bottom] duration-300 ${
-              full && (!playing || awake) ? "bottom-24" : "bottom-[4%]"
+              full && (!playing || awake) ? "bottom-[max(6rem,10.5%)]" : "bottom-[10.5%]"
             }`}
           >
-            {caption}
+            <span>{caption}</span>
           </p>
         )}
 
