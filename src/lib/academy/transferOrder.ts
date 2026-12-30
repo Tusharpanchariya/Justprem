@@ -9,6 +9,7 @@ import { sendTransactionalEmails } from "@/lib/mailer";
 import { buildOrderDetailsFromConsent } from "@/lib/orderConfirmation";
 import { siteUrl } from "@/lib/siteUrl";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
+import { courseWiseUrl } from "@/lib/wiseLinks";
 
 type Consent = Parameters<typeof buildOrderDetailsFromConsent>[0];
 type Mark = "transferMailAt" | "transferReportedAt";
@@ -78,7 +79,7 @@ export async function sendTransferMails(consentId: string) {
       course: order.order_snapshot.items.map((item) => courseTitle(item.id)).join(", "),
       amount,
       code: transferCode(order.id),
-      wiseUrl,
+      wiseUrl: courseWiseUrl(order.order_snapshot.items, Number(consent.order_total), wiseUrl),
       attachments: [{ filename: invoice.filename, content: invoice.content, contentType: "application/pdf" }],
     });
     const sent = await sendTransactionalEmails([buyer, ...(await teamMails(claimed, false))]);

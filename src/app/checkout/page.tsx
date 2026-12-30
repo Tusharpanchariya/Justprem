@@ -15,7 +15,7 @@ import { useCoursePrice, useLivePrices } from "@/hooks/useLivePrices";
 import { getCoursePrice } from "@/lib/livePrices";
 import { CARD_PAYMENTS_ENABLED, courseQuote, EURO_METHODS, displayPrice, formatMoney, hasRupeePrice, DIGITAL_POLICY_VERSION, digitalTerms, paymentDefaults, transferCode, type CourseMethod } from "@/lib/academy/courseCheckout";
 import { LEVEL_1_ID, formatEUR, isCourseProduct, PAYPAL_COURSE_FEE_PERCENT } from "@/lib/coursePricing";
-import { wiseLinkFor } from "@/lib/wiseLinks";
+import { courseWiseUrl, wiseLinkFor } from "@/lib/wiseLinks";
 import { INSTALLMENT_COURSE_ID, installmentDay, installmentDue, installmentsOf, installmentTerms, rupeeInstallmentsOf } from "@/lib/installments";
 import { visitFromIndia, visitSource } from "@/lib/visitSource";
 import { COLLABORATION_REFERRAL, getDeliveryFee, getPayPalFee, type OrderDiscount } from "@/lib/pricing";
@@ -612,7 +612,7 @@ export default function CheckoutPage() {
                 <h3 className="font-serif text-xl">Pay {formatEUR(orderTotal)} with Wise</h3>
                 <p>1. Open Wise and pay {formatEUR(orderTotal)}. Include this order number in your message.</p>
                 <strong className="block break-all">{wiseOrder.order}</strong>
-                <a href={settings.wiseUrl} target="_blank" rel="noopener noreferrer" className="inline-block bg-forest px-5 py-3 text-ivory">Open Wise</a>
+                <a href={courseWiseUrl(items, orderTotal, settings.wiseUrl)} target="_blank" rel="noopener noreferrer" className="inline-block bg-forest px-5 py-3 text-ivory">Open Wise</a>
                 <p>2. Come back and press “I have paid”. Your course opens when your money arrives, and we send your access by email.</p>
                 <p className="text-sm text-charcoal/75">Your order is saved. These steps are in your email too.</p>
               </div>}
