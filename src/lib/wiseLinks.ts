@@ -1,10 +1,14 @@
+import { LEVEL_1_ID } from "@/lib/coursePricing";
+
 /**
  * Wise links always ask for one fixed amount, so each fits exactly one order. Every other amount is paid with the bank details.
- * Level 1: the link in the admin settings asks for the offer price. The link for the full price of €108 belongs in this list,
- * so the checkout changes to it by itself when the offer ends. It must be a reusable link without an end date.
+ * Level 1: the link in the admin settings asks for the offer price. The link for the full price of €108 is in this list,
+ * so the checkout changes to it by itself when the offer ends. Use only a reusable link without an end date.
  * Level 2 costs €450 and its link asked for €425. Add { courseId, amountEUR, url } when there is a new one.
  */
-const WISE_LINKS: { courseId: string; amountEUR: number; url: string }[] = [];
+const WISE_LINKS: { courseId: string; amountEUR: number; url: string }[] = [
+  { courseId: LEVEL_1_ID, amountEUR: 108, url: "https://wise.com/pay/r/iKfxQcl-g8_4Tiw" },
+];
 
 export function wiseLinkFor(items: { id?: string; quantity: number }[], totalEUR: number) {
   if (items.length !== 1 || items[0].quantity !== 1) return null;
