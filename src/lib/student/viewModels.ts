@@ -1,3 +1,4 @@
+import { isVoice } from "@/lib/i18n/voices";
 import { lessonPlayback } from "@/lib/student/bunnyStream";
 import {
   getCourseCurriculumData,
@@ -296,6 +297,7 @@ export async function buildLessonPlayerViewModel(
       course: curriculum.course,
       ...lessonPayload,
       outline,
+      voices: ctx.enrolledCourseIds.filter(isVoice),
     },
   };
 }

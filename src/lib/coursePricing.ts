@@ -1,3 +1,5 @@
+import { VOICE_LANGUAGES, VOICE_NAMES, VOICE_PRICE_EUR, voiceId } from "@/lib/i18n/voices";
+
 /**
  * The one place for course names.
  * The prices and the offer here are only the fallback: the owner sets them in the panel, see livePrices.ts.
@@ -66,6 +68,22 @@ export const COURSES: Record<string, CourseProduct> = {
     mainPriceEUR: 10,
     offerPriceEUR: 10,
   },
+  // The Level 1 lessons spoken in another language. Each one is bought once, by someone who has the course.
+  ...Object.fromEntries(
+    VOICE_LANGUAGES.map((language) => [
+      voiceId(language),
+      {
+        id: voiceId(language),
+        level: "Spoken language",
+        name: `Level 1 in ${VOICE_NAMES[language]}`,
+        orderName: `Awakening, Level 1 – lessons spoken in ${VOICE_NAMES[language]}`,
+        slug: voiceId(language),
+        route: "/sound-of-devotion/recorded-foundation",
+        mainPriceEUR: VOICE_PRICE_EUR,
+        offerPriceEUR: VOICE_PRICE_EUR,
+      },
+    ]),
+  ),
 };
 
 export const isCourseProduct = (id: string) => Object.hasOwn(COURSES, id);

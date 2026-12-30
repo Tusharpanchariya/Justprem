@@ -622,7 +622,11 @@
   "Module 3 completion": "Fortschritt in Modul 3",
   "Module 4 completion": "Fortschritt in Modul 4",
   "Module 5 completion": "Fortschritt in Modul 5",
-  "Play from your computer keyboard: the letters on the keys play the notes, and": "Spiele mit deiner Computertastatur: Die Buchstaben auf den Tasten spielen die Töne, und"
+  "Play from your computer keyboard: the letters on the keys play the notes, and": "Spiele mit deiner Computertastatur: Die Buchstaben auf den Tasten spielen die Töne, und",
+  "Spoken languages": "Gesprochene Sprachen",
+  "Hear the lessons in another language": "Die Lektionen in einer anderen Sprache hören",
+  "For each language": "Für jede Sprache",
+  "English, subtitles and texts are included.": "Englisch, Untertitel und Texte sind enthalten."
  },
  "patterns": {
   "video": "Video: ",

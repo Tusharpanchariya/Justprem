@@ -22,6 +22,7 @@ import { StudentShell, type NotificationItem, type ThemePreference } from "@/com
 import { PdfPreviewModal, formatPdfBytes, type PdfPreviewTarget } from "@/components/student/PdfPreviewModal";
 import { lessonThumb } from "@/components/learning/LessonThumb";
 import { SaveLessonButton } from "@/components/student/SaveLessonButton";
+import { VoiceOffer } from "@/components/course/VoiceOffer";
 import { LessonVideo } from "@/components/course/LessonVideo";
 import {Journey} from "./Journey";
 import { Journal } from "./Journal";
@@ -70,6 +71,8 @@ export type LessonPlayerData = {
   initialTheme: ThemePreference;
   course: { id: string; title: string };
   outline: OutlineModuleItem[];
+  /** The spoken languages this student has bought. */
+  voices: string[];
 } & SwitchLessonPayload;
 
 type BelowTab = "ask" | "notes" | "overview" | "lesson-pdf" | "curriculum" | "resources" | "quiz";
@@ -534,6 +537,8 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
               )}
 
             </section>
+
+            {enrolled && <VoiceOffer lessonId={current.lesson.id} owned={initialData.voices} />}
 
             {/* Multi-part video selector when a lesson has multiple ready video assets */}
             {current.lessonVideos && current.lessonVideos.length > 1 && (

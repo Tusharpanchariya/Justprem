@@ -622,7 +622,11 @@
   "Module 3 completion": "モジュール3の完了度",
   "Module 4 completion": "モジュール4の完了度",
   "Module 5 completion": "モジュール5の完了度",
-  "Play from your computer keyboard: the letters on the keys play the notes, and": "パソコンのキーボードで弾けます。鍵盤の文字で音を弾き、"
+  "Play from your computer keyboard: the letters on the keys play the notes, and": "パソコンのキーボードで弾けます。鍵盤の文字で音を弾き、",
+  "Spoken languages": "音声の言語",
+  "Hear the lessons in another language": "レッスンを別の言語で聴く",
+  "For each language": "1言語につき",
+  "English, subtitles and texts are included.": "英語、字幕、テキストは含まれています。"
  },
  "patterns": {
   "video": "動画：",

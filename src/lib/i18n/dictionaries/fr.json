@@ -622,7 +622,14 @@
   "Module 3 completion": "Avancement du Module 3",
   "Module 4 completion": "Avancement du Module 4",
   "Module 5 completion": "Avancement du Module 5",
-  "Play from your computer keyboard: the letters on the keys play the notes, and": "Jouez avec le clavier de votre ordinateur : les lettres des touches jouent les notes, et"
+  "Play from your computer keyboard: the letters on the keys play the notes, and": "Jouez avec le clavier de votre ordinateur : les lettres des touches jouent les notes, et",
+  "Hear your lessons in this language": "Écoutez vos leçons en français",
+  "Modules 1 to 4, spoken by your teacher. Paid once, for as long as you have the course. The subtitles are free.": "Modules 1 à 4, avec la voix de votre professeur. Un seul paiement, aussi longtemps que vous avez le cours. Les sous-titres sont gratuits.",
+  "Add this voice": "Ajouter cette voix",
+  "Spoken languages": "Langues parlées",
+  "Hear the lessons in another language": "Écoutez les leçons dans une autre langue",
+  "For each language": "Pour chaque langue",
+  "English, subtitles and texts are included.": "L’anglais, les sous-titres et les textes sont inclus."
  },
  "patterns": {
   "video": "Vidéo : ",

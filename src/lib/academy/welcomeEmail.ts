@@ -1,6 +1,7 @@
 import { academyMail, firstNameOf } from "@/lib/academyMail";
 import { transferCode } from "@/lib/academy/courseCheckout";
 import { courseTitle } from "@/lib/academy/courseHome";
+import { isVoice } from "@/lib/i18n/voices";
 import { BOOK_ID, LEVEL_1_ID, LEVEL_2_ID } from "@/lib/coursePricing";
 import { escapeHtml } from "@/lib/escapeHtml";
 import type { TransactionalMessage } from "@/lib/mailer";
@@ -34,6 +35,23 @@ const bookEmail = ({ to, name, link }: Welcome) =>
     ],
   });
 
+/** Someone who has the course already gets a short note, not the whole welcome letter again. */
+const voiceEmail = ({ to, name, courseId, link }: Welcome) =>
+  academyMail({
+    to,
+    subject: `Your lessons are ready: ${courseTitle(courseId)}`,
+    heading: `Dear ${firstNameOf(name)}`,
+    paragraphs: [
+      `Thank you. Modules 1 to 4 of your course are now open in a new voice: ${courseTitle(courseId)}.`,
+      "Choose the language at the top of the page, and every lesson plays in it. The kirtans of Module 5 stay as they were sung.",
+    ],
+    button: { label: "Open my first lesson", url: link },
+    after: [
+      `Your login is ${to}. The button signs you in and works for 7 days.`,
+      "If anything does not open, just reply to this email and we will help you.",
+    ],
+  });
+
 const SITE_STUDENT = () => siteUrl() + "/student";
 
 /** The words of the welcome letter, once for both the pictures and the plain text. */
@@ -59,6 +77,7 @@ function letter(title: string, paid: boolean, level2: boolean) {
 export function welcomeEmail(welcome: Welcome): TransactionalMessage {
   const { to, name, courseId, link } = welcome;
   if (courseId === BOOK_ID) return bookEmail(welcome);
+  if (isVoice(courseId)) return voiceEmail(welcome);
 
   const firstName = firstNameOf(name);
   const title = courseTitle(courseId);

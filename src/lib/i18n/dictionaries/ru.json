@@ -623,7 +623,14 @@
   "Module 3 completion": "Пройдено в Модуле 3",
   "Module 4 completion": "Пройдено в Модуле 4",
   "Module 5 completion": "Пройдено в Модуле 5",
-  "Play from your computer keyboard: the letters on the keys play the notes, and": "Играйте с клавиатуры компьютера: буквы на клавишах играют ноты, а"
+  "Play from your computer keyboard: the letters on the keys play the notes, and": "Играйте с клавиатуры компьютера: буквы на клавишах играют ноты, а",
+  "Hear your lessons in this language": "Слушайте уроки на русском языке",
+  "Modules 1 to 4, spoken by your teacher. Paid once, for as long as you have the course. The subtitles are free.": "Модули 1–4 голосом вашего учителя. Оплата один раз, на всё время, пока у вас есть курс. Субтитры бесплатны.",
+  "Add this voice": "Добавить этот голос",
+  "Spoken languages": "Языки озвучивания",
+  "Hear the lessons in another language": "Слушайте уроки на другом языке",
+  "For each language": "За каждый язык",
+  "English, subtitles and texts are included.": "Английский, субтитры и тексты включены."
  },
  "patterns": {
   "video": "Видео: ",

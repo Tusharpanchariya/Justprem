@@ -2,8 +2,11 @@ import { requireStudentApi } from "@/lib/student/apiAuth";
 import { lessonVideoFile } from "@/lib/student/level1Pdfs";
 import { getCourseCurriculumData } from "@/lib/student/studentRepository";
 import { isReadyIn } from "@/lib/i18n/lessonMedia";
+import { voiceFor, voiceId } from "@/lib/i18n/voices";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
+/** Everyone may hear the first lesson in every language. */
+const FREE_LESSON = "1.1";
 const COURSE_ID = "recorded-bhakti-foundation";
 const NO_STORE = { "Cache-Control": "no-store" };
 const failed = (status: number) => new Response("The video could not be opened", { status, headers: NO_STORE });
@@ -54,9 +57,11 @@ export async function getStudentLessonLink(request: Request, lessonId: string, l
   const { data } = await supabase.auth.getSession();
   const token = data.session?.access_token;
   const file = lessonVideoFile(lesson.id);
-  // Other languages are stored beside the English file, as 02.02.es.mp4. Traditional Chinese has the same voice
-  // as Simplified, but its own file, because the titles in the picture are written differently.
-  let link = isReadyIn(lesson.id, language) ? await getLessonLink(`${file}.${language}`, token) : failed(404);
+  // Other languages are stored beside the English file, as 01.02.es.mp4, and are bought apart from the course.
+  // Without them the lesson plays in English, with subtitles. The storage function checks the purchase again.
+  const voice = isReadyIn(lesson.id, language) ? voiceFor(language) : null;
+  const mayHear = voice && (lesson.id === FREE_LESSON || auth.ctx.isEnrolledInCourse(voiceId(voice)));
+  let link = mayHear ? await getLessonLink(`${file}.${voice}`, token) : failed(404);
   if (typeof link !== "string") link = await getLessonLink(file, token);
   return typeof link === "string" ? { link, lesson, userId: auth.ctx.userId } : link;
 }

@@ -622,7 +622,11 @@
   "Module 3 completion": "मॉड्यूल 3 की प्रगति",
   "Module 4 completion": "मॉड्यूल 4 की प्रगति",
   "Module 5 completion": "मॉड्यूल 5 की प्रगति",
-  "Play from your computer keyboard: the letters on the keys play the notes, and": "अपने कंप्यूटर के कीबोर्ड से बजाएँ: कुंजियों के अक्षर सुर बजाते हैं, और"
+  "Play from your computer keyboard: the letters on the keys play the notes, and": "अपने कंप्यूटर के कीबोर्ड से बजाएँ: कुंजियों के अक्षर सुर बजाते हैं, और",
+  "Spoken languages": "बोली जाने वाली भाषाएँ",
+  "Hear the lessons in another language": "पाठ दूसरी भाषा में सुनें",
+  "For each language": "हर भाषा के लिए",
+  "English, subtitles and texts are included.": "अंग्रेज़ी, सबटाइटल और पाठ्य सामग्री शामिल हैं।"
  },
  "patterns": {
   "video": "वीडियो: ",

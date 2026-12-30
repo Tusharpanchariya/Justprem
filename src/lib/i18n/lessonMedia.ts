@@ -1,4 +1,5 @@
 import type { LanguageId } from "@/lib/i18n/languages";
+import { voiceFor, VOICE_LANGUAGES, VOICES_ENABLED, type VoiceLanguage } from "@/lib/i18n/voices";
 
 /** Start in seconds, and the line. A line stays until the next one starts; an empty line leaves the picture free. */
 export type Caption = [start: number, line: string];
@@ -26,13 +27,15 @@ const CAPTIONS: Record<string, () => Promise<{ default: unknown }>> = {
 };
 
 /**
- * Lessons that have a video with its own voice in a language, kept beside the English file in the video storage.
- * Add a language here only after its file is there. The other lessons play in English, with subtitles.
+ * The lessons with their own voice in a language, kept beside the English file in the video storage as 01.02.es.mp4.
+ * All of them count only while the spoken languages are switched on. The kirtans of Module 5 stay as they were sung.
  */
-const VOICES: Record<string, readonly LanguageId[]> = {};
+const VOICES: Record<string, readonly VoiceLanguage[]> = Object.fromEntries(Object.keys(CAPTIONS).map((lesson) => [lesson, VOICE_LANGUAGES]));
 
-export const isReadyIn = (lessonId: string, language: unknown): language is LanguageId =>
-  VOICES[lessonId]?.some((ready) => ready === language) ?? false;
+export function isReadyIn(lessonId: string, language: string | null | undefined) {
+  const voice = voiceFor(language);
+  return VOICES_ENABLED && voice !== null && (VOICES[lessonId]?.includes(voice) ?? false);
+}
 
 export const hasCaptions = (lessonId: string, language: LanguageId) => language !== "en" && Object.hasOwn(CAPTIONS, lessonId);
 

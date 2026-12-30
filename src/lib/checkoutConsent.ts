@@ -6,6 +6,7 @@ import { createClient } from "@supabase/supabase-js";
 import { mockHarmoniums } from "@/lib/data/mockProducts";
 import { isCourseComingSoon } from "@/lib/courseAvailability";
 import { lookupAuthUserStatusByEmail } from "@/lib/auth/accountGuards";
+import { isVoice, VOICES_ENABLED } from "@/lib/i18n/voices";
 import { BOOK_ID, COURSES, isCourseProduct, LEVEL_1_ID } from "@/lib/coursePricing";
 import { getCoursePrice, type LivePrices } from "@/lib/livePrices";
 import { getLivePrices } from "@/lib/livePricesServer";
@@ -85,7 +86,7 @@ function database() {
 export function priceLines(items: Array<{ id: string; quantity: number; name?: string }>, prices: LivePrices): OrderLine[] {
   return items.map(({ id, quantity, name }) => {
     if (isCourseProduct(id)) {
-      if (isCourseComingSoon(id) || quantity !== 1) {
+      if (isCourseComingSoon(id) || quantity !== 1 || (isVoice(id) && !VOICES_ENABLED)) {
         throw new Error("This course is not available for that quantity right now.");
       }
       const { priceEUR, mainPriceEUR, offerActive } = getCoursePrice(id, prices);
@@ -106,6 +107,17 @@ async function refuseOwnedCourses(courseIds: string[], userId: string) {
   if (courseIds.some((id) => owned.includes(id) || (id === BOOK_ID && owned.includes(LEVEL_1_ID)))) {
     throw new Error("This email already has this course. Sign in, or use “Forgot password?” on the sign-in page, and you find it in My Courses.");
   }
+}
+
+/** A spoken language belongs to the course: without the course it would open nothing. */
+async function refuseVoiceAlone(lines: OrderLine[], userId: string | undefined) {
+  // Level 1 is in this order, or it comes as a gift with a harmonium.
+  if (!lines.some(({ id }) => isVoice(id)) || lines.some(({ id }) => id === LEVEL_1_ID || !isCourseProduct(id))) return;
+  if (userId) {
+    const { data } = await database().from("course_enrollments").select("id").eq("user_id", userId).eq("course_id", LEVEL_1_ID).eq("status", "active").limit(1);
+    if (data?.length) return;
+  }
+  throw new Error("The spoken languages are an addition to Level 1. Add the course to your order, or use the email of your course.");
 }
 
 export async function recordCheckoutConsent(input: CheckoutConsentInput, { inIndia = false } = {}) {
@@ -137,6 +149,7 @@ export async function recordCheckoutConsent(input: CheckoutConsentInput, { inInd
   if (courseIds.length) {
     const owner = student?.id ?? (await lookupAuthUserStatusByEmail(email))?.userId;
     if (owner) await refuseOwnedCourses(courseIds, owner);
+    await refuseVoiceAlone(lines, owner);
   }
 
   let installment: InstallmentMark | undefined;

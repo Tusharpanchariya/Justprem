@@ -622,7 +622,14 @@
   "Module 3 completion": "模組 3 完成度",
   "Module 4 completion": "模組 4 完成度",
   "Module 5 completion": "模組 5 完成度",
-  "Play from your computer keyboard: the letters on the keys play the notes, and": "用電腦鍵盤彈奏：鍵上的字母彈出音符，"
+  "Play from your computer keyboard: the letters on the keys play the notes, and": "用電腦鍵盤彈奏：鍵上的字母彈出音符，",
+  "Hear your lessons in this language": "用中文聆聽您的課程",
+  "Modules 1 to 4, spoken by your teacher. Paid once, for as long as you have the course. The subtitles are free.": "第一至第四單元，由您的老師的聲音講授。一次付費，只要您擁有課程即可一直收聽。字幕免費。",
+  "Add this voice": "加入此語音",
+  "Spoken languages": "語音語言",
+  "Hear the lessons in another language": "用其他語言聆聽課程",
+  "For each language": "每種語言",
+  "English, subtitles and texts are included.": "已包含英語、字幕和文字。"
  },
  "patterns": {
   "video": "影片：",

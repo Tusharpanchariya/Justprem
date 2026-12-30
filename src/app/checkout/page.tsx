@@ -1,4 +1,5 @@
 "use client";
+import { CheckoutVoices } from "@/components/course/VoiceOffer";
 import { courseHome } from "@/lib/academy/courseHome";
 
 import { shippingLine } from "@/lib/shippingTime";
@@ -672,6 +673,7 @@ export default function CheckoutPage() {
               ))}
             </div>
             
+            {!indian && <CheckoutVoices />}
             <div className="border-t border-charcoal/10 pt-6 pb-6">
               <label htmlFor="coupon-code" className="block text-xs uppercase tracking-widest text-charcoal/60 mb-3">Do you have a code?</label>
               <div className="flex gap-2">
