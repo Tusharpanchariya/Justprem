@@ -3,6 +3,7 @@ import { cookies, headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { getAcademySettings } from "@/lib/academySettings";
 import { DEVICE_COOKIE_NAME, DEVICE_COOKIE_OPTIONS } from "@/lib/student/deviceCookie";
+import { signInsToReplace } from "@/lib/student/deviceRules";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 
 
@@ -186,11 +187,41 @@ async function runRegisterDeviceRpc(
   return { data, error };
 }
 
+/** Signs out the old sign-ins that the new one replaces. False when nothing can make room. */
+async function makeRoomForSignIn(
+  admin: NonNullable<ReturnType<typeof createSupabaseAdminClient>>,
+  userId: string,
+  meta: DeviceMetadata,
+  deviceLimit: number,
+): Promise<boolean> {
+  const { data, error } = await admin
+    .from("user_device_sessions")
+    .select("id, device_type, operating_system, last_active_at")
+    .eq("user_id", userId)
+    .eq("status", "active");
+  if (error || !data) return false;
+  // The database just refused this sign-in, so its own limit is never above the number of active devices.
+  const ids = signInsToReplace(
+    data,
+    { device_type: meta.deviceType, operating_system: meta.operatingSystem },
+    Math.min(deviceLimit, data.length),
+  );
+  if (!ids.length) return false;
+  const { error: failed } = await admin
+    .from("user_device_sessions")
+    .update({ status: "revoked", revoked_at: new Date().toISOString() })
+    .eq("user_id", userId)
+    .in("id", ids);
+  return !failed;
+}
+
 export async function registerOrValidateDeviceForUser(params: {
   userId: string;
   request?: Request | null;
   createIfMissing?: boolean;
   rotateIfRevoked?: boolean;
+  /** Only for a real sign-in (password, Google, code or personal link), never for a page or a request of the course. */
+  signingIn?: boolean;
 }): Promise<{
   allowed: boolean;
   reason: "existing_active" | "registered" | "device_limit_reached" | "session_revoked" | "missing_cookie" | "schema_unavailable";
@@ -259,6 +290,13 @@ export async function registerOrValidateDeviceForUser(params: {
       );
       data = rerun.data;
       error = rerun.error;
+    }
+  }
+
+  if (!error && params.signingIn) {
+    const refused = Array.isArray(data) ? data[0] : data;
+    if (refused?.reason === "device_limit_reached" && (await makeRoomForSignIn(admin, params.userId, meta, deviceLimit))) {
+      ({ data, error } = await runRegisterDeviceRpc(admin, params.userId, hashedSessionId, meta, deviceLimit));
     }
   }
 

@@ -53,6 +53,7 @@ export async function POST(request: Request) {
       request,
       createIfMissing: true,
       rotateIfRevoked: true,
+      signingIn: true,
     });
 
     const response = NextResponse.json({

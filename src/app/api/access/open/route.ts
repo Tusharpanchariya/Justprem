@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { linkFingerprint, sendWelcome, signInStudent, withDevice } from "@/lib/academy/access";
+import { linkFingerprint, sendWelcome, signInDevice, signInStudent, withDevice } from "@/lib/academy/access";
 import { courseHome } from "@/lib/academy/courseHome";
 import { checkRateLimit, getClientIp } from "@/lib/security/rateLimit";
 import { createSupabaseAdminClient, getAuthenticatedStudent } from "@/lib/supabase/server";
@@ -26,7 +26,10 @@ export async function POST(request: Request) {
 
   // Someone who is signed in already, on this device, just goes on.
   const { user } = await getAuthenticatedStudent();
-  if (user?.id === link.user_id) return NextResponse.json({ next: courseHome(link.course_id) });
+  if (user?.id === link.user_id) {
+    const here = await signInDevice(link.user_id, courseHome(link.course_id), request);
+    return withDevice(NextResponse.json({ next: here.next }), here);
+  }
 
   if (Date.parse(link.expires_at) < Date.now()) {
     if (!parsed.data.again) return NextResponse.json({ ended: true });

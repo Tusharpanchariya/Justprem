@@ -4,6 +4,7 @@ import { COURSE_MODULES } from "../src/data/courseData.ts";
 import { LEVEL_1_KIRTANS } from "../src/data/kirtansLevel1.ts";
 import { LESSON_PDF_LINKS, LEVEL_1_LESSON_PDFS, lessonVideoFile, mayOpenLevel1Pdf } from "../src/lib/student/level1Pdfs.ts";
 import { LESSON_QUIZZES, lessonQuestionId, lessonQuizId, storyText } from "../src/data/lessonQuizzes.ts";
+import { signInsToReplace } from "../src/lib/student/deviceRules.ts";
 import { addPlayed, firstMissingSecond, isPlayedToTheEnd, lessonsWithQuizToDo, openLessonIds } from "../src/lib/student/lessonOrder.ts";
 
 // Independent reference from the supplied Lotus book, in chapter order.
@@ -111,6 +112,27 @@ assert(opens([["2.1", before]]).has("2.2"));
 assert(opens([["2.1", after], ["2.2", { status: "in_progress" }]]).has("2.2"));
 assert(opens([["2.1", after]], [], quizzes.map((quiz) => ({ ...quiz, is_required: false }))).has("2.2"));
 assert(!opens([["2.1", { status: "in_progress" }]], ["quiz-lesson-2-1"]).has("2.2"));
+
+// Two places, and a student who signs in again on the same kind of device is not stopped.
+const at = (id, device_type, operating_system, day) => ({ id, device_type, operating_system, last_active_at: `2026-12-${day}T00:00:00Z` });
+const iPhone = { device_type: "mobile", operating_system: "iOS" };
+const laptop = { device_type: "desktop", operating_system: "macOS" };
+const windows = { device_type: "desktop", operating_system: "Windows" };
+const phoneAndLaptop = [at("phone", "mobile", "iOS", 10), at("laptop", "desktop", "macOS", 20)];
+assert.deepEqual(signInsToReplace([phoneAndLaptop[0]], iPhone, 2), []);
+assert.deepEqual(signInsToReplace(phoneAndLaptop, iPhone, 2), ["phone"]);
+assert.deepEqual(signInsToReplace(phoneAndLaptop, laptop, 2), ["laptop"]);
+assert.deepEqual(signInsToReplace(phoneAndLaptop, windows, 2), []);
+const twoPhones = [at("new", "mobile", "iOS", 20), at("old", "mobile", "iOS", 10)];
+assert.deepEqual(signInsToReplace(twoPhones, iPhone, 2), ["old"]);
+assert.deepEqual(signInsToReplace(twoPhones, laptop, 2), ["old"]);
+const unknown = { device_type: "desktop", operating_system: "Unknown OS" };
+assert.deepEqual(signInsToReplace([at("a", "desktop", "Unknown OS", 10), at("b", "desktop", "Unknown OS", 20)], unknown, 2), []);
+// Four active from before the limit: enough go to leave two, or nobody is signed out for nothing.
+const four = [at("w1", "desktop", "Windows", 10), at("w2", "desktop", "Windows", 11), at("w3", "desktop", "Windows", 12), at("mac", "desktop", "macOS", 13)];
+assert.deepEqual(signInsToReplace(four, windows, 2), ["w1", "w2", "w3"]);
+assert.deepEqual(signInsToReplace(four, iPhone, 2), []);
+
 console.log(
-  "PASS: 29 lessons, 11 titles, keys and stable IDs, PDF mapping, book-only access, video threshold, unlocks, and 25 lesson stories.",
+  "PASS: 29 lessons, 11 titles, keys and stable IDs, PDF mapping, book-only access, video threshold, unlocks, 25 lesson stories, and the two-device rule.",
 );

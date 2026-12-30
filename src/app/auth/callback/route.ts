@@ -47,6 +47,7 @@ export async function GET(request: Request) {
         request,
         createIfMissing: true,
         rotateIfRevoked: true,
+        signingIn: true,
       });
 
       if (!deviceCheck.allowed) {
@@ -91,6 +92,7 @@ export async function GET(request: Request) {
       request,
       createIfMissing: true,
       rotateIfRevoked: true,
+      signingIn: true,
     });
 
     if (!deviceCheck.allowed) {
