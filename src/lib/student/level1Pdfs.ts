@@ -103,6 +103,23 @@ export const WEEKLY_PDFS: Level1Pdf[] = [
 
 export const LEVEL_1_PDFS: Level1Pdf[] = [...WEEKLY_PDFS, ...LEVEL_1_BOOK_COVERS, LEVEL_1_STUDY_BOOK, ...LEVEL_1_LESSON_PDFS];
 
+/**
+ * The lesson PDFs of modules 1 to 4 also exist in these languages, as `level-1/<language>/<key>.pdf`.
+ * Same pages as the English file. A language shows on the site once its file is in place.
+ */
+export const PDF_LANGUAGES = [
+  { id: "es", name: "Español", fileName: "Spanish" },
+  { id: "fr", name: "Français", fileName: "French" },
+  { id: "it", name: "Italiano", fileName: "Italian" },
+  { id: "ru", name: "Русский", fileName: "Russian" },
+  { id: "zh-Hans", name: "简体中文", fileName: "Chinese Simplified" },
+  { id: "zh-Hant", name: "繁體中文", fileName: "Chinese Traditional" },
+] as const;
+
+export type PdfLanguage = (typeof PDF_LANGUAGES)[number]["id"];
+
+export const TRANSLATED_PDF_KEYS: string[] = LEVEL_1_LESSON_PDFS.filter((pdf) => pdf.moduleId !== "module-5").map((pdf) => pdf.key);
+
 /** The course opens every PDF. The book on its own opens the book, with both covers. */
 export const mayOpenLevel1Pdf = (key: string, owns: { course: boolean; book: boolean }) =>
   owns.course || (owns.book && LEVEL_1_BOOK_COVERS.some((cover) => cover.key === key));

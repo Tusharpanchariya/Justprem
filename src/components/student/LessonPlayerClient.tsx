@@ -380,7 +380,7 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
 
   const formatMins = (secs: number) => (secs ? `${Math.max(1, Math.round(secs / 60))}m` : "");
   const totalPdfs = current.lessonResources.length + current.moduleResources.length;
-  const { available: availablePdfs, enrolled } = useLevel1Pdfs();
+  const { available: availablePdfs, languages: pdfLanguages, enrolled } = useLevel1Pdfs();
   const lessonPdfs = (LESSON_PDF_LINKS[current.lesson.id] ?? []).filter((link) => availablePdfs.has(link.key));
 
   return (
@@ -770,7 +770,7 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
                 )}
 
                 {activeTab === "lesson-pdf" && lessonPdfs.length > 0 && (
-                  <LessonPdfTab key={current.lesson.id} links={lessonPdfs} />
+                  <LessonPdfTab key={current.lesson.id} links={lessonPdfs} languages={pdfLanguages} />
                 )}
 
                 {activeTab === "resources" && (

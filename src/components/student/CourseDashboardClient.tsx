@@ -115,7 +115,7 @@ export function CourseDashboardClient({ initialData: data }: { initialData: Dash
   const lessonHref = (id: string) => `/student/courses/${data.course.id}/lessons/${id}`;
 
   const hasLevel2 = data.enrolledCourseIds.includes(LEVEL_2_ID);
-  const { available: pdfs } = useLevel1Pdfs();
+  const { available: pdfs, languages: pdfLanguages } = useLevel1Pdfs();
   const modulePdf = findLevel1Pdf(MODULE_PDF_KEYS[current?.id ?? ""] ?? "");
   const [pdfOpen, setPdfOpen] = useState(false);
 
@@ -371,7 +371,7 @@ export function CourseDashboardClient({ initialData: data }: { initialData: Dash
           </section>
         )}
         {data.enrolled && !hasLevel2 && <Level2Invitation className="mt-4 shrink-0" />}
-        {pdfOpen && modulePdf && <PdfDialog pdf={modulePdf} onClose={() => setPdfOpen(false)} />}
+        {pdfOpen && modulePdf && <PdfDialog pdf={modulePdf} languages={pdfLanguages[modulePdf.key]} onClose={() => setPdfOpen(false)} />}
       </div>
       )}
     </StudentShell>

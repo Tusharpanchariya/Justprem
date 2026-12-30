@@ -1,11 +1,22 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Download, Loader2, Minus, Plus } from "lucide-react";
+import { Download, Globe, Loader2, Minus, Plus } from "lucide-react";
 import { loadPdfViewer, openPdf, type PdfLoading, type PdfPages } from "@/lib/student/pdfjs";
-import type { Level1Pdf } from "@/lib/student/level1Pdfs";
+import { PDF_LANGUAGES, type Level1Pdf, type PdfLanguage } from "@/lib/student/level1Pdfs";
 
-export const pdfUrl = (key: string) => `/api/student/pdfs/${encodeURIComponent(key)}`;
+export const pdfUrl = (key: string, language?: PdfLanguage) => `/api/student/pdfs/${encodeURIComponent(key)}${language ? `?lang=${language}` : ""}`;
+
+/** The language a student chose for one PDF opens the next PDF too. */
+const LANGUAGE_STORE = "jp-pdf-language";
+const NO_LANGUAGES: PdfLanguage[] = [];
+function rememberedLanguage() {
+  try {
+    return window.localStorage.getItem(LANGUAGE_STORE);
+  } catch {
+    return null;
+  }
+}
 
 const NEW_TAB = 2;
 const TOOL =
@@ -16,13 +27,17 @@ const currentAddress = (url: string) =>
   url.replace(/^https?:\/\/(?:www\.)?justprem\.shop\/(harmoniums(?:\/|$))/i, (_match, path: string) => `${window.location.origin}/${path}`);
 
 /** A PDF inside the page, with its links and tabs working, on phones too. */
-export function PdfViewer({ pdf, page = 1 }: { pdf: Level1Pdf; page?: number }) {
+export function PdfViewer({ pdf, page = 1, languages = NO_LANGUAGES }: { pdf: Level1Pdf; page?: number; languages?: PdfLanguage[] }) {
   const container = useRef<HTMLDivElement>(null);
   const viewer = useRef<PdfPages>(null);
   const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
   const [attempt, setAttempt] = useState(0);
   const [current, setCurrent] = useState(page);
   const [total, setTotal] = useState(0);
+  const [wanted, setWanted] = useState(rememberedLanguage);
+  const language = languages.find((id) => id === wanted);
+  /** Another language opens at the page that is being read: every language has the same pages. */
+  const startPage = useRef(page);
 
   useEffect(() => {
     const box = container.current;
@@ -46,13 +61,13 @@ export function PdfViewer({ pdf, page = 1 }: { pdf: Level1Pdf; page?: number }) 
         linkService.setViewer(view);
         eventBus.on("pagesinit", () => {
           view.currentScaleValue = "page-width";
-          view.currentPageNumber = page;
+          view.currentPageNumber = startPage.current;
           viewer.current = view;
           setState("ready");
         });
         eventBus.on("pagechanging", (event) => setCurrent(event.pageNumber));
 
-        loading = await openPdf(pdfUrl(pdf.key));
+        loading = await openPdf(pdfUrl(pdf.key, language));
         if (closed) return void loading.destroy();
         const file = await loading.promise;
         if (closed) return;
@@ -82,18 +97,42 @@ export function PdfViewer({ pdf, page = 1 }: { pdf: Level1Pdf; page?: number }) 
       viewer.current = null;
       void loading?.destroy();
     };
-  }, [pdf.key, page, attempt]);
+  }, [pdf.key, language, attempt]);
 
   const retry = () => {
     setState("loading");
     setAttempt((count) => count + 1);
   };
 
+  const choose = (id: string) => {
+    startPage.current = current;
+    try {
+      window.localStorage.setItem(LANGUAGE_STORE, id);
+    } catch {
+      // Private browsing: the choice then lasts as long as this PDF is open.
+    }
+    setState("loading");
+    setWanted(id);
+  };
+  const download = pdfUrl(pdf.key, language);
+
   return (
     <section aria-label={pdf.title} className="jp-surface overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-x-3 border-b border-[var(--jp-border)] px-3">
         <p className="min-w-0 flex-1 basis-48 truncate py-2 text-sm font-semibold text-[var(--jp-ink)]">{pdf.title}</p>
         <div className="flex items-center">
+          {languages.length > 0 && (
+            <label className="relative inline-flex h-11 items-center gap-1.5 px-2 text-sm text-[var(--jp-ink)] transition-colors hover:text-[var(--jp-copper-ink)]">
+              <Globe aria-hidden="true" className="h-4 w-4" />
+              <span className="sr-only">Language of this PDF</span>
+              <select value={language ?? "en"} onChange={(event) => choose(event.target.value)} className="h-11 cursor-pointer bg-transparent pr-1 text-sm">
+                <option value="en">English</option>
+                {PDF_LANGUAGES.filter((item) => languages.includes(item.id)).map((item) => (
+                  <option key={item.id} value={item.id} lang={item.id}>{item.name}</option>
+                ))}
+              </select>
+            </label>
+          )}
           {total > 0 && (
             <span className="px-2 text-sm tabular-nums text-[var(--jp-muted)]" aria-live="polite">
               {current} / {total}
@@ -105,7 +144,7 @@ export function PdfViewer({ pdf, page = 1 }: { pdf: Level1Pdf; page?: number }) 
           <button type="button" className={TOOL} aria-label="Larger" disabled={state !== "ready"} onClick={() => viewer.current?.increaseScale()}>
             <Plus aria-hidden="true" className="h-4 w-4" />
           </button>
-          <a href={`${pdfUrl(pdf.key)}?download`} className={TOOL} aria-label={`Download ${pdf.title}`}>
+          <a href={`${download}${language ? "&" : "?"}download`} className={TOOL} aria-label={`Download ${pdf.title}`}>
             <Download aria-hidden="true" className="h-4 w-4" />
             <span className="hidden sm:inline">Download</span>
           </a>
