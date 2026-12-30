@@ -29,6 +29,7 @@ export default function WatchPage() {
         <div>
           <LessonVideo
             src="/api/free-lesson"
+            lessonId="1.1"
             title={LESSON.title}
             preload="none"
             onPlayingChange={setPlaying}

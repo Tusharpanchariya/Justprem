@@ -35,8 +35,12 @@ async function getLessonLink(file: string, accessToken?: string): Promise<string
   }
 }
 
-export async function redirectToLessonVideo(file: string, accessToken?: string) {
-  const link = await getLessonLink(file, accessToken);
+/** The first lesson, open for everyone, in the language of the page when it is there and in English when it is not. */
+export async function redirectToFreeLesson(language?: string | null) {
+  const file = lessonVideoFile(FREE_LESSON);
+  const voice = isReadyIn(FREE_LESSON, language) ? voiceFor(language) : null;
+  let link = voice ? await getLessonLink(`${file}.${voice}`) : failed(404);
+  if (typeof link !== "string") link = await getLessonLink(file);
   return typeof link === "string" ? new Response(null, { status: 302, headers: { ...NO_STORE, Location: link } }) : link;
 }
 

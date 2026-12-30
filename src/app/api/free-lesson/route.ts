@@ -1,6 +1,6 @@
-import { redirectToLessonVideo } from "@/lib/lessonVideo";
+import { redirectToFreeLesson } from "@/lib/lessonVideo";
 
 /** Lesson one is free for everyone. */
-export function GET() {
-  return redirectToLessonVideo("01.01");
+export function GET(request: Request) {
+  return redirectToFreeLesson(new URL(request.url).searchParams.get("lang"));
 }
