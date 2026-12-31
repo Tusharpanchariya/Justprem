@@ -23,7 +23,8 @@ export const isLanguage = (value: unknown): value is LanguageId => OFFERED.some(
 export const languageTag = (id: LanguageId) => (id === "zh" ? "zh-Hans" : id);
 
 /**
- * Off unless the environment turns it on, so that nothing changes on the live site by merging this.
- * Without it there is no menu, no language is loaded and the pages stay in English.
+ * Who sees the languages. "on": everyone. "some": only the accounts in COURSE_LANGUAGES_FOR, which the server checks (see access.ts).
+ * Anything else: nobody. For everyone else there is no menu, no language is loaded and the pages stay as they were.
  */
-export const LANGUAGES_ENABLED = process.env.NEXT_PUBLIC_COURSE_LANGUAGES === "on";
+export const LANGUAGES_FOR_ALL = process.env.NEXT_PUBLIC_COURSE_LANGUAGES === "on";
+export const LANGUAGES_FOR_SOME = process.env.NEXT_PUBLIC_COURSE_LANGUAGES === "some";

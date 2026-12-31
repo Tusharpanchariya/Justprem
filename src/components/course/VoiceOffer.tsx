@@ -6,7 +6,7 @@ import { useCart } from "@/lib/context/CartContext";
 import { COURSES, formatEUR, LEVEL_1_ID } from "@/lib/coursePricing";
 import { LANGUAGES } from "@/lib/i18n/languages";
 import { isReadyIn } from "@/lib/i18n/lessonMedia";
-import { isVoice, VOICE_LANGUAGES, VOICE_PRICE_EUR, voiceFor, voiceId, VOICES_ENABLED, type VoiceLanguage } from "@/lib/i18n/voices";
+import { isVoice, VOICE_LANGUAGES, VOICE_PRICE_EUR, voiceFor, voiceId, type VoiceLanguage } from "@/lib/i18n/voices";
 import { getHarmoniumImageUrl } from "@/lib/media/harmoniumImages";
 
 function useVoiceInCart() {
@@ -25,10 +25,10 @@ function useVoiceInCart() {
 /** Under a lesson, for a student whose page is in a language with a voice they do not have yet. */
 export function VoiceOffer({ lessonId, owned }: { lessonId: string; owned: string[] }) {
   const router = useRouter();
-  const { language } = useLanguage();
+  const { language, voices } = useLanguage();
   const cart = useVoiceInCart();
   const voice = voiceFor(language);
-  if (!voice || !isReadyIn(lessonId, language) || owned.includes(voiceId(voice))) return null;
+  if (!voices || !voice || !isReadyIn(lessonId, language) || owned.includes(voiceId(voice))) return null;
 
   return (
     <section className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-l-[3px] border-[var(--jp-copper)] bg-[var(--jp-surface)] px-5 py-4">
@@ -55,7 +55,8 @@ export function VoiceOffer({ lessonId, owned }: { lessonId: string; owned: strin
 export function CheckoutVoices() {
   const { items } = useCart();
   const cart = useVoiceInCart();
-  if (!VOICES_ENABLED || !items.some(({ id }) => id === LEVEL_1_ID || isVoice(id))) return null;
+  const { voices } = useLanguage();
+  if (!voices || !items.some(({ id }) => id === LEVEL_1_ID || isVoice(id))) return null;
 
   return (
     <fieldset className="border-t border-charcoal/10 pb-6 pt-6">

@@ -1,5 +1,6 @@
 "use client";
 
+import { isVoice, VOICES_FOR_ALL } from "@/lib/i18n/voices";
 import { useState } from "react";
 import { ADMIN_BUTTON, ADMIN_CARD, ADMIN_FIELD, ADMIN_LIGHT, AdminPage, adminDate } from "@/components/admin/AdminPage";
 import { useAdminData } from "@/hooks/useAdminData";
@@ -17,7 +18,7 @@ function CodeForm({ start, isNew, busy, onSave }: { start: Code; isNew: boolean;
     <form className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5" onSubmit={(event) => { event.preventDefault(); onSave(form); }}>
       {isNew && <label className="block text-sm font-medium">Code<input required minLength={3} maxLength={60} value={form.code} onChange={(event) => setForm({ ...form, code: event.target.value.toUpperCase() })} className={ADMIN_FIELD} /></label>}
       <label className="block text-sm font-medium">Opens
-        <select value={form.course_id} onChange={(event) => setForm({ ...form, course_id: event.target.value })} className={ADMIN_FIELD}>{Object.keys(COURSES).map((id) => <option key={id} value={id}>{courseLabel(id)}</option>)}</select>
+        <select value={form.course_id} onChange={(event) => setForm({ ...form, course_id: event.target.value })} className={ADMIN_FIELD}>{Object.keys(COURSES).filter((id) => VOICES_FOR_ALL || !isVoice(id)).map((id) => <option key={id} value={id}>{courseLabel(id)}</option>)}</select>
       </label>
       <label className="block text-sm font-medium">Discount in %<input required type="number" min={1} max={100} value={form.percent_off || ""} onChange={(event) => setForm({ ...form, percent_off: Number(event.target.value) })} className={ADMIN_FIELD} /></label>
       <label className="block text-sm font-medium">How many people<input required type="number" min={1} max={100000} value={form.max_uses || ""} onChange={(event) => setForm({ ...form, max_uses: Number(event.target.value) })} className={ADMIN_FIELD} /></label>

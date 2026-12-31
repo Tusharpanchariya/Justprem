@@ -1,8 +1,10 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { isLanguage, LANGUAGES_ENABLED, languageTag, type LanguageId } from "@/lib/i18n/languages";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { usePathname } from "next/navigation";
+import { isLanguage, LANGUAGES_FOR_ALL, LANGUAGES_FOR_SOME, languageTag, type LanguageId } from "@/lib/i18n/languages";
 import { translate, type Dictionary } from "@/lib/i18n/translate";
+import { VOICES_FOR_ALL } from "@/lib/i18n/voices";
 
 const LOAD: Record<Exclude<LanguageId, "en">, () => Promise<{ default: unknown }>> = {
   es: () => import("@/lib/i18n/dictionaries/es.json"),
@@ -17,14 +19,22 @@ const LOAD: Record<Exclude<LanguageId, "en">, () => Promise<{ default: unknown }
   "zh-Hant": () => import("@/lib/i18n/dictionaries/zh-Hant.json"),
 };
 const STORE = "jp-language";
+/** The last answer of the server for this browser, so that the page does not wait for it every time. */
+const OPEN_STORE = "jp-languages-open";
+const signedIn = () => /(?:^|;\s*)sb-[^=]*-auth-token(?:\.\d+)?=./.test(document.cookie);
 const ATTRIBUTES = ["aria-label", "title", "placeholder", "alt"];
 /** What people wrote themselves is never translated, and neither is the menu with the language names. */
 const SKIP = "script, style, textarea, [data-no-translate], [contenteditable]";
 
-const LanguageContext = createContext<{ language: LanguageId; setLanguage: (id: LanguageId) => void }>({
-  language: "en",
-  setLanguage: () => {},
-});
+type Languages = {
+  language: LanguageId;
+  setLanguage: (id: LanguageId) => void;
+  /** The languages are there for this visitor. */
+  open: boolean;
+  /** The spoken lessons too. */
+  voices: boolean;
+};
+const LanguageContext = createContext<Languages>({ language: "en", setLanguage: () => {}, open: false, voices: false });
 export const useLanguage = () => useContext(LanguageContext);
 
 /** Puts the words of `dictionary` in place of the English ones, now and whenever the page changes. Returns the way back. */
@@ -84,15 +94,50 @@ function translatePage(dictionary: Dictionary) {
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
   const [language, show] = useState<LanguageId>("en");
+  const [listed, setListed] = useState(false);
+  const open = LANGUAGES_FOR_ALL || listed;
+  const voices = LANGUAGES_FOR_ALL ? VOICES_FOR_ALL : listed;
+  const pathname = usePathname();
+  const asking = useRef(false);
+
+  // While the languages are open for some accounts only, the server says whether this is one of them.
+  // Visitors who are not signed in are never asked about, and see the website as it was.
+  useEffect(() => {
+    if (!LANGUAGES_FOR_SOME) return;
+    const answer = (yes: boolean) => {
+      setListed(yes);
+      if (!yes) show("en");
+      try {
+        if (yes) window.localStorage.setItem(OPEN_STORE, "1");
+        else window.localStorage.removeItem(OPEN_STORE);
+      } catch {}
+    };
+    if (!signedIn()) {
+      asking.current = false;
+      return answer(false);
+    }
+    if (asking.current) return;
+    asking.current = true;
+    try {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      if (window.localStorage.getItem(OPEN_STORE)) setListed(true);
+    } catch {}
+    fetch("/api/student/languages", { cache: "no-store" })
+      .then((response) => (response.ok ? response.json() : Promise.reject()))
+      .then((data: { open?: boolean }) => answer(data.open === true))
+      .catch(() => {
+        asking.current = false;
+      });
+  }, [pathname]);
 
   useEffect(() => {
-    if (!LANGUAGES_ENABLED) return;
+    if (!open) return;
     // A link can open the page in a language: ?lang=es
     const asked = new URLSearchParams(window.location.search).get("lang") ?? window.localStorage.getItem(STORE);
     // The server always sends English; the choice of this visitor is only known here.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (isLanguage(asked)) show(asked);
-  }, []);
+  }, [open]);
 
   useEffect(() => {
     document.documentElement.lang = languageTag(language);
@@ -114,7 +159,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     window.localStorage.setItem(STORE, id);
     show(id);
   }, []);
-  const value = useMemo(() => ({ language, setLanguage }), [language, setLanguage]);
+  const value = useMemo(() => ({ language, setLanguage, open, voices }), [language, setLanguage, open, voices]);
 
   return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>;
 }

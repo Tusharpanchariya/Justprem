@@ -19,7 +19,7 @@ export async function POST(request: Request) {
   const parsed = schema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Please type your code." }, { status: 400 });
   try {
-    const applied = await codeDiscount(createSupabaseAdminClient(), parsed.data.code, priceLines(parsed.data.items, await getLivePrices()), parsed.data.email);
+    const applied = await codeDiscount(createSupabaseAdminClient(), parsed.data.code, await priceLines(parsed.data.items, await getLivePrices()), parsed.data.email);
     return "error" in applied ? NextResponse.json(applied, { status: 400 }) : NextResponse.json({ coupon: applied });
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : "Unable to validate this coupon code." }, { status: 400 });

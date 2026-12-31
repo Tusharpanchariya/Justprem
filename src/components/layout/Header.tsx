@@ -1,7 +1,7 @@
 "use client";
 
 import { LanguageMenu } from "@/components/i18n/LanguageMenu";
-import { LANGUAGES_ENABLED } from "@/lib/i18n/languages";
+import { useLanguage } from "@/components/i18n/LanguageProvider";
 import { LogoHeart } from "@/components/layout/Logo";
 import { useState, useEffect, useSyncExternalStore } from "react";
 import Link from "next/link";
@@ -23,6 +23,7 @@ const navLinks = [
 const noSubscription = () => () => {};
 
 export function Header() {
+  const { open: languages } = useLanguage();
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { itemCount, setIsCartOpen } = useCart();
@@ -73,7 +74,7 @@ export function Header() {
 
         {/* Icons */}
         <div className="hidden md:flex items-center space-x-4 lg:space-x-6 relative z-50">
-          {LANGUAGES_ENABLED ? (
+          {languages ? (
             <LanguageMenu className="inline-flex min-h-11 cursor-pointer items-center text-sm tracking-wider uppercase hover:opacity-70 transition-opacity" />
           ) : (
             <button className="text-sm tracking-wider uppercase hover:opacity-70 transition-opacity">
@@ -151,7 +152,7 @@ export function Header() {
               ))}
             </nav>
             <div className="mt-auto pb-12 flex justify-between items-center border-t border-white/10 pt-8">
-              {LANGUAGES_ENABLED ? (
+              {languages ? (
                 <LanguageMenu up className="inline-flex min-h-11 cursor-pointer items-center text-sm tracking-wider uppercase hover:text-saffron transition-colors" />
               ) : (
                 <button className="text-sm tracking-wider uppercase hover:text-saffron transition-colors">

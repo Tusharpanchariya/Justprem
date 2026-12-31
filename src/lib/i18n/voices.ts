@@ -2,9 +2,9 @@ import type { LanguageId } from "@/lib/i18n/languages";
 
 /**
  * The spoken lessons in other languages, sold on top of a course. Subtitles, texts and PDFs stay free.
- * Off until the video files, the storage function and a test purchase are ready.
+ * "on": for everyone who has the languages. The accounts that try the languages first always have them (see access.ts).
  */
-export const VOICES_ENABLED = process.env.NEXT_PUBLIC_COURSE_VOICES === "on";
+export const VOICES_FOR_ALL = process.env.NEXT_PUBLIC_COURSE_VOICES === "on";
 export const VOICE_PRICE_EUR = 20;
 export const VOICE_LANGUAGES = ["es", "fr", "it", "ru", "zh"] as const;
 export type VoiceLanguage = (typeof VOICE_LANGUAGES)[number];

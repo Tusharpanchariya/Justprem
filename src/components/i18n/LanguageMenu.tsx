@@ -4,21 +4,20 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Check, Globe } from "lucide-react";
 import { useLanguage } from "@/components/i18n/LanguageProvider";
-import { LANGUAGES_ENABLED, languageTag, OFFERED } from "@/lib/i18n/languages";
-import { voiceFor, VOICES_ENABLED } from "@/lib/i18n/voices";
+import { languageTag, OFFERED } from "@/lib/i18n/languages";
+import { voiceFor } from "@/lib/i18n/voices";
 
 const SPOKEN = OFFERED.filter(({ id }) => id === "en" || voiceFor(id));
 /** The languages the lessons are spoken in stand apart from the ones that only have the texts. */
-const GROUPS = VOICES_ENABLED
-  ? [
-      { title: "Spoken lessons", items: SPOKEN },
-      { title: "Text and subtitles", items: OFFERED.filter((item) => !SPOKEN.includes(item)) },
-    ]
-  : [{ title: "", items: OFFERED }];
+const WITH_VOICES = [
+  { title: "Spoken lessons", items: SPOKEN },
+  { title: "Text and subtitles", items: OFFERED.filter((item) => !SPOKEN.includes(item)) },
+];
+const TEXTS_ONLY = [{ title: "", items: OFFERED }];
 
 /** The button is styled by the page it stands on; the list has the colours of the website. `request` is for signed-in students. */
 export function LanguageMenu({ className = "", icon = false, up = false, request = false }: { className?: string; icon?: boolean; up?: boolean; request?: boolean }) {
-  const { language, setLanguage } = useLanguage();
+  const { language, setLanguage, open: offered, voices } = useLanguage();
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
 
@@ -35,7 +34,7 @@ export function LanguageMenu({ className = "", icon = false, up = false, request
     };
   }, [open]);
 
-  if (!LANGUAGES_ENABLED) return null;
+  if (!offered) return null;
   const current = OFFERED.find((item) => item.id === language)!;
 
   return (
@@ -50,7 +49,7 @@ export function LanguageMenu({ className = "", icon = false, up = false, request
             up ? "bottom-full left-0 mb-2" : "right-0 top-full mt-2"
           }`}
         >
-          {GROUPS.map(({ title, items }, index) => (
+          {(voices ? WITH_VOICES : TEXTS_ONLY).map(({ title, items }, index) => (
             <div key={title} className={index ? "mt-1.5 border-t border-[#E5E8E2] pt-1.5" : ""}>
               {title && <p className="px-4 pb-1 pt-2 text-xs normal-case tracking-normal text-[#5B665F]">{title}</p>}
               <ul data-no-translate>
@@ -76,7 +75,7 @@ export function LanguageMenu({ className = "", icon = false, up = false, request
               </ul>
             </div>
           ))}
-          {request && VOICES_ENABLED && (
+          {request && voices && (
             <div className="sticky -bottom-1.5 mt-1.5 border-t border-[#E5E8E2] bg-white py-1.5">
               <Link href="/student/help#language" onClick={() => setOpen(false)} className="flex min-h-11 items-center px-4 text-sm font-medium text-[#31594D] transition-colors hover:bg-[#EAEFEA]">
                 Request another language

@@ -6,7 +6,8 @@ import { createClient } from "@supabase/supabase-js";
 import { mockHarmoniums } from "@/lib/data/mockProducts";
 import { isCourseComingSoon } from "@/lib/courseAvailability";
 import { lookupAuthUserStatusByEmail } from "@/lib/auth/accountGuards";
-import { isVoice, VOICES_ENABLED } from "@/lib/i18n/voices";
+import { voicesOpenForVisitor } from "@/lib/i18n/access";
+import { isVoice } from "@/lib/i18n/voices";
 import { BOOK_ID, COURSES, isCourseProduct, LEVEL_1_ID } from "@/lib/coursePricing";
 import { getCoursePrice, type LivePrices } from "@/lib/livePrices";
 import { getLivePrices } from "@/lib/livePricesServer";
@@ -83,10 +84,11 @@ function database() {
 }
 
 /** The names and prices of a cart, never from the browser. */
-export function priceLines(items: Array<{ id: string; quantity: number; name?: string }>, prices: LivePrices): OrderLine[] {
+export async function priceLines(items: Array<{ id: string; quantity: number; name?: string }>, prices: LivePrices): Promise<OrderLine[]> {
+  const voices = items.some(({ id }) => isVoice(id)) && (await voicesOpenForVisitor());
   return items.map(({ id, quantity, name }) => {
     if (isCourseProduct(id)) {
-      if (isCourseComingSoon(id) || quantity !== 1 || (isVoice(id) && !VOICES_ENABLED)) {
+      if (isCourseComingSoon(id) || quantity !== 1 || (isVoice(id) && !voices)) {
         throw new Error("This course is not available for that quantity right now.");
       }
       const { priceEUR, mainPriceEUR, offerActive } = getCoursePrice(id, prices);
@@ -128,7 +130,7 @@ export async function recordCheckoutConsent(input: CheckoutConsentInput, { inInd
   if (!input.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.email) || !input.name || !Array.isArray(input.items) || !input.items.length) throw new Error("Complete your contact and cart details before continuing.");
 
   const prices = await getLivePrices();
-  const lines = priceLines(input.items, prices);
+  const lines = await priceLines(input.items, prices);
   const courseIds = lines.map((line) => line.id).filter(isCourseProduct);
   const digital = courseIds.length===lines.length;
   const foundation = digital && lines.length===1 && courseIds[0]===LEVEL_1_ID;

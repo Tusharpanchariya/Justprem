@@ -388,20 +388,20 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
   const totalPdfs = current.lessonResources.length + current.moduleResources.length;
   const { available: availablePdfs, languages: pdfLanguages, enrolled } = useLevel1Pdfs();
   const lessonPdfs = (LESSON_PDF_LINKS[current.lesson.id] ?? []).filter((link) => availablePdfs.has(link.key));
-  const { language: siteLanguage } = useLanguage();
+  const { language: siteLanguage, open: languagesOpen } = useLanguage();
   const firstPdf = lessonPdfs.find((link) => link.key !== "handbook")?.key;
   const firstPdfLanguages = firstPdf ? pdfLanguages[firstPdf] : undefined;
 
   // The PDF of the lesson is fetched once the video has had time to start, so that its tab opens at once.
   useEffect(() => {
     const { connection } = navigator as Navigator & { connection?: { saveData?: boolean } };
-    if (!firstPdf || connection?.saveData) return;
+    if (!languagesOpen || !firstPdf || connection?.saveData) return;
     const timer = window.setTimeout(() => {
       const wanted = rememberedLanguage(siteLanguage);
       preparePdf(pdfUrl(firstPdf, firstPdfLanguages?.find((id) => id === wanted)));
     }, 2500);
     return () => window.clearTimeout(timer);
-  }, [firstPdf, firstPdfLanguages, siteLanguage]);
+  }, [languagesOpen, firstPdf, firstPdfLanguages, siteLanguage]);
 
   return (
     <StudentShell

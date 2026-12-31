@@ -36,7 +36,7 @@ export function PdfViewer({ pdf, page = 1, languages = NO_LANGUAGES }: { pdf: Le
   const [attempt, setAttempt] = useState(0);
   const [current, setCurrent] = useState(page);
   const [total, setTotal] = useState(0);
-  const { language: site } = useLanguage();
+  const { language: site, open: languagesOpen } = useLanguage();
   const [chosen, setChosen] = useState<{ site: string; language: string }>();
   const wanted = chosen?.site === site ? chosen.language : rememberedLanguage(site);
   const language = languages.find((id) => id === wanted);
@@ -55,7 +55,7 @@ export function PdfViewer({ pdf, page = 1, languages = NO_LANGUAGES }: { pdf: Le
 
     void (async () => {
       try {
-        const reading = openPdf(pdfUrl(pdf.key, language), LEVEL_1_LESSON_PDFS.some((item) => item.key === pdf.key));
+        const reading = openPdf(pdfUrl(pdf.key, language), languagesOpen && LEVEL_1_LESSON_PDFS.some((item) => item.key === pdf.key));
         reading.then((early) => (closed ? early.destroy() : undefined)).catch(() => {}); // a failure is shown below
         const { EventBus, PDFLinkService, PDFViewer } = await loadPdfViewer();
         if (closed) return;
@@ -103,7 +103,7 @@ export function PdfViewer({ pdf, page = 1, languages = NO_LANGUAGES }: { pdf: Le
       viewer.current = null;
       void loading?.destroy();
     };
-  }, [pdf.key, language, attempt]);
+  }, [pdf.key, language, languagesOpen, attempt]);
 
   const retry = () => {
     setState("loading");
