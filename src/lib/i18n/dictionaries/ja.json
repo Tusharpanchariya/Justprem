@@ -951,10 +951,10 @@
   "Please tick the box first, then press PayPal.": "先にチェックを入れてから、PayPalを押してください。",
   "This did not work. Please try again.": "うまくいきませんでした。もう一度お試しください。",
   "There is no connection at the moment. Please try again.": "現在接続できません。もう一度お試しください。",
-  "One to one": "一対一",
-  "Sit with your teacher": "先生と共に座る",
-  "Sunlight falling through a deep green forest onto a quiet path": "深い緑の森の静かな道に差し込む日の光",
-  "Green branches over still, clear water in a forest": "森の中、静かで澄んだ水の上に伸びる緑の枝"
+  "Live classes": "ライブレッスン",
+  "One to one with your teacher, on Zoom": "Zoomで先生と一対一",
+  "Shoorasena Das teaching at the harmonium": "ハルモニウムで教えるShoorasena Das",
+  "After you register, we write to you, and you find the times of your 4 lessons together with your teacher.": "お申し込みの後にご連絡し、4回のレッスンの日時を先生と一緒に決めます。"
  },
  "patterns": {
   "video": "動画：",
