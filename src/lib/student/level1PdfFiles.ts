@@ -57,6 +57,42 @@ export async function getLevel1PdfLink(key: string, language?: PdfLanguage) {
   return data.signedUrl as string;
 }
 
+/** A light copy of every PDF, made for reading on the website: read/en/1.3.pdf, read/es/1.3.pdf. The files beside this folder stay as they are, for the download. */
+const READ_FOLDER = `${LEVEL_1_PDF_FOLDER}/read`;
+const COPY_HOURS = 4;
+
+/** The size of every reading copy. One that is older than its PDF does not count, because the PDF was replaced after it was made. */
+const getReadingCopies = unstable_cache(
+  async (): Promise<Record<string, number>> => {
+    const storage = createSupabaseAdminClient()?.storage.from(COURSE_MATERIALS_BUCKET);
+    if (!storage) return {};
+    const list = async (folder: string) => {
+      const { data, error } = await storage.list(folder, { limit: 200 });
+      if (error) throw new Error(`Reading copies could not be listed: ${error.message}`);
+      return new Map((data ?? []).map((file) => [file.name, { size: Number(file.metadata?.size), at: Date.parse(file.updated_at ?? "") }]));
+    };
+    const found: Record<string, number> = {};
+    await Promise.all(
+      ["en", ...PDF_LANGUAGES.map(({ id }) => id)].map(async (id) => {
+        const [copies, files] = await Promise.all([list(`${READ_FOLDER}/${id}`), list(id === "en" ? LEVEL_1_PDF_FOLDER : `${LEVEL_1_PDF_FOLDER}/${id}`)]);
+        for (const [name, { size, at }] of copies) if (size > 0 && at > (files.get(name)?.at ?? Infinity)) found[`${id}/${name}`] = size;
+      }),
+    );
+    return found;
+  },
+  ["jp-level-1-reading-copies-v1"],
+  { revalidate: 300 },
+);
+
+/** A link for the browser of a student who may open this PDF, for a few hours, like the links of the lesson videos. */
+export async function getReadingCopy(key: string, language?: PdfLanguage) {
+  const name = `${language ?? "en"}/${key}.pdf`;
+  const size = (await getReadingCopies().catch(() => ({}) as Record<string, number>))[name];
+  if (!size) return null;
+  const { data } = (await createSupabaseAdminClient()?.storage.from(COURSE_MATERIALS_BUCKET).createSignedUrl(`${READ_FOLDER}/${name}`, COPY_HOURS * 3600)) ?? {};
+  return data?.signedUrl ? { url: data.signedUrl, size } : null;
+}
+
 /** The file of a kirtan of the week, or null when the key is another PDF. */
 export async function readWeeklyPdf(key: string) {
   if (!WEEKLY_PDFS.some((pdf) => pdf.key === key)) return null;
