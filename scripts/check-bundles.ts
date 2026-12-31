@@ -33,7 +33,7 @@ async function main() {
   const { coursesOfOrder } = await import("../src/lib/academy/orders");
   const { DIGITAL_POLICY_VERSION } = await import("../src/lib/academy/courseCheckout");
   const { HARMONIUM_POLICY_VERSION } = await import("../src/lib/harmoniumPurchasePolicies");
-  const { level1Gift } = await import("../src/lib/bundles");
+  const { level1Gift, withCouponPrice } = await import("../src/lib/bundles");
   const { voiceId } = await import("../src/lib/i18n/voices");
   const { getCoursePrice } = await import("../src/lib/livePrices");
   const L1 = "recorded-bhakti-foundation", LEVEL_2 = "2-months-bhakti-foundation", BOOK = "level-1-book", RECORDED = "level-2-recorded", VOICE = voiceId("fr"), LALITA = "4", SAFFRON = "8";
@@ -66,6 +66,19 @@ async function main() {
   assert.deepEqual(await order([LALITA, LEVEL_2], jade), { total: 750 + price(LEVEL_2), gift: "level2", opens: both });
   await assert.rejects(order([L1], jade), /for our harmoniums/);
   assert.equal((await order([LALITA, SAFFRON], { couponCode: "SAVE150" })).total, 650 + 850 + 200 - 150, "other codes still count once");
+  // After the offer Level 1 costs 108, but beside a harmonium bought with a coupon it stays 54.
+  const today = Date.now;
+  Date.now = () => Date.parse("2027-02-01T12:00:00Z");
+  try {
+    assert.equal(price(L1), 108);
+    assert.deepEqual(await order([LALITA, L1], jade), { total: 804, gift: null, opens: [L1] }, "804 for both, also after the offer");
+    const line = (saved.at(-1) as { p_order_snapshot: { items: { id: string; priceEUR: number; mainPriceEUR?: number }[] } }).p_order_snapshot.items.find(({ id }) => id === L1);
+    assert.deepEqual([line?.priceEUR, line?.mainPriceEUR], [54, 108], "the course keeps its own line on the order");
+    assert.deepEqual(await order([LALITA, L1]), { total: 850, gift: "harmonium", opens: [L1] }, "free at the full price");
+    const alone = [{ id: L1, priceEUR: 108 }], beside = [{ id: LALITA, priceEUR: 650 }, ...alone];
+    assert.deepEqual([withCouponPrice(alone, "coupon"), withCouponPrice(beside, undefined), withCouponPrice(beside, "loves")], [alone, beside, beside], "only a coupon beside a harmonium changes it");
+    assert.equal((await order([LALITA, LEVEL_2], jade)).total, 750 + price(LEVEL_2), "Level 2 keeps its price");
+  } finally { Date.now = today; }
   assert.deepEqual(await order([L1, BOOK]), { total: price(L1) + price(BOOK), gift: null, opens: [BOOK, L1].sort() }, "without a gift nothing changes");
   assert.deepEqual(await order([LEVEL_2, VOICE]), { total: price(LEVEL_2) + price(VOICE), gift: "level2", opens: [...both, VOICE].sort() }, "a spoken language fits the gift");
   await assert.rejects(order([LALITA, VOICE], { couponCode: "SAVE150" }), /addition to Level 1/, "without the gift the language would open nothing");

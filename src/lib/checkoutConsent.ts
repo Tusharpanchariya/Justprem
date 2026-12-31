@@ -1,4 +1,4 @@
-import { level1Gift, linesToPay, type Level1Gift } from "@/lib/bundles";
+import { level1Gift, linesToPay, withCouponPrice, type Level1Gift } from "@/lib/bundles";
 import { AURA_MINI_FINISHES } from "@/lib/data/auraFinishes";
 import { cleanSource, type VisitSource } from "@/lib/visitSource";
 import { getAcademySettings } from "@/lib/academySettings";
@@ -194,7 +194,8 @@ export async function recordCheckoutConsent(input: CheckoutConsentInput, { inInd
     if ("error" in code) throw new Error(code.error);
     applied = code;
   }
-  const original = calculateOrderPricing(lines, applied, method);
+  const charged = withCouponPrice(lines, applied?.kind);
+  const original = calculateOrderPricing(charged, applied, method);
   const quote=byUpi&&installment?{subtotal:installment.amounts[0],discount:0,total:installment.amounts[0],currency:"INR"}:foundation||byUpi?courseQuote(await getAcademySettings(),method!,original.subtotal,original.discount,getCoursePrice(courseIds[0],prices).offerActive,courseIds[0]):null;
   const pricing=quote?{...original,...quote}:original;
   const currency=quote?.currency??"EUR";
@@ -207,7 +208,7 @@ export async function recordCheckoutConsent(input: CheckoutConsentInput, { inInd
   const { data, error } = await database().rpc("create_checkout_consent", {
     p_email: email, p_country_code: countryCode,
     p_currency: currency, p_order_total: pricing.total,
-    p_order_snapshot: { method, ...(quote ? {currency} : {}), items: lines, subtotal: pricing.subtotal, deliveryFee: pricing.deliveryFee, discount: pricing.discount, paypalFee: pricing.paypalFee, couponCode: applied?.code ?? null, codeCourseId: applied?.courseId ?? null, loves: applied?.loves ?? 0, referralCode, studentId: student?.id ?? null, ...(utm ? { utm } : {}), ...(installment ? { installment } : {}), ...(applied?.collaboration ? { collaboration: true } : {}), level1Gift: gift },
+    p_order_snapshot: { method, ...(quote ? {currency} : {}), items: charged, subtotal: pricing.subtotal, deliveryFee: pricing.deliveryFee, discount: pricing.discount, paypalFee: pricing.paypalFee, couponCode: applied?.code ?? null, codeCourseId: applied?.courseId ?? null, loves: applied?.loves ?? 0, referralCode, studentId: student?.id ?? null, ...(utm ? { utm } : {}), ...(installment ? { installment } : {}), ...(applied?.collaboration ? { collaboration: true } : {}), level1Gift: gift },
     p_customer_snapshot: { name: input.name, phone: input.phone ?? "", address: input.address ?? "", city: input.city ?? "", region: input.region ?? "", country: input.country ?? "", postalCode: input.postalCode ?? "" },
     p_policy_version: version, p_policy_snapshot: digital ? {version, terms:installment ? `${digitalTerms(courseIds)} ${installmentTerms(installment.amounts, installment.startedAt, installment.currency)}` : digitalTerms(courseIds)} : { ...buildPurchasePolicySnapshot(countryCode), ...(courseIds.length ? { terms: digitalTerms(courseIds) } : {}) },
   });

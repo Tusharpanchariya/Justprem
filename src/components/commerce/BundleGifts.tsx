@@ -25,7 +25,7 @@ export function HarmoniumGift() {
         <p className="min-w-0 flex-1 text-base font-medium leading-7 text-charcoal">Awakening, our Level 1 course, is a gift</p>
       </div>
       <p className="mt-2 text-base leading-7 text-charcoal/75 md:pl-10">29 recorded lessons and 11 kirtans, from your very first note. Yours for life, so you can begin before the harmonium arrives.</p>
-      <p className="mt-4 text-sm leading-6 text-charcoal/75 md:pl-10">For a harmonium at its full price. This gift cannot be combined with a discount code.</p>
+      <p className="mt-4 text-sm leading-6 text-charcoal/75 md:pl-10">For a harmonium at its full price. With a discount code, you can add Level 1 for €54 instead.</p>
     </section>
   );
 }

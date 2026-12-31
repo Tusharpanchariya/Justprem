@@ -7,7 +7,7 @@ import { shippingLine } from "@/lib/shippingTime";
 import { useCart } from "@/lib/context/CartContext";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { GiftRow } from "@/components/commerce/BundleGifts";
-import { level1Gift, linesToPay } from "@/lib/bundles";
+import { level1Gift, LEVEL_1_WITH_COUPON_EUR, linesToPay, withCouponPrice } from "@/lib/bundles";
 
 import Script from "next/script";
 import { useRouter } from "next/navigation";
@@ -19,7 +19,8 @@ import { useCoursePrice, useLivePrices } from "@/hooks/useLivePrices";
 import { getCoursePrice } from "@/lib/livePrices";
 import { CARD_PAYMENTS_ENABLED, courseQuote, EURO_METHODS, displayPrice, formatMoney, hasRupeePrice, DIGITAL_POLICY_VERSION, digitalTerms, paymentDefaults, transferCode, type CourseMethod } from "@/lib/academy/courseCheckout";
 import { OpeningDay } from "@/components/course/OpeningNote";
-import { LEVEL_1_ID, formatEUR, isCourseProduct, isLevel2, PAYPAL_COURSE_FEE_PERCENT } from "@/lib/coursePricing";
+import { getHarmoniumImageUrl } from "@/lib/media/harmoniumImages";
+import { COURSES, LEVEL_1_ID, formatEUR, isCourseProduct, isLevel2, PAYPAL_COURSE_FEE_PERCENT } from "@/lib/coursePricing";
 import { courseWiseUrl, wiseLinkFor } from "@/lib/wiseLinks";
 import { hasInstallments, INSTALLMENT_CHOICES, installmentDay, installmentDue, installmentsOf, installmentTerms, rupeeInstallmentsOf } from "@/lib/installments";
 import { visitFromIndia, visitSource } from "@/lib/visitSource";
@@ -48,13 +49,19 @@ declare global {
 
 export default function CheckoutPage() {
   const { open: languages } = useLanguage();
-  const { plainItems, clearCart, removeItem } = useCart();
+  const { plainItems, clearCart, removeItem, addItem, setIsCartOpen } = useCart();
   const [appliedCoupon, setAppliedCoupon] = useState<OrderDiscount | null>(null);
   // A code or loves take the place of the gift that comes with a harmonium.
   const reduced = Boolean(appliedCoupon);
-  const items = useMemo(() => linesToPay(plainItems, reduced), [plainItems, reduced]);
+  const items = useMemo(() => withCouponPrice(linesToPay(plainItems, reduced), appliedCoupon?.kind), [plainItems, reduced, appliedCoupon?.kind]);
   const cartTotal = items.reduce((total, item) => total + item.priceEUR * item.quantity, 0);
   const gift = level1Gift(items, reduced);
+  const withoutGift = reduced && level1Gift(plainItems, false) === "harmonium";
+  const addLevel1 = () => {
+    const { id, slug, orderName } = COURSES[LEVEL_1_ID];
+    addItem({ id, slug, name: orderName, priceEUR: LEVEL_1_WITH_COUPON_EUR, image: getHarmoniumImageUrl("mainpage.JPG") });
+    setIsCartOpen(false);
+  };
   const [isProcessing, setIsProcessing] = useState(false);
   const [chosenMethod,setPaymentMethod]=useState<CourseMethod>();
   const [settings,configure]=useState(paymentDefaults);
@@ -688,7 +695,7 @@ export default function CheckoutPage() {
                     </div>
                   </div>
                   <div className="shrink-0 pl-3 text-right text-sm tracking-widest">
-                    {!foundation && !byUpi && isCourseProduct(item.id) && getCoursePrice(item.id, prices, now).offerActive && (
+                    {!foundation && !byUpi && isCourseProduct(item.id) && item.priceEUR < getCoursePrice(item.id, prices, now).mainPriceEUR && (
                       <s className="mr-2 text-charcoal/50">
                         <span className="sr-only">Old price </span>
                         {formatEUR(getCoursePrice(item.id, prices, now).mainPriceEUR)}
@@ -709,7 +716,19 @@ export default function CheckoutPage() {
                 <button type="button" disabled={!couponInput.trim()} onClick={() => void applyCoupon()} className="border border-forest px-4 py-2 text-xs uppercase tracking-widest text-forest hover:bg-forest hover:text-ivory">Apply</button>
               </div>
               {appliedCoupon && <p role="status" className="mt-2 text-sm text-forest">{appliedCoupon.description}{appliedCoupon.kind === "coupon" ? " applied" : ""}. <button type="button" onClick={() => { setAppliedCoupon(null); setCouponInput(""); }} className="cursor-pointer underline underline-offset-4">Take it off</button></p>}
-              {appliedCoupon && level1Gift(plainItems, false) === "harmonium" && <p className="mt-2 text-sm leading-6 text-charcoal/75">It takes the place of the free Level 1 course that comes with a harmonium. Take it off to have the course back.</p>}
+              {withoutGift && appliedCoupon?.kind === "coupon" && (
+                <div className="mt-4 border-l-[3px] border-[#ad684d] bg-[#f4efe5] p-4 text-charcoal">
+                  {plainItems.some(({ id }) => id === LEVEL_1_ID) ? (
+                    <p className="text-sm leading-6">{`With your code, Level 1 costs €${LEVEL_1_WITH_COUPON_EUR} beside the harmonium.`}</p>
+                  ) : (
+                    <>
+                      <p className="text-sm leading-6">The free Level 1 course comes only with a harmonium at its full price. With your code, you can add it at a special price.</p>
+                      <button type="button" onClick={addLevel1} className="mt-3 min-h-11 border border-forest px-4 py-2 text-sm text-forest hover:bg-forest hover:text-ivory">{`Add Level 1 for €${LEVEL_1_WITH_COUPON_EUR}`}</button>
+                    </>
+                  )}
+                </div>
+              )}
+              {withoutGift && appliedCoupon?.kind !== "coupon" && <p className="mt-2 text-sm leading-6 text-charcoal/75">It takes the place of the free Level 1 course that comes with a harmonium. Take it off to have the course back.</p>}
               {couponError && <p className="mt-2 text-sm text-red-700" role="alert">{couponError}</p>}
               <LovesLine items={items} applied={appliedCoupon} onApply={(gift) => { setCouponError(""); setCouponInput(""); setAppliedCoupon(gift); }} />
             </div>
