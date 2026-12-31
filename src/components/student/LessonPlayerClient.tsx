@@ -687,7 +687,9 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
                 </div>
               ) : (
                 <p className="text-sm leading-relaxed text-[var(--jp-muted)]">
-                  When you finish this video, a short story opens here. After its {lessonQuiz.questionCount === 1 ? "question" : "questions"} the next lesson opens.
+                  {lessonQuiz.questionCount === 1
+                    ? "When you finish this video, a short story opens here. After its question the next lesson opens."
+                    : "When you finish this video, a short story opens here. After its questions the next lesson opens."}
                 </p>
               )
             )}

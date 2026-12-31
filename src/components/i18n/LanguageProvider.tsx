@@ -25,6 +25,9 @@ const signedIn = () => /(?:^|;\s*)sb-[^=]*-auth-token(?:\.\d+)?=./.test(document
 const ATTRIBUTES = ["aria-label", "title", "placeholder", "alt"];
 /** What people wrote themselves is never translated, and neither is the menu with the language names. */
 const SKIP = "script, style, textarea, [data-no-translate], [contenteditable]";
+/** "Close" is the last part of a kirtan. On a button it means something else, and has its own line in the word lists. */
+const meant = (value: string, element: Element | null) =>
+  value.trim() === "Close" && element?.closest("button") ? value.replace("Close", "Close the window") : value;
 
 type Languages = {
   language: LanguageId;
@@ -46,7 +49,7 @@ function translatePage(dictionary: Dictionary) {
     const known = texts.get(node);
     const now = node.nodeValue ?? "";
     if (known?.shown === now || node.parentElement?.closest(SKIP)) return;
-    const shown = translate(now, dictionary);
+    const shown = translate(meant(now, node.parentElement), dictionary);
     if (shown === null || shown === now) return void texts.delete(node);
     texts.set(node, { en: now, shown });
     node.nodeValue = shown;
@@ -54,7 +57,7 @@ function translatePage(dictionary: Dictionary) {
   const attribute = (element: Element, name: string) => {
     const now = element.getAttribute(name);
     if (!now || attributes.get(element)?.get(name)?.shown === now || element.closest(SKIP)) return;
-    const shown = translate(now, dictionary);
+    const shown = translate(meant(now, element), dictionary);
     if (shown === null || shown === now) return;
     if (!attributes.has(element)) attributes.set(element, new Map());
     attributes.get(element)!.set(name, { en: now, shown });
