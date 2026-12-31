@@ -8,6 +8,7 @@ import { TEAM_EMAIL } from "@/lib/teamEmail";
 
 export type LessonForMail = { id: string; starts_at: string; ends_at: string; zone: string; note: string; reply: string; zoom_url: string | null; kind: "included" | "paid"; pay_until: string | null; updated_at: string };
 type Person = { name: string; email: string };
+export type Teacher = { id: string; name: string; teaches: string; email: string; zoom_url: string; is_main: boolean; active: boolean };
 
 export const TEACHER_ZONE = "Asia/Kathmandu";
 export const lessonsUrl = () => `${siteUrl()}/student/live-classes`;
@@ -56,7 +57,7 @@ const price = () => `${formatMoney(LIVE_LESSON.priceEUR)}, or ${formatMoney(LIVE
 export type LessonNews = "asked" | "accepted" | "offered" | "agreed" | "refused" | "declined" | "booked" | "moving" | "taken_back" | "zoom" | "homework" | "tomorrow";
 
 /** Who hears what. Every email is written here, so the words are easy to find. */
-export async function sendLessonMail(news: LessonNews, lesson: LessonForMail, student: Person) {
+export async function sendLessonMail(news: LessonNews, lesson: LessonForMail, student: Person, teacher: Teacher) {
   const name = firstNameOf(student.name);
   const theirs = lessonDay(lesson.starts_at, lesson.zone);
   const ours = lessonDay(lesson.starts_at, TEACHER_ZONE);
@@ -68,14 +69,14 @@ export async function sendLessonMail(news: LessonNews, lesson: LessonForMail, st
 
   type Words = Pick<Parameters<typeof academyMail>[0], "subject" | "heading" | "paragraphs" | "button" | "secondaryButton" | "after" | "attachments">;
   const toStudent: Partial<Record<LessonNews, Words>> = {
-    accepted: { subject: "Your teacher said yes", heading: "Your teacher said yes", paragraphs: [`Dear ${name},`, `Your lesson can be on ${theirs}.`, ...reply, `It is booked as soon as it is paid: ${price()}. The time is held for you until ${lesson.pay_until ? lessonDay(lesson.pay_until, lesson.zone) : "then"}.`], button: { label: "Pay and book", url: lessonsUrl() } },
-    offered: { subject: "Your teacher offers another time", heading: "Does this time fit you?", paragraphs: [`Dear ${name},`, `Your teacher can meet you on ${theirs}.`, ...reply, "Please say yes or no on your lessons page."], button: { label: "Answer", url: lessonsUrl() } },
-    declined: { subject: "This time is not possible", heading: "This time is not possible", paragraphs: [`Dear ${name},`, `Your teacher cannot meet you on ${theirs}.`, ...reply, "Please choose another time that fits you."], button: { label: "Choose another time", url: lessonsUrl() } },
-    booked: { subject: `Your lesson is booked: ${theirs}`, heading: "Your lesson is booked", paragraphs: [`Dear ${name},`, `We meet on ${theirs}, for ${LIVE_LESSON.minutes} minutes.`, ...reply, zoom], ...join, after: ["Open the attached file to put the lesson in your calendar. It reminds you one hour before.", "Do you need another time? Write to your teacher as early as you can."], ...calendar("Lesson with your teacher, Just Prem") },
-    moving: { subject: "Your lesson needs a new time", heading: "We look for a new time", paragraphs: [`Dear ${name},`, `The lesson on ${theirs} cannot take place at that time.`, ...reply, "Your lesson is not lost. Your teacher offers you a new time, and you can also write which days fit you."], button: open },
-    zoom: { subject: `The way to Zoom for your lesson: ${theirs}`, heading: "Your Zoom link", paragraphs: [`Dear ${name},`, `This is the link for your lesson on ${theirs}.`], ...join, ...calendar("Lesson with your teacher, Just Prem") },
-    homework: { subject: "Your homework is waiting", heading: "Your homework is waiting", paragraphs: [`Dear ${name},`, "Your teacher wrote down what to practise after your lesson.", "Tick each line when you have practised it."], button: { label: "See my homework", url: `${lessonsUrl()}?tab=homework` } },
-    tomorrow: { subject: `Your lesson: ${theirs}`, heading: "Your lesson is coming", paragraphs: [`Dear ${name},`, `We meet on ${theirs}.`, zoom, "Have your harmonium ready, and a glass of water."], ...join },
+    accepted: { subject: "Your teacher said yes", heading: "Your teacher said yes", paragraphs: [`Dear ${name},`, `Your lesson with ${teacher.name} can be on ${theirs}.`, ...reply, `It is booked as soon as it is paid: ${price()}. The time is held for you until ${lesson.pay_until ? lessonDay(lesson.pay_until, lesson.zone) : "then"}.`], button: { label: "Pay and book", url: lessonsUrl() } },
+    offered: { subject: "Your teacher offers another time", heading: "Does this time fit you?", paragraphs: [`Dear ${name},`, `${teacher.name} can meet you on ${theirs}.`, ...reply, "Please say yes or no on your lessons page."], button: { label: "Answer", url: lessonsUrl() } },
+    declined: { subject: "This time is not possible", heading: "This time is not possible", paragraphs: [`Dear ${name},`, `${teacher.name} cannot meet you on ${theirs}.`, ...reply, "Please choose another time that fits you."], button: { label: "Choose another time", url: lessonsUrl() } },
+    booked: { subject: `Your lesson is booked: ${theirs}`, heading: "Your lesson is booked", paragraphs: [`Dear ${name},`, `You meet ${teacher.name} on ${theirs}, for ${LIVE_LESSON.minutes} minutes.`, ...reply, zoom], ...join, after: ["Open the attached file to put the lesson in your calendar. It reminds you one hour before.", "Do you need another time? Write to your teacher as early as you can."], ...calendar(`Lesson with ${teacher.name}, Just Prem`) },
+    moving: { subject: "Your lesson needs a new time", heading: "We look for a new time", paragraphs: [`Dear ${name},`, `The lesson with ${teacher.name} on ${theirs} cannot take place at that time.`, ...reply, "Your lesson is not lost. Your teacher offers you a new time, and you can also write which days fit you."], button: open },
+    zoom: { subject: `The way to Zoom for your lesson: ${theirs}`, heading: "Your Zoom link", paragraphs: [`Dear ${name},`, `This is the link for your lesson with ${teacher.name} on ${theirs}.`], ...join, ...calendar(`Lesson with ${teacher.name}, Just Prem`) },
+    homework: { subject: "Your homework is waiting", heading: "Your homework is waiting", paragraphs: [`Dear ${name},`, `${teacher.name} wrote down what to practise after your lesson.`, "Tick each line when you have practised it."], button: { label: "See my homework", url: `${lessonsUrl()}?tab=homework` } },
+    tomorrow: { subject: `Your lesson: ${theirs}`, heading: "Your lesson is coming", paragraphs: [`Dear ${name},`, `You meet ${teacher.name} on ${theirs}.`, zoom, "Have your harmonium ready, and a glass of water."], ...join },
   };
   const wish = lesson.note ? [`They write:\n${lesson.note}`] : [];
   const panel = { label: "Open Live lessons", url: PANEL_URL };
@@ -92,15 +93,16 @@ export async function sendLessonMail(news: LessonNews, lesson: LessonForMail, st
   const student_ = toStudent[news];
   if (student_) mails.push(academyMail({ to: student.email, ...student_, subject: oneLine(student_.subject) }));
   const team = toTeam[news];
-  if (team) for (const to of await teamRecipients()) mails.push(academyMail({ to, signed: false, replyTo: student.email, ...team, subject: oneLine(team.subject) }));
+  if (team) for (const to of await teacherRecipients(teacher)) mails.push(academyMail({ to, signed: false, replyTo: student.email, ...team, subject: oneLine(team.subject) }));
   return mails.length ? sendTransactionalEmails(mails) : null;
 }
 
-const teamRecipients = async () => (await getAcademySettings().catch(() => null))?.studentRecipients ?? [TEAM_EMAIL];
+/** The main teacher without an own address hears of everything at the team addresses. */
+const teacherRecipients = async (teacher: Teacher) => teacher.email ? [teacher.email] : (await getAcademySettings().catch(() => null))?.studentRecipients ?? [TEAM_EMAIL];
 
-export async function sendMessageMail(student: Person, body: string, fromTeacher: boolean) {
+export async function sendMessageMail(student: Person, teacher: Teacher, body: string, fromTeacher: boolean) {
   const mails = fromTeacher
-    ? [academyMail({ to: student.email, subject: "A message from your teacher", heading: "Your teacher wrote to you", paragraphs: [body], button: { label: "Answer", url: `${lessonsUrl()}?tab=messages` } })]
-    : (await teamRecipients()).map((to) => academyMail({ to, signed: false, replyTo: student.email, subject: oneLine(`Message from ${student.name}`), heading: `${student.name} writes`, paragraphs: [body], button: { label: "Answer in the panel", url: PANEL_URL } }));
+    ? [academyMail({ to: student.email, subject: oneLine(`A message from ${teacher.name}`), heading: `${teacher.name} wrote to you`, paragraphs: [body], button: { label: "Answer", url: `${lessonsUrl()}?tab=messages` } })]
+    : (await teacherRecipients(teacher)).map((to) => academyMail({ to, signed: false, replyTo: student.email, subject: oneLine(`Message from ${student.name}`), heading: `${student.name} writes`, paragraphs: [body], button: { label: "Answer in the panel", url: PANEL_URL } }));
   return sendTransactionalEmails(mails);
 }

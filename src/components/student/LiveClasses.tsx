@@ -36,6 +36,7 @@ export function LiveClasses({ initialTab }: { initialTab: Tab }) {
   const [error, setError] = useState("");
   const [note, setNote] = useState("");
   const [now, setNow] = useState(0);
+  const [picked, setTeacher] = useState("");
 
   const load = useCallback(async () => {
     try {
@@ -97,7 +98,10 @@ export function LiveClasses({ initialTab }: { initialTab: Tab }) {
   const next = lessons.filter(({ status, ends_at }) => status === "booked" && Date.parse(ends_at) > now).at(-1);
   const waiting = lessons.filter(({ status }) => status === "accepted" || status === "offered").length;
   const todo = lessons.reduce((sum, { homework, homework_done }) => sum + homework.length - homework_done.length, 0);
-  const props = { data: data!, zone, busy, send, go, now };
+  // Until the student chooses: the teacher of their newest lesson, or else the first one.
+  const open = data?.teachers.filter(({ active }) => active) ?? [];
+  const teacher = [picked, lessons[0]?.teacher_id].find((id) => open.some((one) => one.id === id)) ?? open[0]?.id ?? "";
+  const props = { teacher, setTeacher, data: data!, zone, busy, send, go, now };
 
   return (
     <StudentShell studentName={data?.name || "Student"} avatarUrl={data?.avatarUrl} mode="authenticated" pageContext="Lessons with your teacher">
@@ -142,27 +146,49 @@ export function LiveClasses({ initialTab }: { initialTab: Tab }) {
   );
 }
 
-type TabProps = { data: Data; zone: string; busy: boolean; send: Send; go: (tab: Tab) => void; now: number };
+/** Shown only when more than one teacher gives lessons. */
+function TeacherChoice({ teachers, value, onChange }: { teachers: Data["teachers"]; value: string; onChange: (id: string) => void }) {
+  if (teachers.length < 2) return null;
+  return (
+    <fieldset>
+      <legend className="text-base text-[var(--jp-muted)]">Your teacher</legend>
+      <div className="mt-2 flex flex-wrap gap-2.5">
+        {teachers.map(({ id, name, teaches }) => (
+          <label key={id} className={`flex min-h-14 cursor-pointer flex-col justify-center rounded-lg border px-4 py-2 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-[var(--jp-accent)] ${id === value ? "border-[var(--jp-accent)] bg-[var(--jp-accent)] text-[var(--jp-on-accent)]" : "border-[var(--jp-border)] bg-[var(--jp-surface)] text-[var(--jp-ink)] hover:border-[var(--jp-accent)]"}`}>
+            <input type="radio" name="teacher" value={id} checked={id === value} onChange={() => onChange(id)} className="sr-only" />
+            <span className="text-base" data-no-translate>{name}</span>
+            {teaches && <span className="text-sm">{teaches}</span>}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
 
-function BookTab({ data, zone, setZone, busy, send, go }: TabProps & { setZone: (zone: string) => void }) {
+type TabProps = { teacher: string; setTeacher: (id: string) => void; data: Data; zone: string; busy: boolean; send: Send; go: (tab: Tab) => void; now: number };
+
+function BookTab({ teacher, setTeacher, data, zone, setZone, busy, send, go }: TabProps & { setZone: (zone: string) => void }) {
   const [week, setWeek] = useState(0);
   const [picked, setPicked] = useState("");
   const [wish, setWish] = useState("");
   const request = useRef<HTMLDivElement>(null);
 
-  const start = data.free.length ? Date.parse(data.free[0]) : 0;
-  const weeks = data.free.length ? Math.floor((Date.parse(data.free.at(-1)!) - start) / (7 * DAY)) + 1 : 0;
+  const free = data.free[teacher] ?? [];
+  const start = free.length ? Date.parse(free[0]) : 0;
+  const weeks = free.length ? Math.floor((Date.parse(free.at(-1)!) - start) / (7 * DAY)) + 1 : 0;
   const shown = Math.min(week, Math.max(0, weeks - 1));
   const days = new Map<string, string[]>();
-  for (const iso of data.free) {
+  for (const iso of free) {
     if (Math.floor((Date.parse(iso) - start) / (7 * DAY)) !== shown) continue;
     days.set(day(iso, zone), [...(days.get(day(iso, zone)) ?? []), iso]);
   }
   // Someone else may have taken the time while the page was open.
-  const chosen = data.free.includes(picked) ? picked : "";
+  const chosen = free.includes(picked) ? picked : "";
   const cost = data.left > 0 ? `Included for you. You have ${data.left} ${data.left === 1 ? "lesson" : "lessons"} left.` : `${price(data.inIndia)}. You pay only after your teacher says yes.`;
 
   return (
+    <div className="space-y-5">
+    <TeacherChoice teachers={data.teachers.filter(({ active }) => active)} value={teacher} onChange={(id) => { setTeacher(id); setWeek(0); setPicked(""); }} />
     <div className="grid items-start gap-5 lg:grid-cols-[3fr_2fr]">
       <PortalCard as="section" aria-label="Free times" className="p-5 sm:p-6">
         <label className="flex flex-wrap items-center gap-3 text-base text-[var(--jp-muted)]">
@@ -211,7 +237,7 @@ function BookTab({ data, zone, setZone, busy, send, go }: TabProps & { setZone: 
             className="space-y-5"
             onSubmit={async (event) => {
               event.preventDefault();
-              if (await send({ action: "ask", startsAt: chosen, note: wish, zone })) {
+              if (await send({ action: "ask", teacherId: teacher, startsAt: chosen, note: wish, zone })) {
                 setPicked("");
                 setWish("");
                 go("lessons");
@@ -236,6 +262,7 @@ function BookTab({ data, zone, setZone, busy, send, go }: TabProps & { setZone: 
       </PortalCard>
       </div>
     </div>
+    </div>
   );
 }
 
@@ -249,7 +276,7 @@ const STATE: Record<Lesson["status"], [string, "forest" | "sage" | "copper" | "n
   cancelled: ["Cancelled", "neutral"],
 };
 
-function LessonsTab({ data, zone, busy, send, go, now, paid }: TabProps & { paid: () => void }) {
+function LessonsTab({ setTeacher, data, zone, busy, send, go, now, paid }: TabProps & { paid: () => void }) {
   const [paying, setPaying] = useState("");
   if (!data.lessons.length) return <PortalEmptyState title="No lessons yet" description="Choose a time and ask for your first lesson." action={<PortalButton size="sm" onClick={() => go("book")}>See the free times</PortalButton>} />;
   return (
@@ -264,6 +291,7 @@ function LessonsTab({ data, zone, busy, send, go, now, paid }: TabProps & { paid
               <h3 className={`font-serif text-xl text-[var(--jp-ink)] ${["declined", "cancelled", "moving"].includes(status) ? "line-through opacity-70" : ""}`}>{when(lesson.starts_at, zone)}</h3>
               <PortalBadge variant={past ? "neutral" : STATE[status][1]}>{past ? "Done" : STATE[status][0]}</PortalBadge>
             </div>
+            {data.teachers.length > 1 && <p className="mt-1 text-base text-[var(--jp-muted)]" data-no-translate>{data.teachers.find((one) => one.id === lesson.teacher_id)?.name}</p>}
             {hint && <p className="mt-2 text-base text-[var(--jp-ink)]">{hint}</p>}
             {lesson.reply && <p className="mt-2 whitespace-pre-line text-base leading-7 text-[var(--jp-muted)]"><span>Your teacher writes:</span> <span data-no-translate>{lesson.reply}</span></p>}
             <div className="mt-3 flex flex-wrap gap-2.5 empty:hidden">
@@ -275,7 +303,7 @@ function LessonsTab({ data, zone, busy, send, go, now, paid }: TabProps & { paid
                 </>
               )}
               {(status === "asked" || status === "accepted") && <PortalButton size="sm" variant="secondary" disabled={busy} onClick={() => void send({ action: "take_back", id }, "Your request is taken back.")}>Take back</PortalButton>}
-              {(status === "moving" || (status === "booked" && !past)) && <PortalButton size="sm" variant="secondary" onClick={() => go("messages")}>{status === "moving" ? "Write which days fit you" : "Change the time"}</PortalButton>}
+              {(status === "moving" || (status === "booked" && !past)) && <PortalButton size="sm" variant="secondary" onClick={() => { setTeacher(lesson.teacher_id); go("messages"); }}>{status === "moving" ? "Write which days fit you" : "Change the time"}</PortalButton>}
               {lesson.homework.length > 0 && <PortalButton size="sm" variant="secondary" onClick={() => go("homework")}>Homework</PortalButton>}
             </div>
             {status === "accepted" && paying === id && <LessonPayment lessonId={id} inIndia={data.inIndia} onPaid={paid} />}
@@ -314,13 +342,16 @@ function HomeworkTab({ data, zone, busy, send }: TabProps) {
   );
 }
 
-function MessagesTab({ data, zone, busy, send }: TabProps) {
+function MessagesTab({ teacher, setTeacher, data, zone, busy, send }: TabProps) {
   const [text, setText] = useState("");
+  const messages = data.messages.filter(({ teacher_id }) => teacher_id === teacher);
   return (
+    <div className="space-y-5">
+    <TeacherChoice teachers={data.teachers.filter(({ active }) => active)} value={teacher} onChange={setTeacher} />
     <PortalCard as="section" aria-label="Messages" className="p-5 sm:p-6">
-      {data.messages.length === 0 && <p className="text-base leading-7 text-[var(--jp-ink)]">Write your first message. Your teacher answers here, and you get an email.</p>}
+      {messages.length === 0 && <p className="text-base leading-7 text-[var(--jp-ink)]">Write your first message. Your teacher answers here, and you get an email.</p>}
       <ol className="space-y-3">
-        {data.messages.map((message) => (
+        {messages.map((message) => (
           <Bubble key={message.id} mine={!message.from_teacher} time={when(message.created_at, zone)}>{message.body}</Bubble>
         ))}
       </ol>
@@ -328,7 +359,7 @@ function MessagesTab({ data, zone, busy, send }: TabProps) {
         className="mt-6"
         onSubmit={async (event) => {
           event.preventDefault();
-          if (text.trim() && (await send({ action: "message", body: text }))) setText("");
+          if (text.trim() && (await send({ action: "message", teacherId: teacher, body: text }))) setText("");
         }}
       >
         <label className="block text-base text-[var(--jp-ink)]">
@@ -338,6 +369,7 @@ function MessagesTab({ data, zone, busy, send }: TabProps) {
         <PortalButton type="submit" disabled={busy || !text.trim()} className="mt-3">{busy ? "One moment…" : "Send"}</PortalButton>
       </form>
     </PortalCard>
+    </div>
   );
 }
 

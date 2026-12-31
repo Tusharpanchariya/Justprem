@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { DIGITAL_POLICY_VERSION } from "@/lib/academy/courseCheckout";
-import { isZone, sendLessonMail, sendMessageMail, type LessonForMail, type LessonNews } from "@/lib/academy/liveLessonMail";
+import { isZone, sendLessonMail, sendMessageMail, type LessonForMail, type LessonNews, type Teacher } from "@/lib/academy/liveLessonMail";
 import { hasIncludedLessons, isLevel2, LESSON_TERMS, LEVEL_1_ID, LIVE_LESSON, LIVE_LESSON_ID } from "@/lib/coursePricing";
 import { studentPeople } from "@/lib/student/studentPeople";
 import { createZoomMeeting, deleteZoomMeeting, moveZoomMeeting, zoomConnected } from "@/lib/zoom";
@@ -8,6 +8,7 @@ import { createZoomMeeting, deleteZoomMeeting, moveZoomMeeting, zoomConnected } 
 export type LessonStatus = "asked" | "offered" | "accepted" | "booked" | "moving" | "declined" | "cancelled";
 export type Lesson = LessonForMail & {
   user_id: string;
+  teacher_id: string;
   status: LessonStatus;
   order_id: string | null;
   paid_at: string | null;
@@ -15,7 +16,7 @@ export type Lesson = LessonForMail & {
   homework: string[];
   homework_done: number[];
 };
-type Message = { id: number; user_id: string; from_teacher: boolean; body: string; created_at: string };
+type Message = { id: number; user_id: string; teacher_id: string; from_teacher: boolean; body: string; created_at: string };
 
 const HOUR = 3_600_000;
 /** How long before a lesson a student can still ask for it. The database checks the same. */
@@ -38,10 +39,26 @@ async function must<T>(query: PromiseLike<{ data: T | null; error: { message: st
   return data as T;
 }
 
+export type { Teacher };
+const teachersOf = async (db: SupabaseClient) => (await must(db.from("live_teachers").select("id,name,teaches,email,zoom_url,is_main,active").order("is_main", { ascending: false }).order("name"))) as unknown as Teacher[];
+async function teacherById(db: SupabaseClient, id: string) {
+  const teacher = (await teachersOf(db)).find((one) => one.id === id);
+  if (!teacher) throw new LessonError("This teacher does not give lessons at the moment. Please choose another one.");
+  return teacher;
+}
+
+/** Whose lessons a person may see and change: every teacher's, or only their own. */
+export type Scope = "all" | { teacherId: string };
+/** Stops a teacher at the lessons of another one. */
+export async function ownLesson(db: SupabaseClient, scope: Scope, id: string) {
+  if (scope !== "all" && (await lessonById(db, id)).teacher_id !== scope.teacherId) throw new LessonError(NOT_ANY_MORE);
+}
+
 const news = async (db: SupabaseClient, kind: LessonNews, lesson: Lesson) => {
-  const person = (await studentPeople(db, [lesson.user_id])).get(lesson.user_id);
+  const [people, teacher] = await Promise.all([studentPeople(db, [lesson.user_id]), teacherById(db, lesson.teacher_id)]);
+  const person = people.get(lesson.user_id);
   if (!person?.email) return;
-  const result = await sendLessonMail(kind, lesson, person).catch((error) => ({ ok: false, errors: [String(error)] }));
+  const result = await sendLessonMail(kind, lesson, person, teacher).catch((error) => ({ ok: false, errors: [String(error)] }));
   if (result && !result.ok) console.error("Lesson email:", kind, lesson.id, result.errors.join("; "));
 };
 
@@ -71,16 +88,17 @@ async function letGo(db: SupabaseClient) {
   ]);
 }
 
-async function freeTimes(db: SupabaseClient) {
+/** The free times of every teacher who gives lessons, by the id of the teacher. */
+async function freeTimes(db: SupabaseClient, teachers: Teacher[]) {
   const from = new Date(Date.now() + ASK_HOURS * HOUR).toISOString();
   const [times, held] = await Promise.all([
-    must(db.from("live_lesson_times").select("starts_at").gt("starts_at", from).order("starts_at").limit(400)),
-    must(db.from("live_lessons").select("starts_at,ends_at").in("status", HOLDS).gt("ends_at", from)),
+    must(db.from("live_lesson_times").select("teacher_id,starts_at").gt("starts_at", from).order("starts_at").limit(1000)),
+    must(db.from("live_lessons").select("teacher_id,starts_at,ends_at").in("status", HOLDS).gt("ends_at", from)),
   ]);
-  return times.map(({ starts_at }) => new Date(starts_at).toISOString()).filter((iso) => {
+  return Object.fromEntries(teachers.map(({ id }) => [id, times.filter((time) => time.teacher_id === id).map(({ starts_at }) => new Date(starts_at).toISOString()).filter((iso) => {
     const start = Date.parse(iso);
-    return !held.some((lesson) => Date.parse(lesson.starts_at) < start + LIVE_LESSON.minutes * 60_000 && Date.parse(lesson.ends_at) > start);
-  });
+    return !held.some((lesson) => lesson.teacher_id === id && Date.parse(lesson.starts_at) < start + LIVE_LESSON.minutes * 60_000 && Date.parse(lesson.ends_at) > start);
+  })])) as Record<string, string[]>;
 }
 
 const usedIncluded = (lessons: Lesson[]) => lessons.filter(({ kind, status }) => kind === "included" && !["declined", "cancelled", "accepted"].includes(status)).length;
@@ -88,31 +106,36 @@ const leftFor = (courseIds: string[], lessons: Lesson[]) => (hasIncludedLessons(
 
 export async function studentLessons(db: SupabaseClient, userId: string, courseIds: string[]) {
   await letGo(db);
+  const teachers = await teachersOf(db);
+  const open = teachers.filter(({ active }) => active);
   const [free, lessons, messages] = await Promise.all([
-    freeTimes(db),
+    freeTimes(db, open),
     must(db.from("live_lessons").select("*").eq("user_id", userId).order("starts_at", { ascending: false }).limit(200)),
     must(db.from("live_lesson_messages").select("*").eq("user_id", userId).order("id", { ascending: false }).limit(100)),
   ]);
   const own = lessons as unknown as Lesson[];
   return {
+    // Someone who has stopped still has a name in old lessons.
+    teachers: teachers.map(({ id, name, teaches, active }) => ({ id, name, teaches, active })),
     free,
     left: leftFor(courseIds, own),
-    lessons: own.map(({ id, starts_at, ends_at, kind, status, note, reply, pay_until, zoom_url, homework, homework_done, paid_at }) => ({
-      id, starts_at, ends_at, kind, status, note, reply, pay_until, zoom_url: status === "booked" ? zoom_url : null, homework, homework_done, paid: Boolean(paid_at),
+    lessons: own.map(({ id, teacher_id, starts_at, ends_at, kind, status, note, reply, pay_until, zoom_url, homework, homework_done, paid_at }) => ({
+      id, teacher_id, starts_at, ends_at, kind, status, note, reply, pay_until, zoom_url: status === "booked" ? zoom_url : null, homework, homework_done, paid: Boolean(paid_at),
     })),
-    messages: (messages as unknown as Message[]).reverse().map(({ id, from_teacher, body, created_at }) => ({ id, from_teacher, body, created_at })),
+    messages: (messages as unknown as Message[]).reverse().map(({ id, teacher_id, from_teacher, body, created_at }) => ({ id, teacher_id, from_teacher, body, created_at })),
   };
 }
 export type StudentLessons = Awaited<ReturnType<typeof studentLessons>>;
 
-export async function askForLesson(db: SupabaseClient, userId: string, courseIds: string[], ask: { startsAt: string; note: string; zone: string }) {
+export async function askForLesson(db: SupabaseClient, userId: string, courseIds: string[], ask: { teacherId: string; startsAt: string; note: string; zone: string }) {
   if (!mayAskForLessons(courseIds)) throw new LessonError("Private lessons are for students of Level 1 and Level 2.");
   await letGo(db);
   const { data, error } = await db.rpc("ask_live_lesson", {
-    p_user_id: userId, p_starts_at: ask.startsAt, p_minutes: LIVE_LESSON.minutes,
+    p_user_id: userId, p_teacher_id: ask.teacherId, p_starts_at: ask.startsAt, p_minutes: LIVE_LESSON.minutes,
     p_included: hasIncludedLessons(courseIds) ? LIVE_LESSON.includedInLevel2 : 0, p_note: ask.note, p_zone: isZone(ask.zone) ? ask.zone : "Europe/Berlin",
   });
   if (error?.message.includes("not_free")) throw new LessonError(TAKEN);
+  if (error?.message.includes("own_time")) throw new LessonError("You have another lesson at this time. Please choose another one.");
   if (error?.message.includes("too_many")) throw new LessonError("You have four open requests. Please wait for your teacher, or take one back.");
   if (error) throw new Error(`Live lessons: ${error.message}`);
   await news(db, "asked", await lessonById(db, data as string));
@@ -122,9 +145,12 @@ export async function askForLesson(db: SupabaseClient, userId: string, courseIds
 async function book(db: SupabaseClient, lesson: Lesson) {
   const minutes = Math.round((Date.parse(lesson.ends_at) - Date.parse(lesson.starts_at)) / 60_000);
   let link: Pick<Lesson, "zoom_url" | "zoom_id"> | null = null;
+  const teacher = await teacherById(db, lesson.teacher_id);
+  // The connected Zoom account belongs to the main teacher. Everyone else uses their own room.
+  const automatic = teacher.is_main && zoomConnected();
   try {
-    if (lesson.zoom_id && zoomConnected()) await moveZoomMeeting(lesson.zoom_id, lesson.starts_at, minutes);
-    else if (zoomConnected()) {
+    if (lesson.zoom_id && automatic) await moveZoomMeeting(lesson.zoom_id, lesson.starts_at, minutes);
+    else if (automatic) {
       const person = (await studentPeople(db, [lesson.user_id])).get(lesson.user_id);
       const meeting = await createZoomMeeting(`Lesson with ${person?.name ?? "a student"}`, lesson.starts_at, minutes);
       link = { zoom_url: meeting.url, zoom_id: meeting.id };
@@ -132,10 +158,7 @@ async function book(db: SupabaseClient, lesson: Lesson) {
   } catch (error) {
     console.error("Zoom meeting:", lesson.id, error);
   }
-  if (!link && !lesson.zoom_url) {
-    const { data: room } = await db.from("live_lesson_room").select("zoom_url").maybeSingle();
-    if (room?.zoom_url) link = { zoom_url: room.zoom_url, zoom_id: null };
-  }
+  if (!link && !lesson.zoom_url && teacher.zoom_url) link = { zoom_url: teacher.zoom_url, zoom_id: null };
   const booked = link ? await change(db, lesson.id, ["booked"], link) : lesson;
   await news(db, "booked", booked);
 }
@@ -166,10 +189,17 @@ export async function tickHomework(db: SupabaseClient, userId: string, id: strin
   await must(db.from("live_lessons").update({ homework_done: [...new Set(done)].filter((index) => index < lesson.homework.length) }).eq("id", id).eq("user_id", userId).select("id"));
 }
 
-export async function writeMessage(db: SupabaseClient, userId: string, body: string, fromTeacher: boolean) {
-  await must(db.from("live_lesson_messages").insert({ user_id: userId, body, from_teacher: fromTeacher }).select("id"));
+/** A teacher writes first only to a student they have a lesson or a conversation with. */
+export async function knowsStudent(db: SupabaseClient, teacherId: string, userId: string) {
+  const mine = (table: string) => must(db.from(table).select("id").eq("teacher_id", teacherId).eq("user_id", userId).limit(1));
+  return (await Promise.all([mine("live_lessons"), mine("live_lesson_messages")])).some((rows) => rows.length);
+}
+
+export async function writeMessage(db: SupabaseClient, userId: string, teacherId: string, body: string, fromTeacher: boolean) {
+  const teacher = await teacherById(db, teacherId);
+  await must(db.from("live_lesson_messages").insert({ user_id: userId, teacher_id: teacherId, body, from_teacher: fromTeacher }).select("id"));
   const person = (await studentPeople(db, [userId])).get(userId);
-  if (person?.email) await sendMessageMail(person, body, fromTeacher).catch((error) => console.error("Lesson message email:", error));
+  if (person?.email) await sendMessageMail(person, teacher, body, fromTeacher).catch((error) => console.error("Lesson message email:", error));
 }
 
 /** The order for one accepted lesson. The price never comes from the browser. */
@@ -223,38 +253,52 @@ export async function cancelRefundedLesson(db: SupabaseClient, orderId: string) 
   for (const { zoom_id } of data ?? []) if (zoom_id && zoomConnected()) await deleteZoomMeeting(zoom_id).catch((error) => console.error("Zoom meeting:", error));
 }
 
-/** Everything for the teacher's page: free times, lessons with the names, messages and the Zoom room. */
-export async function teacherLessons(db: SupabaseClient) {
+/** Everything for the panel: free times, lessons with the names, and messages. A teacher gets only what is theirs. */
+export async function teacherLessons(db: SupabaseClient, scope: Scope) {
   await letGo(db);
   const since = new Date(Date.now() - 7 * 24 * HOUR).toISOString();
-  const [times, lessons, messages, room, owners] = await Promise.all([
-    must(db.from("live_lesson_times").select("starts_at").gt("starts_at", since).order("starts_at").limit(1000)),
-    must(db.from("live_lessons").select("*").order("starts_at", { ascending: false }).limit(500)),
-    must(db.from("live_lesson_messages").select("*").order("id", { ascending: false }).limit(500)),
-    db.from("live_lesson_room").select("zoom_url").maybeSingle(),
-    must(db.from("course_enrollments").select("user_id,course_id").eq("status", "active").limit(5000)),
+  const all = scope === "all";
+  const teachers = await teachersOf(db);
+  const me = all ? teachers.find(({ is_main }) => is_main) : teachers.find(({ id }) => id === scope.teacherId);
+  // Every read stays inside these teachers, so a new kind of row cannot slip past the scope.
+  const ids = (all ? teachers : me ? [me] : []).map(({ id }) => id);
+  const [times, lessons, messages] = await Promise.all([
+    must(db.from("live_lesson_times").select("teacher_id,starts_at").in("teacher_id", ids).gt("starts_at", since).order("starts_at").limit(1000)),
+    must(db.from("live_lessons").select("*").in("teacher_id", ids).order("starts_at", { ascending: false }).limit(500)),
+    must(db.from("live_lesson_messages").select("*").in("teacher_id", ids).order("id", { ascending: false }).limit(500)),
   ]);
-  const all = lessons as unknown as Lesson[];
-  const courses = new Map<string, string[]>();
-  for (const { user_id, course_id } of owners) if (mayAskForLessons([course_id])) courses.set(user_id, [...(courses.get(user_id) ?? []), course_id]);
-  const ids = [...new Set([...all.map((row) => row.user_id), ...(messages as unknown as Message[]).map((row) => row.user_id), ...courses.keys()])];
-  const people = await studentPeople(db, ids);
+  const rows = lessons as unknown as Lesson[];
+  const talk = (messages as unknown as Message[]).reverse();
+  const known = [...rows, ...talk].map(({ user_id }) => user_id);
+  // The owner may write to every student. A teacher sees only the students they have to do with.
+  const enrolled = await must(all ? db.from("course_enrollments").select("user_id,course_id").eq("status", "active").limit(5000) : db.from("course_enrollments").select("user_id,course_id").eq("status", "active").in("user_id", [...new Set(known)]));
+  const students = new Set([...known, ...enrolled.filter(({ course_id }) => mayAskForLessons([course_id])).map(({ user_id }) => user_id as string)]);
+  const people = await studentPeople(db, [...students]);
   return {
     minutes: LIVE_LESSON.minutes,
     price: LIVE_LESSON.priceEUR,
-    times: times.map(({ starts_at }) => new Date(starts_at).toISOString()),
-    lessons: all.map(({ id, user_id, starts_at, ends_at, kind, status, note, reply, zone, pay_until, paid_at, zoom_url, homework, homework_done }) => ({ id, user_id, starts_at, ends_at, kind, status, note, reply, zone, pay_until, paid: Boolean(paid_at), zoom_url, homework, homework_done })),
-    messages: [...(messages as unknown as Message[])].reverse(),
-    students: ids.map((id) => ({ id, name: people.get(id)?.name ?? "Student", email: people.get(id)?.email ?? "", level2: (courses.get(id) ?? []).some(isLevel2), left: leftFor(courses.get(id) ?? [], all.filter((row) => row.user_id === id)) })),
-    room: room.data?.zoom_url ?? "",
-    zoom: zoomConnected(),
+    all,
+    me: me?.id ?? "",
+    teachers: (all ? teachers : teachers.filter(({ id }) => id === me?.id)).map(({ id, name, teaches, email, zoom_url, is_main, active }) => ({ id, name, teaches, email, room: zoom_url, main: is_main, active, zoom: is_main && zoomConnected() })),
+    times: times.map(({ teacher_id, starts_at }) => ({ teacher: teacher_id as string, at: new Date(starts_at).toISOString() })),
+    lessons: rows.map(({ id, user_id, teacher_id, starts_at, ends_at, kind, status, note, reply, zone, pay_until, paid_at, zoom_url, homework, homework_done }) => ({ id, user_id, teacher_id, starts_at, ends_at, kind, status, note, reply, zone, pay_until, paid: Boolean(paid_at), zoom_url, homework, homework_done })),
+    messages: talk,
+    students: [...students].map((id) => ({ id, name: people.get(id)?.name ?? "Student", email: people.get(id)?.email ?? "" })),
   };
 }
 
-export async function setTimes(db: SupabaseClient, add: string[], remove: string[]) {
-  if (remove.length) await must(db.from("live_lesson_times").delete().in("starts_at", remove).select("starts_at"));
+export async function setTimes(db: SupabaseClient, teacher_id: string, add: string[], remove: string[]) {
+  await teacherById(db, teacher_id);
+  if (remove.length) await must(db.from("live_lesson_times").delete().eq("teacher_id", teacher_id).in("starts_at", remove).select("starts_at"));
   const coming = add.filter((iso) => Date.parse(iso) > Date.now());
-  if (coming.length) await must(db.from("live_lesson_times").upsert(coming.map((starts_at) => ({ starts_at })), { onConflict: "starts_at", ignoreDuplicates: true }).select("starts_at"));
+  if (coming.length) await must(db.from("live_lesson_times").upsert(coming.map((starts_at) => ({ teacher_id, starts_at })), { onConflict: "teacher_id,starts_at", ignoreDuplicates: true }).select("starts_at"));
+}
+
+/** Only the owner: a new teacher, or other words, email or an end for one who teaches already. The main teacher always stays. */
+export async function saveTeacher(db: SupabaseClient, teacher: Pick<Teacher, "id" | "name" | "teaches" | "email" | "active">) {
+  const old = (await teachersOf(db)).find(({ id }) => id === teacher.id);
+  if (!old && !teacher.email) throw new LessonError("Please write the teacher's email, so that requests reach them.");
+  await must(db.from("live_teachers").upsert({ ...teacher, active: old?.is_main || teacher.active }).select("id"));
 }
 
 export async function acceptLesson(db: SupabaseClient, id: string, reply: string) {
@@ -285,7 +329,7 @@ export async function declineLesson(db: SupabaseClient, id: string, reply: strin
 export async function setZoomLink(db: SupabaseClient, id: string, zoom_url: string) {
   await news(db, "zoom", await change(db, id, ["booked"], { zoom_url, zoom_id: null }));
 }
-export const setRoom = (db: SupabaseClient, zoom_url: string) => must(db.from("live_lesson_room").upsert({ only_one: true, zoom_url }).select("zoom_url"));
+export const setRoom = (db: SupabaseClient, teacherId: string, zoom_url: string) => must(db.from("live_teachers").update({ zoom_url }).eq("id", teacherId).select("id"));
 
 export async function giveHomework(db: SupabaseClient, id: string, homework: string[]) {
   await news(db, "homework", await change(db, id, ["booked"], { homework, homework_done: [] }));

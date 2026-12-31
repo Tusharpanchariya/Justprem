@@ -11,12 +11,13 @@ import { createSupabaseAdminClient } from "@/lib/supabase/server";
 export const maxDuration = 60;
 
 const id = z.uuid();
+const teacher = z.string().min(1).max(80);
 const schema = z.discriminatedUnion("action", [
-  z.object({ action: z.literal("ask"), startsAt: z.iso.datetime(), note: z.string().trim().max(1000).default(""), zone: z.string().max(60) }),
+  z.object({ action: z.literal("ask"), teacherId: teacher, startsAt: z.iso.datetime(), note: z.string().trim().max(1000).default(""), zone: z.string().max(60) }),
   z.object({ action: z.literal("answer"), id, yes: z.boolean() }),
   z.object({ action: z.literal("take_back"), id }),
   z.object({ action: z.literal("homework"), id, done: z.array(z.number().int().min(0).max(30)).max(31) }),
-  z.object({ action: z.literal("message"), body: z.string().trim().min(1).max(2000) }),
+  z.object({ action: z.literal("message"), teacherId: teacher, body: z.string().trim().min(1).max(2000) }),
 ]);
 
 const refuse = (error: string, status: number) => NextResponse.json({ error }, { status });
@@ -71,7 +72,7 @@ export async function POST(request: Request) {
     else if (input.action === "homework") await tickHomework(db, ctx.userId, input.id, input.done);
     else {
       if (!mayAskForLessons(ctx.enrolledCourseIds)) return refuse("Messages to the teacher are for students of Level 1 and Level 2.", 403);
-      await writeMessage(db, ctx.userId, input.body, false);
+      await writeMessage(db, ctx.userId, input.teacherId, input.body, false);
     }
     return await answer(request, opened);
   } catch (error) {
