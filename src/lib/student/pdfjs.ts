@@ -46,11 +46,36 @@ export async function loadPdfViewer() {
   return viewerLib;
 }
 
-/** Reads a PDF piece by piece, so only the pages on screen are loaded. */
-export async function openPdf(url: string) {
-  const { getDocument } = await loadLib();
+/** The lesson PDFs that were read in this visit. They stay in memory only, and leave with the page. */
+const files = new Map<string, Promise<ArrayBuffer>>();
+const FILES_KEPT = 4;
+
+function readFile(url: string) {
+  let file = files.get(url);
+  if (!file) {
+    file = fetch(url).then((response) => {
+      if (!response.ok) throw new Error(`PDF answered ${response.status}`);
+      return response.arrayBuffer();
+    });
+    file.catch(() => files.delete(url)); // a lost connection can be tried again
+    files.set(url, file);
+    if (files.size > FILES_KEPT) files.delete(files.keys().next().value as string);
+  }
+  return file;
+}
+
+/** Fetches a lesson PDF and the reader ahead of time, so that they open at once. */
+export function preparePdf(url: string) {
+  void loadPdfViewer().catch(() => {});
+  void readFile(url).catch(() => {});
+}
+
+/** A lesson PDF, a few MB, is read in one go. A book of almost 50 MB is read piece by piece, so only the pages on screen are loaded. */
+export async function openPdf(url: string, whole = false) {
+  const [{ getDocument }, file] = await Promise.all([loadLib(), whole ? readFile(url) : null]);
   return getDocument({
-    url,
+    // The reader takes over the bytes it gets, so it gets a copy.
+    ...(file ? { data: file.slice(0) } : { url }),
     rangeChunkSize: 512 * 1024,
     disableStream: true,
     disableAutoFetch: true,

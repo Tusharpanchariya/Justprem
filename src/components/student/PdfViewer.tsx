@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Download, Globe, Loader2, Minus, Plus } from "lucide-react";
 import { loadPdfViewer, openPdf, type PdfLoading, type PdfPages } from "@/lib/student/pdfjs";
 import { useLanguage } from "@/components/i18n/LanguageProvider";
-import { PDF_LANGUAGES, type Level1Pdf, type PdfLanguage } from "@/lib/student/level1Pdfs";
+import { LEVEL_1_LESSON_PDFS, PDF_LANGUAGES, type Level1Pdf, type PdfLanguage } from "@/lib/student/level1Pdfs";
 
 export const pdfUrl = (key: string, language?: PdfLanguage) => `/api/student/pdfs/${encodeURIComponent(key)}${language ? `?lang=${language}` : ""}`;
 
@@ -12,7 +12,7 @@ export const pdfUrl = (key: string, language?: PdfLanguage) => `/api/student/pdf
 const LANGUAGE_STORE = "jp-pdf-language";
 const PDF_OF_SITE: Record<string, string> = { zh: "zh-Hans" };
 const NO_LANGUAGES: PdfLanguage[] = [];
-function rememberedLanguage(site: string) {
+export function rememberedLanguage(site: string) {
   try {
     const [of, language] = (window.localStorage.getItem(LANGUAGE_STORE) ?? "").split(":");
     if (of === site && language) return language;
@@ -55,6 +55,8 @@ export function PdfViewer({ pdf, page = 1, languages = NO_LANGUAGES }: { pdf: Le
 
     void (async () => {
       try {
+        const reading = openPdf(pdfUrl(pdf.key, language), LEVEL_1_LESSON_PDFS.some((item) => item.key === pdf.key));
+        reading.then((early) => closed && early.destroy()).catch(() => {}); // a failure is shown below
         const { EventBus, PDFLinkService, PDFViewer } = await loadPdfViewer();
         if (closed) return;
         const eventBus = new EventBus();
@@ -71,7 +73,7 @@ export function PdfViewer({ pdf, page = 1, languages = NO_LANGUAGES }: { pdf: Le
         });
         eventBus.on("pagechanging", (event) => setCurrent(event.pageNumber));
 
-        loading = await openPdf(pdfUrl(pdf.key, language));
+        loading = await reading;
         if (closed) return void loading.destroy();
         const file = await loading.promise;
         if (closed) return;

@@ -30,6 +30,9 @@ import { useLevel1Pdfs } from "@/hooks/useLevel1Pdfs";
 import { PRACTICE_STUDIO_ENABLED } from "@/lib/features";
 import { QUIZ_WAITING_TEXT, WAITING_TEXT } from "@/lib/student/lessonOrder";
 import { LessonQuiz } from "@/components/student/LessonQuiz";
+import { pdfUrl, rememberedLanguage } from "@/components/student/PdfViewer";
+import { preparePdf } from "@/lib/student/pdfjs";
+import { useLanguage } from "@/components/i18n/LanguageProvider";
 import { LESSON_PDF_LINKS } from "@/lib/student/level1Pdfs";
 import { ENROLL_URL } from "@/lib/coursePricing";
 import {
@@ -385,6 +388,20 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
   const totalPdfs = current.lessonResources.length + current.moduleResources.length;
   const { available: availablePdfs, languages: pdfLanguages, enrolled } = useLevel1Pdfs();
   const lessonPdfs = (LESSON_PDF_LINKS[current.lesson.id] ?? []).filter((link) => availablePdfs.has(link.key));
+  const { language: siteLanguage } = useLanguage();
+  const firstPdf = lessonPdfs.find((link) => link.key !== "handbook")?.key;
+  const firstPdfLanguages = firstPdf ? pdfLanguages[firstPdf] : undefined;
+
+  // The PDF of the lesson is fetched once the video has had time to start, so that its tab opens at once.
+  useEffect(() => {
+    const { connection } = navigator as Navigator & { connection?: { saveData?: boolean } };
+    if (!firstPdf || connection?.saveData) return;
+    const timer = window.setTimeout(() => {
+      const wanted = rememberedLanguage(siteLanguage);
+      preparePdf(pdfUrl(firstPdf, firstPdfLanguages?.find((id) => id === wanted)));
+    }, 2500);
+    return () => window.clearTimeout(timer);
+  }, [firstPdf, firstPdfLanguages, siteLanguage]);
 
   return (
     <StudentShell
