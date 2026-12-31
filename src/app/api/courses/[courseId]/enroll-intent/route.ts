@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getAuthenticatedStudent } from "@/lib/supabase/server";
 import { isCourseComingSoon } from "@/lib/courseAvailability";
 import { ensureStudentProfileAndRole } from "@/lib/auth/accountGuards";
-import { BOOK_ID, isCourseProduct, LEVEL_1_ID } from "@/lib/coursePricing";
+import { BOOK_ID, isCourseProduct, isLevel2, LEVEL_1_ID, LEVEL_2_ID, LEVEL_2_RECORDED_ID } from "@/lib/coursePricing";
 
 export async function POST(
   _request: Request,
@@ -34,8 +34,8 @@ export async function POST(
         .select("id")
         .eq("user_id", user.id)
         .eq("status", "active")
-        // The book is part of Level 1.
-        .in("course_id", courseId === BOOK_ID ? [BOOK_ID, LEVEL_1_ID] : [courseId])
+        // The book is part of Level 1, and nobody needs both options of Level 2.
+        .in("course_id", courseId === BOOK_ID ? [BOOK_ID, LEVEL_1_ID] : isLevel2(courseId) ? [LEVEL_2_ID, LEVEL_2_RECORDED_ID] : [courseId])
         .limit(1),
       supabase
         .from("profiles")

@@ -1,6 +1,9 @@
 import { createHash, randomBytes } from "crypto";
 import type { NextResponse } from "next/server";
 import type { EmailOtpType, SupabaseClient } from "@supabase/supabase-js";
+import { LIVE_LESSONS_ENABLED } from "@/lib/features";
+import { cancelIncludedLessons } from "@/lib/academy/liveLessons";
+import { LEVEL_2_ID } from "@/lib/coursePricing";
 import { courseHome } from "@/lib/academy/courseHome";
 import { enrollmentDetails, notifyTeam } from "./studentNotice";
 import { welcomeEmail } from "@/lib/academy/welcomeEmail";
@@ -132,6 +135,7 @@ export async function closeCourse(admin: SupabaseClient, userId: string, courseI
     admin.from("course_enrollments").update({ status: "revoked" }).eq("user_id", userId).eq("course_id", courseId),
     admin.from("course_access_links").delete().eq("user_id", userId).eq("course_id", courseId),
   ]);
+  if (!error && courseId === LEVEL_2_ID && LIVE_LESSONS_ENABLED) await cancelIncludedLessons(admin, userId);
   return !error;
 }
 

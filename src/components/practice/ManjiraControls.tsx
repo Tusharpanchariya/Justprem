@@ -14,11 +14,11 @@ export function ManjiraControls({ config, onChange }: ManjiraControlsProps) {
     <div className="space-y-3">
       {/* Header with Title and Type */}
       <div className="flex items-center justify-between">
-        <span className="text-xs font-bold text-[#1b3023] uppercase tracking-wider flex items-center gap-1.5">
+        <span className="text-xs font-bold text-[#1b2f30] uppercase tracking-wider flex items-center gap-1.5">
           <Bell className="w-3.5 h-3.5 text-[#ad684d]" />
           Manjira Accompaniment
         </span>
-        <span className="text-[11px] font-semibold text-[#567262]">
+        <span className="text-[11px] font-semibold text-[#1b4648]">
           {config.soundType === "bright" ? "Kansya (Bronze Chime)" : "Peetal (Warm Brass)"}
         </span>
       </div>

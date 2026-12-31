@@ -1,5 +1,6 @@
 import { createSupabaseAdminClient, getAuthenticatedStudent } from "@/lib/supabase/server";
 import { ensureStudentProfileAndRole, extractAuthProviderInfo } from "@/lib/auth/accountGuards";
+import { opensCourse } from "@/lib/coursePricing";
 import { isLocalhostBypassActive, LOCAL_TEST_USER_ID } from "@/lib/student/localTestMode";
 import {
   listStudentDeviceSessions,
@@ -143,7 +144,7 @@ export async function resolveStudentAccess(options?: {
     },
     roles: roles.length > 0 ? roles : ["student"],
     enrolledCourseIds: enrolledIds,
-    isEnrolledInCourse: (courseId: string) => enrolledIds.includes(courseId),
+    isEnrolledInCourse: (courseId: string) => opensCourse(enrolledIds, courseId),
     deviceSessionId: deviceCheck.sessionId,
     deviceCount: deviceCheck.activeCount,
     newDeviceCookieValue: deviceCheck.newCookieValue,

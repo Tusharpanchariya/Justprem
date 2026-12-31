@@ -35,10 +35,10 @@ ${button ? `<tr><td align="center" style="padding:6px 32px 26px;font-family:Aria
   return { fromName: "JustPrem", to, replyTo: TEAM_EMAIL, subject: subject.replace(/[\r\n]+/g, " "), html, text, attachments };
 }
 
-type Transfer = { to: string; name?: string | null; course: string; amount: string; code: string; wiseUrl: string | null; attachments?: MailAttachment[] };
+type Transfer = { to: string; name?: string | null; course: string; /** What starts when, for Level 2 before the day it goes live. */ opens: string | null; amount: string; code: string; wiseUrl: string | null; attachments?: MailAttachment[] };
 
 /** A course order by bank transfer: what to pay, and what happens next. */
-export const transferEmail = ({ to, name, course, amount, code, wiseUrl, attachments }: Transfer) =>
+export const transferEmail = ({ to, name, course, opens, amount, code, wiseUrl, attachments }: Transfer) =>
   photoMail({
     to,
     subject: `Thank you, your place is saved (${code})`,
@@ -55,7 +55,7 @@ export const transferEmail = ({ to, name, course, amount, code, wiseUrl, attachm
       ["Bank transfer", "vitthal prem travels llp, IBAN BE75 9059 5938 2951, BIC TRWIBEB1XXX"],
       ["Your login", to],
     ],
-    after: ["When your money arrives, your course opens and we send you another email with the button to your first lesson.", "A question? Just reply to this email."],
+    after: [opens ? `When your money arrives, we send you another email with your way in. ${opens}` : "When your money arrives, your course opens and we send you another email with the button to your first lesson.", "A question? Just reply to this email."],
     attachments,
   });
 

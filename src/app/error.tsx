@@ -44,7 +44,7 @@ export default function PageError() {
           padding: "0 28px",
           border: 0,
           borderRadius: 999,
-          background: "#405e50",
+          background: "#405d5e",
           color: "#fff",
           font: "inherit",
           cursor: "pointer",

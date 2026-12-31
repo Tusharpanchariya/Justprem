@@ -1,16 +1,16 @@
 import Image from "next/image";
+import { EarlyPrice, RetreatDays } from "@/components/home/RetreatTimes";
 import { getRetreats, hasEarlyPrice, isOver, retreatImage, retreatLink, type Retreat } from "@/lib/retreats";
 
 const LABELS = { open: "Open for booking", full: "Fully booked", coming_soon: "Dates to come" } as const;
 const euro = (amount: number) => `€${Number(amount).toLocaleString("en-GB")}`;
-const day = (date: string) => new Date(`${date}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
 function Price({ retreat }: { retreat: Retreat }) {
   if (retreat.price_eur === null || retreat.status !== "open") return null;
   if (!hasEarlyPrice(retreat)) return <p className="text-sm text-charcoal/80">{euro(retreat.price_eur)}</p>;
   return (
     <p className="text-sm text-charcoal/80">
-      {euro(retreat.early_price_eur!)} until {day(retreat.early_until!)}, then {euro(retreat.price_eur)}
+      <EarlyPrice early={retreat.early_price_eur!} until={retreat.early_until!} price={retreat.price_eur} />
     </p>
   );
 }
@@ -38,7 +38,7 @@ export async function RetreatsSection() {
                 <h3 className="mb-1 font-serif text-2xl leading-snug text-charcoal">{retreat.title}</h3>
                 <p className="mb-2 text-sm text-charcoal/70">
                   {retreat.place}
-                  {retreat.starts_on && retreat.ends_on && `, ${day(retreat.starts_on)} to ${day(retreat.ends_on)}`}
+                  {retreat.starts_on && retreat.ends_on && <span data-no-translate>, <RetreatDays from={retreat.starts_on} to={retreat.ends_on} /></span>}
                 </p>
                 {retreat.summary && <p className="mb-2 max-w-md text-sm leading-relaxed text-charcoal/80">{retreat.summary}</p>}
                 <Price retreat={retreat} />

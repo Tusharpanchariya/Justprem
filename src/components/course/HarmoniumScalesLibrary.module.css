@@ -1,15 +1,15 @@
 /* Just Prem Harmonium Scales Library — Scoped Styles */
 
 .jp-scales {
-  --jp-forest: var(--jp-accent, #31594D);
-  --jp-forest-dark: var(--jp-deep, #243A33);
+  --jp-forest: var(--jp-accent, #315759);
+  --jp-forest-dark: var(--jp-deep, #24393a);
   --jp-forest-light: var(--jp-sage, #EAEFEA);
   --jp-ivory: var(--jp-bg, #F7F7F3);
   --jp-paper: var(--jp-surface, #FFFFFF);
   --jp-sand: var(--jp-border, #E5E8E2);
   --jp-muted: var(--jp-muted, #6B746E);
   --jp-sa: var(--jp-copper, #B98559);
-  --jp-shuddha: #31594D;
+  --jp-shuddha: #315759;
   --jp-komal: #A9634C;
   --jp-tivra: #B98559;
   --jp-playing: #E9C46A;
@@ -55,7 +55,7 @@
 }
 
 .jp-scales input[type="range"] {
-  accent-color: var(--jp-accent, #31594D);
+  accent-color: var(--jp-accent, #315759);
 }
 
 .jp-scales__eyebrow {
@@ -399,7 +399,7 @@
 /* The swara colours again, for keyboards outside the sound room. Without them the swara names are white on white. */
 .jp-keyboard-wrapper {
   --jp-sa: var(--jp-copper, #B98559);
-  --jp-shuddha: #31594D;
+  --jp-shuddha: #315759;
   --jp-komal: #A9634C;
   --jp-tivra: #B98559;
   --jp-playing: #E9C46A;
@@ -1166,14 +1166,14 @@
 }
 
 .jp-scale-hero-card--selected {
-  border-color: #385743;
-  box-shadow: 0 0 0 1px #385743, 0 4px 14px rgba(56, 87, 67, 0.08);
+  border-color: #385657;
+  box-shadow: 0 0 0 1px #385657, 0 4px 14px rgba(56, 87, 67, 0.08);
 }
 
 .jp-scale-hero-card--playing {
   background: #f7faf6 !important;
-  border-color: #2e5539 !important;
-  box-shadow: 0 0 0 2px #2e5539, 0 8px 24px rgba(46, 85, 57, 0.16) !important;
+  border-color: #2e5355 !important;
+  box-shadow: 0 0 0 2px #2e5355, 0 8px 24px rgba(46, 85, 57, 0.16) !important;
 }
 
 .jp-scale-hero-card-header {
@@ -1333,7 +1333,7 @@
 }
 
 .jp-practice-card:hover:not(:disabled) {
-  border-color: #567262;
+  border-color: #1b4648;
   background: #fafcf9;
   transform: translateY(-2px);
   box-shadow: 0 6px 16px rgba(46, 68, 52, 0.08);
@@ -1347,8 +1347,8 @@
 
 .jp-practice-card--active {
   background: #f4f8f3 !important;
-  border-color: #385743 !important;
-  box-shadow: 0 0 0 1.5px #385743, 0 8px 20px rgba(56, 87, 67, 0.12) !important;
+  border-color: #385657 !important;
+  box-shadow: 0 0 0 1.5px #385657, 0 8px 20px rgba(56, 87, 67, 0.12) !important;
 }
 
 .jp-practice-card-top {
@@ -1371,7 +1371,7 @@
 
 .jp-practice-card-icon--up {
   background: #eaf2ea;
-  color: #2e5539;
+  color: #2e5355;
 }
 
 .jp-practice-card-icon--down {
@@ -1385,7 +1385,7 @@
 }
 
 .jp-practice-card--active .jp-practice-card-icon {
-  background: #2e5539;
+  background: #2e5355;
   color: #ffffff;
 }
 
@@ -1434,7 +1434,7 @@
 .jp-practice-card-btn-text {
   font-size: 12.5px;
   font-weight: 700;
-  color: #2e5539;
+  color: #2e5355;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -1557,7 +1557,7 @@
 }
 
 .jp-loop-toggle-btn--active .jp-loop-status-pill {
-  background: #2e5539;
+  background: #2e5355;
   color: #ffffff;
 }
 
@@ -2282,7 +2282,7 @@
   font-family: Georgia, "Times New Roman", serif;
   font-size: 17px;
   font-weight: 600;
-  color: #1b3023;
+  color: #1b2f30;
 }
 
 .jp-taal-vis__vibhag-badge {
@@ -2290,7 +2290,7 @@
   align-items: center;
   font-size: 11px;
   font-weight: 700;
-  color: #365843;
+  color: #365758;
   background: #eef3ed;
   border: 1px solid #d2ded0;
   padding: 2px 8px;
@@ -2349,7 +2349,7 @@
 
 .jp-taal-vis__progress-fill {
   height: 100%;
-  background: linear-gradient(90deg, #365843 0%, #ad684d 100%);
+  background: linear-gradient(90deg, #365758 0%, #ad684d 100%);
   transition: width 0.1s linear;
 }
 
@@ -2488,7 +2488,7 @@
 }
 
 .jp-taal-vis__legend-dot--taali {
-  background: #365843;
+  background: #365758;
 }
 
 .jp-taal-vis__legend-dot--khali {
@@ -2530,8 +2530,8 @@
 
 .jp-layer-chip--active-green {
   background: #ffffff;
-  border-color: #365843;
-  color: #365843;
+  border-color: #365758;
+  color: #365758;
   box-shadow: 0 2px 8px rgba(54, 88, 67, 0.15);
 }
 
@@ -2561,9 +2561,9 @@
 }
 
 .jp-taal-pill--active {
-  background: #365843 !important;
+  background: #365758 !important;
   color: #ffffff !important;
-  border-color: #1b3023 !important;
+  border-color: #1b2f30 !important;
   box-shadow: 0 2px 6px rgba(54, 88, 67, 0.25);
 }
 

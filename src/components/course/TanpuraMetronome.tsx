@@ -392,7 +392,7 @@ export function TanpuraMetronome({ harmoniumRoot = "C" }: TanpuraMetronomeProps)
           <div className={styles["jp-tanpura-control-row"]}>
             <label className={styles["jp-tanpura-field-label"]}>
               <span className="flex items-center gap-1.5">
-                <Volume2 className="w-3.5 h-3.5 text-[#567262]" />
+                <Volume2 className="w-3.5 h-3.5 text-[#1b4648]" />
                 Tanpura Volume
               </span>
               <strong>{volume}%</strong>
@@ -416,7 +416,7 @@ export function TanpuraMetronome({ harmoniumRoot = "C" }: TanpuraMetronomeProps)
               onChange={(e) => setLoopEnabled(e.target.checked)}
             />
             <span className="flex items-center gap-1.5">
-              <RotateCcw className="w-3 h-3 text-[#567262]" />
+              <RotateCcw className="w-3 h-3 text-[#1b4648]" />
               Continuous seamless loop (recommended for meditation)
             </span>
           </label>
@@ -463,7 +463,7 @@ export function TanpuraMetronome({ harmoniumRoot = "C" }: TanpuraMetronomeProps)
           <div className={styles["jp-tanpura-card-top"]}>
             <div className={styles["jp-tanpura-card-title"]}>
               <span className={styles["jp-tanpura-card-icon"]}>
-                <Timer className="w-4 h-4 text-[#567262]" />
+                <Timer className="w-4 h-4 text-[#1b4648]" />
               </span>
               <div>
                 <h4>Tabla &amp; Rhythm Companion</h4>
@@ -547,7 +547,7 @@ export function TanpuraMetronome({ harmoniumRoot = "C" }: TanpuraMetronomeProps)
             aria-expanded={showSettings}
           >
             <span className="flex items-center gap-1.5">
-              <Sliders className="w-3.5 h-3.5 text-[#567262]" />
+              <Sliders className="w-3.5 h-3.5 text-[#1b4648]" />
               Accompaniment, Tuning &amp; Manjira Settings
             </span>
             {showSettings ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}

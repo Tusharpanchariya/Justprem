@@ -1,8 +1,8 @@
-import { formatEUR, LEVEL_1_ID, LEVEL_2_ID, SIX_MONTH_ID } from "@/lib/coursePricing";
+import { formatEUR, LEVEL_1_ID, LEVEL_2_ID, LEVEL_2_RECORDED_ID, SIX_MONTH_ID } from "@/lib/coursePricing";
 /** Change this whenever the words below or the page /course-terms change. */
-export const DIGITAL_POLICY_VERSION = "digital-2026-12-29";
+export const DIGITAL_POLICY_VERSION = "digital-2026-12-31";
 /** Still valid for an order that was accepted just before the words changed. */
-export const PREVIOUS_DIGITAL_POLICY_VERSION = "digital-2026-12-28";
+export const PREVIOUS_DIGITAL_POLICY_VERSION = "digital-2026-12-29";
 
 /**
  * What the buyer agrees to at checkout. It is saved with the order and repeated in the order email.
@@ -29,12 +29,13 @@ export const CARD_PAYMENTS_ENABLED = false;
 export const EURO_METHODS: CourseMethod[] = [...(CARD_PAYMENTS_ENABLED ? ["razorpay" as const] : []), "wise", "paypal"];
 export type CourseMethod = "razorpay" | "upi" | "wise" | "paypal";
 /** The courses with a price in rupees. Only visitors in India who pay by UPI get it. */
-export const hasRupeePrice = (courseId: string) => courseId === LEVEL_1_ID || courseId === LEVEL_2_ID;
+export const hasRupeePrice = (courseId: string) => [LEVEL_1_ID, LEVEL_2_ID, LEVEL_2_RECORDED_ID].includes(courseId);
 
 /** The India prices, counted in the euros they came from: 50 rupees for each. They stay when a price in euros changes. */
 const INDIA_BASE: Record<string, { offer: number; main: number }> = {
   [LEVEL_1_ID]: { offer: 54, main: 108 },
-  [LEVEL_2_ID]: { offer: 425, main: 850 },
+  [LEVEL_2_ID]: { offer: 425, main: 650 },
+  [LEVEL_2_RECORDED_ID]: { offer: 300, main: 300 },
   [SIX_MONTH_ID]: { offer: 2000, main: 2000 },
 };
 

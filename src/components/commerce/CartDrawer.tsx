@@ -7,6 +7,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { shippingLine } from "@/lib/shippingTime";
 import { useLivePrices } from "@/hooks/useLivePrices";
+import { GiftLine } from "@/components/commerce/BundleGifts";
 import { getDeliveryFee } from "@/lib/pricing";
 import { CourseOfferNote, CoursePrice } from "@/components/course/CoursePrice";
 import { isCourseProduct } from "@/lib/coursePricing";
@@ -86,7 +87,7 @@ export function CartDrawer() {
                           {isCourseProduct(item.id) ? (
                             <div className="mb-2 text-xs tracking-widest text-charcoal/60">
                               <CoursePrice courseId={item.id} className="text-base text-charcoal" />
-                              <CourseOfferNote courseId={item.id} className="mt-1 tracking-normal text-[#567262]" />
+                              <CourseOfferNote courseId={item.id} className="mt-1 tracking-normal text-[#1b4648]" />
                             </div>
                           ) : (
                             <>
@@ -116,6 +117,7 @@ export function CartDrawer() {
                       </div>
                     </div>
                   ))}
+                  <GiftLine />
                 </div>
               )}
             </div>

@@ -42,7 +42,7 @@ export function VoiceOffer({ lessonId, owned }: { lessonId: string; owned: strin
           cart.add(voice);
           router.push("/checkout");
         }}
-        className="inline-flex min-h-11 cursor-pointer items-center gap-2 bg-[#31594D] px-5 text-base font-medium text-white transition-colors hover:bg-[#243A33]"
+        className="inline-flex min-h-11 cursor-pointer items-center gap-2 bg-[#1b4648] px-5 text-base font-medium text-white transition-colors hover:bg-[#0d282a]"
       >
         <span>Add this voice</span>
         <span data-no-translate>{formatEUR(VOICE_PRICE_EUR)}</span>

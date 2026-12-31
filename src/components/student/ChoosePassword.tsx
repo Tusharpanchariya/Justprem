@@ -33,7 +33,7 @@ function PasswordLine() {
   };
 
   return (
-    <section aria-labelledby="password-title" className="mx-4 mt-4 border-l-[3px] border-[var(--jp-copper)] bg-[var(--jp-surface)] p-4 text-[var(--jp-ink)] sm:mx-6 sm:p-5">
+    <section aria-labelledby="password-title" className="mb-4 border-l-[3px] border-[var(--jp-copper)] bg-[var(--jp-surface)] p-4 text-[var(--jp-ink)] sm:p-5">
       {saved ? (
         <p role="status" className="text-base">Your password is saved. <button type="button" onClick={close} className="cursor-pointer underline underline-offset-4">Close</button></p>
       ) : (

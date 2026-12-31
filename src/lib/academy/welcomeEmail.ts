@@ -1,8 +1,9 @@
+import { LIVE_LESSONS_ENABLED } from "@/lib/features";
 import { academyMail, firstNameOf } from "@/lib/academyMail";
 import { transferCode } from "@/lib/academy/courseCheckout";
 import { courseTitle } from "@/lib/academy/courseHome";
 import { isVoice } from "@/lib/i18n/voices";
-import { BOOK_ID, LEVEL_1_ID, LEVEL_2_ID } from "@/lib/coursePricing";
+import { BOOK_ID, hasIncludedLessons, isLevel2, LEVEL_1_ID, LEVEL_2_ID, LEVEL_2_RECORDED_ID, level2IsLive, level2OpensText } from "@/lib/coursePricing";
 import { escapeHtml } from "@/lib/escapeHtml";
 import type { TransactionalMessage } from "@/lib/mailer";
 import { siteUrl } from "@/lib/siteUrl";
@@ -17,8 +18,12 @@ type Welcome = {
   link: string;
 };
 
-const LEVEL_2_SENTENCE =
-  "Your place in Bhāva, Level 2, is saved. We will write to you about your four private lessons, and your lessons will appear in My Courses.";
+/** Written when the email is sent, so the day disappears once the course is live. */
+const day = (courseId: string) => (level2IsLive(Date.now()) ? "" : ` ${level2OpensText([courseId])}`);
+const level2Sentence = () => LIVE_LESSONS_ENABLED
+  ? `Your place in Bhāva, Level 2, is saved.${day(LEVEL_2_ID)} You choose the times of your four private lessons yourself, in the student area under Live sessions. Your recorded lessons will appear in My Courses.`
+  : `Your place in Bhāva, Level 2, is saved.${day(LEVEL_2_ID)} We will write to you about your four private lessons, and your lessons will appear in My Courses.`;
+const level2RecordedSentence = () => `Your place in Bhāva, Level 2, is saved.${day(LEVEL_2_RECORDED_ID)} Your recorded lessons and PDFs will appear in My Courses.`;
 const bookEmail = ({ to, name, link }: Welcome) =>
   academyMail({
     to,
@@ -55,10 +60,10 @@ const voiceEmail = ({ to, name, courseId, link }: Welcome) =>
 const SITE_STUDENT = () => siteUrl() + "/student";
 
 /** The words of the welcome letter, once for both the pictures and the plain text. */
-function letter(title: string, paid: boolean, level2: boolean) {
+function letter(title: string, paid: boolean, courseId: string) {
   return {
     thanks: [
-      level2 ? LEVEL_2_SENTENCE : `${paid ? "Your payment has arrived and your" : "Your"} course, ${title}, is open. But first, a real thank you.`,
+      isLevel2(courseId) ? (hasIncludedLessons([courseId]) ? level2Sentence() : level2RecordedSentence()) : `${paid ? "Your payment has arrived and your" : "Your"} course, ${title}, is open. But first, a real thank you.`,
       "By learning with us you do more than take a course. You support Just Prem, and you help us carry this music, and the love inside it, a little further into the world.",
       "You are also taking your first step into bhakti yoga, the yoga of love. There is nothing to prove here. You sit down, you open the harmonium and you sing. That is how it begins for all of us.",
     ],
@@ -82,13 +87,12 @@ export function welcomeEmail(welcome: Welcome): TransactionalMessage {
   const firstName = firstNameOf(name);
   const title = courseTitle(courseId);
   const level1 = courseId === LEVEL_1_ID;
-  const level2 = courseId === LEVEL_2_ID;
   const button = level1 ? "Open my first lesson" : "Open My Courses";
   const pictures = `${escapeHtml(siteUrl())}/email/academy`;
 
   const payment = welcome.details;
   const paid = Boolean(payment && !payment.wise && payment.amount !== "Included");
-  const said = letter(title, paid, level2);
+  const said = letter(title, paid, courseId);
   const steps = [
     `Press the button “${button}”. It signs you in on this device. It works for 7 days.`,
     `Later, come back at ${SITE_STUDENT().replace(/^https?:\/\//, "")} and choose “Continue with Google” with ${to}.`,
@@ -156,8 +160,8 @@ ${banner("6-singing-together", "Singing together by the water")}
   ].join("\n\n");
 
   const subject = name?.trim()
-    ? `Thank you, ${firstName}. ${level2 ? "Your place is saved" : "Your course is open"}`
-    : `Thank you. ${level2 ? "Your place is saved" : "Your course is open"}`;
+    ? `Thank you, ${firstName}. ${isLevel2(courseId) ? "Your place is saved" : "Your course is open"}`
+    : `Thank you. ${isLevel2(courseId) ? "Your place is saved" : "Your course is open"}`;
   return {
     fromName: "JustPrem Academy",
     to,

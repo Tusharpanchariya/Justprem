@@ -31,7 +31,7 @@ export function BookOffer({ className = "" }: { className?: string }) {
           Eleven kirtans and your first chords, page by page. A digital book to keep beside your harmonium.
         </p>
         <p className="mt-2 text-base font-medium">{formatEUR(priceEUR)} · Included with the Awakening course</p>
-        <button type="button" onClick={buy} className="mt-4 inline-flex min-h-11 cursor-pointer items-center bg-[#31594D] px-6 text-base font-medium text-white transition-colors hover:bg-[#243A33]">
+        <button type="button" onClick={buy} className="mt-4 inline-flex min-h-11 cursor-pointer items-center bg-[#1b4648] px-6 text-base font-medium text-white transition-colors hover:bg-[#0d282a]">
           Get the book
         </button>
       </div>

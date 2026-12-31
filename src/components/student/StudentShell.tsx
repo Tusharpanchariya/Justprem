@@ -8,7 +8,7 @@ import { LogoHeart } from "@/components/layout/Logo";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { PRACTICE_STUDIO_ENABLED } from "@/lib/features";
+import { LIVE_LESSONS_ENABLED, PRACTICE_STUDIO_ENABLED } from "@/lib/features";
 import { clearSavedLessons, removeDownloadedLessons } from "@/lib/student/savedLessons";
 import { clearStudentApiCache, studentApiFetch, warmStudentPage } from "@/lib/student/clientDataCache";
 import {
@@ -23,6 +23,7 @@ import {
   FolderOpen,
   CheckSquare,
   User,
+  Video,
   Settings,
   HelpCircle,
   LogOut,
@@ -96,6 +97,7 @@ const EMPTY_NOTIFICATIONS: NotificationItem[] = [];
 
 const PRIMARY_NAV_ITEMS = [
   { label: "My Courses", href: "/student", icon: BookOpen, matchExact: true },
+  ...(LIVE_LESSONS_ENABLED ? [{ label: "Live sessions", href: "/student/live-classes", icon: Video, matchExact: false }] : []),
   { label: "Kirtan Guide", href: "/student/kirtan-guide", icon: Music, matchExact: false },
   { label: "Pictures and stories", href: "/student/pictures-and-stories", icon: BookImage, matchExact: false },
   { label: "My Library", href: "/student/library", icon: Bookmark, matchExact: false },

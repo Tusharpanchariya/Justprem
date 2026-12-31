@@ -170,7 +170,7 @@ export default function OurStoryPage() {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ duration: 0.8 }}
-              className="lg:col-span-6 text-[#1c2e1e]"
+              className="lg:col-span-6 text-[#1c2d2e]"
             >
               <h2 className="font-serif text-5xl sm:text-6xl text-[#2d402f] font-normal mb-8 tracking-tight">
                 Connect
@@ -200,13 +200,13 @@ export default function OurStoryPage() {
             >
               {submitted ? (
                 <div className="bg-white/60 backdrop-blur-md p-8 sm:p-12 rounded-3xl border border-[#4a5c4c]/20 shadow-sm text-center">
-                  <h3 className="font-serif text-3xl text-[#1c2e1e] mb-4">Thank You</h3>
+                  <h3 className="font-serif text-3xl text-[#1c2d2e] mb-4">Thank You</h3>
                   <p className="text-sm text-[#233324] leading-relaxed">
                     Your message has been received with warmth and gratitude. We will reach back out to you soon.
                   </p>
                   <button
                     onClick={() => setSubmitted(false)}
-                    className="mt-6 text-xs uppercase tracking-widest text-[#1c2e1e] underline hover:opacity-75 transition-opacity"
+                    className="mt-6 text-xs uppercase tracking-widest text-[#1c2d2e] underline hover:opacity-75 transition-opacity"
                   >
                     Send another message
                   </button>
@@ -230,7 +230,7 @@ export default function OurStoryPage() {
                           required
                           value={formData.firstName}
                           onChange={(e) => setFormData({ ...formData, firstName: e.target.value })}
-                          className="w-full bg-white/30 backdrop-blur-sm border border-[#3e4f3f]/40 rounded-full px-5 py-2.5 text-sm text-[#1a2b1c] placeholder-[#3e4f3f]/60 focus:outline-none focus:ring-1 focus:ring-[#1c2e1e] focus:bg-white/50 transition-all"
+                          className="w-full bg-white/30 backdrop-blur-sm border border-[#3e4f3f]/40 rounded-full px-5 py-2.5 text-sm text-[#1a2b1c] placeholder-[#3e4f3f]/60 focus:outline-none focus:ring-1 focus:ring-[#1c2d2e] focus:bg-white/50 transition-all"
                         />
                         <span className="text-[11px] text-[#2b3c2c] opacity-80 mt-1 block pl-2">
                           First Name (required)
@@ -242,7 +242,7 @@ export default function OurStoryPage() {
                           required
                           value={formData.lastName}
                           onChange={(e) => setFormData({ ...formData, lastName: e.target.value })}
-                          className="w-full bg-white/30 backdrop-blur-sm border border-[#3e4f3f]/40 rounded-full px-5 py-2.5 text-sm text-[#1a2b1c] placeholder-[#3e4f3f]/60 focus:outline-none focus:ring-1 focus:ring-[#1c2e1e] focus:bg-white/50 transition-all"
+                          className="w-full bg-white/30 backdrop-blur-sm border border-[#3e4f3f]/40 rounded-full px-5 py-2.5 text-sm text-[#1a2b1c] placeholder-[#3e4f3f]/60 focus:outline-none focus:ring-1 focus:ring-[#1c2d2e] focus:bg-white/50 transition-all"
                         />
                         <span className="text-[11px] text-[#2b3c2c] opacity-80 mt-1 block pl-2">
                           Last Name (required)
@@ -261,7 +261,7 @@ export default function OurStoryPage() {
                       required
                       value={formData.email}
                       onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                      className="w-full bg-white/30 backdrop-blur-sm border border-[#3e4f3f]/40 rounded-full px-5 py-2.5 text-sm text-[#1a2b1c] focus:outline-none focus:ring-1 focus:ring-[#1c2e1e] focus:bg-white/50 transition-all"
+                      className="w-full bg-white/30 backdrop-blur-sm border border-[#3e4f3f]/40 rounded-full px-5 py-2.5 text-sm text-[#1a2b1c] focus:outline-none focus:ring-1 focus:ring-[#1c2d2e] focus:bg-white/50 transition-all"
                     />
                     <span className="text-[11px] text-[#2b3c2c] opacity-80 block pl-2">
                       (required)
@@ -275,7 +275,7 @@ export default function OurStoryPage() {
                       id="signupNews"
                       checked={formData.subscribeNews}
                       onChange={(e) => setFormData({ ...formData, subscribeNews: e.target.checked })}
-                      className="w-4 h-4 rounded-full accent-[#1c2e1e] cursor-pointer"
+                      className="w-4 h-4 rounded-full accent-[#1c2d2e] cursor-pointer"
                     />
                     <label htmlFor="signupNews" className="text-xs text-[#283829] cursor-pointer">
                       Signup for news and updates
@@ -292,7 +292,7 @@ export default function OurStoryPage() {
                       required
                       value={formData.message}
                       onChange={(e) => setFormData({ ...formData, message: e.target.value })}
-                      className="w-full bg-white/30 backdrop-blur-sm border border-[#3e4f3f]/40 rounded-2xl p-4 text-sm text-[#1a2b1c] focus:outline-none focus:ring-1 focus:ring-[#1c2e1e] focus:bg-white/50 transition-all resize-none"
+                      className="w-full bg-white/30 backdrop-blur-sm border border-[#3e4f3f]/40 rounded-2xl p-4 text-sm text-[#1a2b1c] focus:outline-none focus:ring-1 focus:ring-[#1c2d2e] focus:bg-white/50 transition-all resize-none"
                     />
                   </div>
 

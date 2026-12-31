@@ -52,7 +52,7 @@ export function CourseHero({
           <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
             <Link
               href={lessonsUrl}
-              className="inline-flex min-h-12 items-center justify-center gap-2 bg-forest px-6 py-3 text-sm font-medium text-ivory transition-colors hover:bg-[#405e50] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest"
+              className="inline-flex min-h-12 items-center justify-center gap-2 bg-forest px-6 py-3 text-sm font-medium text-ivory transition-colors hover:bg-[#405d5e] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest"
             >
               Start Learning
               <ArrowRight aria-hidden="true" className="h-4 w-4" />

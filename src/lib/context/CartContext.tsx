@@ -2,7 +2,8 @@
 
 import { createContext, useContext, useState, useEffect, useCallback, useMemo, ReactNode } from "react";
 import { useLivePrices } from "@/hooks/useLivePrices";
-import { COURSES, isCourseProduct } from "@/lib/coursePricing";
+import { linesToPay } from "@/lib/bundles";
+import { COURSES, isCourseProduct, isLevel2 } from "@/lib/coursePricing";
 import { getCoursePrice } from "@/lib/livePrices";
 import { normalizeHarmoniumImageUrl } from "@/lib/media/harmoniumImages";
 
@@ -16,7 +17,10 @@ export type CartItem = {
 };
 
 interface CartContextType {
+  /** What is paid: Level 1 is not in it when it comes as a gift. */
   items: CartItem[];
+  /** Everything that was put into the cart. A code or loves can take the place of a gift. */
+  plainItems: CartItem[];
   addItem: (item: Omit<CartItem, "quantity">) => void;
   removeItem: (id: string) => void;
   updateQuantity: (id: string, quantity: number) => void;
@@ -56,7 +60,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, []);
 
   // A saved cart may be older than the last change of price: it always shows today's.
-  const items = useMemo(
+  const plainItems = useMemo(
     () =>
       savedItems.map((item) =>
         isCourseProduct(item.id)
@@ -65,12 +69,13 @@ export function CartProvider({ children }: { children: ReactNode }) {
       ),
     [savedItems, prices, now],
   );
+  const items = useMemo(() => linesToPay(plainItems, false), [plainItems]);
 
   useEffect(() => {
     if (isMounted) {
-      localStorage.setItem("justprem_cart", JSON.stringify(items));
+      localStorage.setItem("justprem_cart", JSON.stringify(plainItems));
     }
-  }, [items, isMounted]);
+  }, [plainItems, isMounted]);
 
   const addItem = useCallback((newItem: Omit<CartItem, "quantity">) => {
     setItems((prev) => {
@@ -81,7 +86,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
           i.id === newItem.id ? { ...i, name: newItem.name, quantity: i.quantity + 1 } : i
         );
       }
-      return [...prev, { ...newItem, quantity: 1 }];
+      // One of the two options of Level 2 takes the place of the other.
+      const others = isLevel2(newItem.id) ? prev.filter((i) => !isLevel2(i.id)) : prev;
+      return [...others, { ...newItem, quantity: 1 }];
     });
     setIsCartOpen(true);
   }, []);
@@ -109,6 +116,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     <CartContext.Provider
       value={{
         items,
+        plainItems,
         addItem,
         removeItem,
         updateQuantity,

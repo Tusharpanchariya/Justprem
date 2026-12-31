@@ -1,12 +1,9 @@
 import { formatMoney, rupeesFor } from "@/lib/academy/courseCheckout";
-import { LEVEL_2_ID } from "@/lib/coursePricing";
+import { isLevel2 } from "@/lib/coursePricing";
 
-/**
- * Level 2 can be paid in parts, without any extra cost: 2 parts while the offer price applies, 3 parts at the main price.
- * Both follow the live price, so they change by themselves at the moment the offer ends.
- */
-export const INSTALLMENT_COURSE_ID = LEVEL_2_ID;
-export const installmentCount = (offerActive: boolean) => (offerActive ? 2 : 3);
+/** Both options of Level 2 can be paid in 2 or 3 monthly parts, without any extra cost. The buyer chooses, and the amounts follow the live price. */
+export const hasInstallments = (courseId: string) => isLevel2(courseId);
+export const INSTALLMENT_CHOICES = [2, 3];
 /** The first part is paid today, each next one 30 days after the one before. */
 export const DAYS_BETWEEN_INSTALLMENTS = 30;
 
@@ -33,9 +30,9 @@ export function splitAmount(total: number, parts: number, units = 100) {
   return Array.from({ length: parts }, (_, index) => (index === parts - 1 ? cents - each * (parts - 1) : each) / units);
 }
 
-export const installmentsOf = ({ priceEUR, offerActive }: { priceEUR: number; offerActive: boolean }) => splitAmount(priceEUR, installmentCount(offerActive));
+export const installmentsOf = (priceEUR: number, count: number) => splitAmount(priceEUR, count);
 
-export const rupeeInstallmentsOf = (upiINR: number, { offerActive }: { offerActive: boolean }) => splitAmount(rupeesFor(upiINR, INSTALLMENT_COURSE_ID, offerActive), installmentCount(offerActive), 1);
+export const rupeeInstallmentsOf = (upiINR: number, courseId: string, offerActive: boolean, count: number) => splitAmount(rupeesFor(upiINR, courseId, offerActive), count, 1);
 
 export const installmentDue = (startedAt: string | number, part: number) =>
   new Date(new Date(startedAt).getTime() + (part - 1) * DAYS_BETWEEN_INSTALLMENTS * 86_400_000);
