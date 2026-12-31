@@ -849,7 +849,6 @@
   "Is now not your moment?": "現在不是合適的時候嗎？",
   "Let us call you when the next circle begins": "下一期開始時我們會通知你",
   "See both options ↗": "檢視兩種選擇 ↗",
-  "Sit with your teacher, one to one": "與老師一對一",
   "Included": "已包含",
   "4 lessons, 90 minutes each": "4 次課，每次 90 分鐘",
   "₹5,000 in India, 90 minutes each": "印度為 ₹5,000，每次 90 分鐘",
@@ -857,8 +856,6 @@
   "Would you like someone to listen and guide you? Add a private lesson whenever you wish. It is your choice, and the course is complete without it.": "希望有人聆聽並指導你嗎？你可以隨時加一次一對一課程。選擇在你，沒有它課程也是完整的。",
   "You choose a time that suits you, meet on Zoom, and afterwards your homework waits in your lessons.": "你選擇合適的時間，在 Zoom 上見面，課後作業會在你的課程裡等著你。",
   "You can ask for a lesson as soon as you have Level 1.": "擁有第 1 級後即可申請上課。",
-  "Hands playing a purple Just Prem harmonium outdoors": "雙手在戶外彈奏紫色 Just Prem 簧風琴",
-  "A real online lesson: a laptop on a green stool, and a hand on the bellows of a purple harmonium": "真實的線上課程：綠色凳子上的膝上型電腦，一隻手放在紫色簧風琴的風箱上",
   "All at once": "一次付清",
   "In 2 monthly installments": "分 2 期按月支付",
   "In 3 monthly installments": "分 3 期按月支付",
@@ -944,7 +941,11 @@
   "Read the terms": "閱讀條款",
   "Please tick the box first, then press PayPal.": "請先勾選方框，再點選 PayPal。",
   "This did not work. Please try again.": "操作未成功，請重試。",
-  "There is no connection at the moment. Please try again.": "目前沒有網路連線，請重試。"
+  "There is no connection at the moment. Please try again.": "目前沒有網路連線，請重試。",
+  "One to one": "一對一",
+  "Sit with your teacher": "與老師同坐",
+  "Sunlight falling through a deep green forest onto a quiet path": "陽光穿過深綠的森林，灑在寧靜的小路上",
+  "Green branches over still, clear water in a forest": "森林中，綠枝垂在平靜清澈的水面上"
  },
  "patterns": {
   "video": "影片：",

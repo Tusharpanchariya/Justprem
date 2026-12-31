@@ -850,7 +850,6 @@
   "Is now not your moment?": "Сейчас не ваш момент?",
   "Let us call you when the next circle begins": "Мы сообщим вам, когда начнётся следующий круг",
   "See both options ↗": "Посмотреть оба варианта ↗",
-  "Sit with your teacher, one to one": "Наедине с учителем",
   "Included": "Включено",
   "4 lessons, 90 minutes each": "4 урока по 90 минут",
   "₹5,000 in India, 90 minutes each": "5 000 ₹ в Индии, по 90 минут",
@@ -858,8 +857,6 @@
   "Would you like someone to listen and guide you? Add a private lesson whenever you wish. It is your choice, and the course is complete without it.": "Хотите, чтобы кто-то послушал и направил вас? Добавьте личный урок, когда пожелаете. Выбор за вами, курс полон и без него.",
   "You choose a time that suits you, meet on Zoom, and afterwards your homework waits in your lessons.": "Вы выбираете удобное время, встречаетесь в Zoom, а потом домашнее задание ждёт вас в ваших уроках.",
   "You can ask for a lesson as soon as you have Level 1.": "Попросить об уроке можно сразу, как только у вас есть уровень 1.",
-  "Hands playing a purple Just Prem harmonium outdoors": "Руки играют на фиолетовой фисгармонии Just Prem на улице",
-  "A real online lesson: a laptop on a green stool, and a hand on the bellows of a purple harmonium": "Настоящий онлайн-урок: ноутбук на зелёном пуфе и рука на мехах фиолетовой фисгармонии",
   "All at once": "Сразу полностью",
   "In 2 monthly installments": "2 ежемесячными платежами",
   "In 3 monthly installments": "3 ежемесячными платежами",
@@ -945,7 +942,11 @@
   "Read the terms": "Прочитать условия",
   "Please tick the box first, then press PayPal.": "Сначала поставьте галочку, затем нажмите PayPal.",
   "This did not work. Please try again.": "Не получилось. Попробуйте ещё раз.",
-  "There is no connection at the moment. Please try again.": "Сейчас нет связи. Попробуйте ещё раз."
+  "There is no connection at the moment. Please try again.": "Сейчас нет связи. Попробуйте ещё раз.",
+  "One to one": "Один на один",
+  "Sit with your teacher": "Рядом с учителем",
+  "Sunlight falling through a deep green forest onto a quiet path": "Солнечный свет падает сквозь тёмно-зелёный лес на тихую дорогу",
+  "Green branches over still, clear water in a forest": "Зелёные ветви над тихой прозрачной водой в лесу"
  },
  "patterns": {
   "video": "Видео: ",
