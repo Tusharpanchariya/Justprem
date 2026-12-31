@@ -6,25 +6,23 @@ import { level1Gift, type Level1Gift } from "@/lib/bundles";
 import { useCart } from "@/lib/context/CartContext";
 import { formatEUR, LEVEL_1_ID } from "@/lib/coursePricing";
 
-function FreeInsteadOf({ priceEUR, large = false }: { priceEUR: number; large?: boolean }) {
+function FreeInsteadOf({ priceEUR }: { priceEUR: number }) {
   return (
     <p className="shrink-0 text-right">
       <s className="block text-sm text-charcoal/70">{formatEUR(priceEUR)}</s>
-      <span className={large ? "font-serif text-2xl text-[#1b4431]" : "text-base font-medium text-[#1b4431]"}>Free</span>
+      <span className="text-base font-medium text-[#1b4431]">Free</span>
     </p>
   );
 }
 
 /** On the page of a harmonium: what comes with it. */
 export function HarmoniumGift() {
-  const { priceEUR } = useCoursePrice(LEVEL_1_ID);
   return (
     <section aria-labelledby="harmonium-gift" className="mb-10 bg-[#f4efe5] p-6 md:p-8">
       <h2 id="harmonium-gift" className="font-serif text-3xl leading-tight text-charcoal">Your harmonium comes with your first lessons</h2>
       <div className="mt-6 flex items-start gap-4">
         <Gift aria-hidden="true" className="mt-1 h-6 w-6 shrink-0 text-[#a35e44]" strokeWidth={1.5} />
         <p className="min-w-0 flex-1 text-base font-medium leading-7 text-charcoal">Awakening, our Level 1 course, is a gift</p>
-        <FreeInsteadOf priceEUR={priceEUR} large />
       </div>
       <p className="mt-2 text-base leading-7 text-charcoal/75 md:pl-10">29 recorded lessons and 11 kirtans, from your very first note. Yours for life, so you can begin before the harmonium arrives.</p>
       <p className="mt-4 text-sm leading-6 text-charcoal/75 md:pl-10">For a harmonium at its full price. This gift cannot be combined with a discount code.</p>

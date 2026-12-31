@@ -1,12 +1,22 @@
+"use client";
+
 import Image from "next/image";
 import Link from "next/link";
-import { formatEUR, LIVE_LESSON } from "@/lib/coursePricing";
+import { useLivePrices } from "@/hooks/useLivePrices";
+import { formatMoney } from "@/lib/academy/courseCheckout";
+import { LIVE_LESSON } from "@/lib/coursePricing";
 
 const PICTURE = "/course_images/live-class.webp";
 const PICTURE_ALT = "Shoorasena Das teaching at the harmonium";
 
+/** ₹5,000 for a visitor in India, €50 everywhere else. */
+function useLessonPrice() {
+  return useLivePrices().prices.upiINR ? formatMoney(LIVE_LESSON.priceINR, "INR") : formatMoney(LIVE_LESSON.priceEUR);
+}
+
 /** One-to-one lessons, shown inside a course page. Level 1 adds them for a price; Level 2 has them included. */
 export function LiveLessons({ included = false }: { included?: boolean }) {
+  const price = useLessonPrice();
   return (
     <section id="live-lessons" aria-labelledby="live-lessons-title">
       <div className="relative aspect-video overflow-hidden bg-sage">
@@ -21,15 +31,10 @@ export function LiveLessons({ included = false }: { included?: boolean }) {
               : "Would you like someone to listen and guide you? Add a private lesson whenever you wish. It is your choice, and the course is complete without it."}
           </p>
           <p className="mt-3 max-w-xl text-base leading-7 text-charcoal/80">
-            You choose a time that suits you, meet on Zoom, and afterwards your homework waits in your lessons.
+            {`You choose a time that suits you, meet on Zoom for ${LIVE_LESSON.minutes} minutes, and afterwards your homework waits in your lessons.`}
           </p>
         </div>
-        <div className="sm:text-right">
-          <p className="font-serif text-4xl text-[#ad684d]">{included ? "Included" : formatEUR(LIVE_LESSON.priceEUR)}</p>
-          <p className="mt-1 max-w-52 text-balance text-base leading-6 text-charcoal/75">
-            {included ? `${LIVE_LESSON.includedInLevel2} lessons, ${LIVE_LESSON.minutes} minutes each` : `₹${LIVE_LESSON.priceINR.toLocaleString("en-IN")} in India, ${LIVE_LESSON.minutes} minutes each`}
-          </p>
-        </div>
+        <p className="font-serif text-4xl text-[#ad684d] sm:text-right">{included ? "Included" : price}</p>
       </div>
       {!included && <p className="mt-5 border-t border-charcoal/15 pt-4 text-base text-charcoal/75">You can ask for a lesson as soon as you have Level 1.</p>}
     </section>
@@ -38,6 +43,7 @@ export function LiveLessons({ included = false }: { included?: boolean }) {
 
 /** The way to the lessons from the student's own course page. */
 export function LiveLessonsCard({ included }: { included: boolean }) {
+  const price = useLessonPrice();
   return (
     <section aria-label="One-to-one lessons" className="grid shrink-0 overflow-hidden bg-[var(--jp-surface)] md:grid-cols-[2fr_3fr]">
       <div className="relative min-h-52">
@@ -48,7 +54,7 @@ export function LiveLessonsCard({ included }: { included: boolean }) {
         <p className="mt-3 text-base leading-7 text-[var(--jp-muted)]">
           {included
             ? `Your ${LIVE_LESSON.includedInLevel2} private lessons are included. Choose the time for the next one.`
-            : `Choose a time, and your teacher answers you. ${LIVE_LESSON.minutes} minutes on Zoom for ${formatEUR(LIVE_LESSON.priceEUR)}.`}
+            : `Choose a time, and your teacher answers you. ${LIVE_LESSON.minutes} minutes on Zoom for ${price}.`}
         </p>
         <Link href="/student/live-classes" className="mt-5 inline-flex min-h-11 items-center bg-[var(--jp-accent)] px-6 text-base font-medium">
           {included ? "Choose a time" : "Ask for a lesson"}
