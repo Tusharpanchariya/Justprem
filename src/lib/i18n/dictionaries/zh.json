@@ -1221,7 +1221,11 @@
   "Your 4 private lessons are part of Level 2. There is nothing more to pay.": "你的 4 次一对一课程包含在第 2 级中。无需再付费。",
   "Pay in installments": "分期付款",
   "90 minutes each, live on Zoom": "每次 90 分钟，Zoom 直播",
-  "Register now": "立即报名"
+  "Register now": "立即报名",
+  "Your country and time": "你的国家和时间",
+  "Search for a country or city": "搜索国家或城市",
+  "Countries": "国家",
+  "Nothing found. Try your country, or a big city near you.": "没有找到。请试试你的国家，或附近的大城市。"
  },
  "patterns": {
   "video": "视频：",

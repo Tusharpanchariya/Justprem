@@ -1218,7 +1218,11 @@
   "Your 4 private lessons are part of Level 2. There is nothing more to pay.": "आपकी 4 निजी कक्षाएँ लेवल 2 का हिस्सा हैं। और कुछ नहीं देना है।",
   "Pay in installments": "किस्तों में भुगतान करें",
   "90 minutes each, live on Zoom": "हर कक्षा 90 मिनट, Zoom पर लाइव",
-  "Register now": "अभी नाम लिखाएँ"
+  "Register now": "अभी नाम लिखाएँ",
+  "Your country and time": "आपका देश और समय",
+  "Search for a country or city": "देश या शहर खोजें",
+  "Countries": "देश",
+  "Nothing found. Try your country, or a big city near you.": "कुछ नहीं मिला। अपना देश या पास का कोई बड़ा शहर खोजें।"
  },
  "patterns": {
   "video": "वीडियो: ",

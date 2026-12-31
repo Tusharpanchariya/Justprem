@@ -15,14 +15,6 @@ export const TEACHER_ZONE = "Asia/Kathmandu";
 export const lessonsUrl = () => `${siteUrl()}/student/live-classes`;
 const PANEL_URL = "https://justprem-panel.vercel.app/panel/";
 
-export const isZone = (zone: string) => {
-  try {
-    return Boolean(new Intl.DateTimeFormat("en-GB", { timeZone: zone }));
-  } catch {
-    return false;
-  }
-};
-
 /** "Tuesday, 12 January, 14:00 (Berlin time)" */
 export function lessonDay(iso: string, zone: string) {
   const date = new Date(iso);

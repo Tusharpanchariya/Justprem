@@ -1222,7 +1222,11 @@
   "Your 4 private lessons are part of Level 2. There is nothing more to pay.": "Ваши 4 личных урока входят в Уровень 2. Больше ничего платить не нужно.",
   "Pay in installments": "Платить частями",
   "90 minutes each, live on Zoom": "По 90 минут, вживую в Zoom",
-  "Register now": "Записаться"
+  "Register now": "Записаться",
+  "Your country and time": "Ваша страна и время",
+  "Search for a country or city": "Найти страну или город",
+  "Countries": "Страны",
+  "Nothing found. Try your country, or a big city near you.": "Ничего не найдено. Попробуйте свою страну или большой город рядом."
  },
  "patterns": {
   "video": "Видео: ",

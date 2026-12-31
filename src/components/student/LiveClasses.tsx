@@ -6,11 +6,12 @@ import { Video } from "lucide-react";
 import { LessonPayment } from "@/components/student/LessonPayment";
 import { PortalBadge, PortalBanner, PortalButton, PortalCard, PortalEmptyState, PortalLinkButton, PortalLoadingSkeleton, PortalPageHeading, PortalTabs } from "@/components/student/PortalUI";
 import { useLanguage } from "@/components/i18n/LanguageProvider";
+import { ZoneChoice } from "@/components/student/ZoneChoice";
 import { StudentShell } from "@/components/student/StudentShell";
 import type { StudentLessons } from "@/lib/academy/liveLessons";
 import { formatEUR, LIVE_LESSON } from "@/lib/coursePricing";
 import { languageTag } from "@/lib/i18n/languages";
-import { sameZone, zonePlace as place } from "@/lib/lessonZones";
+import { usableZone, zonePlace as place } from "@/lib/lessonZones";
 import { studentApiFetch } from "@/lib/student/clientDataCache";
 
 type Data = StudentLessons & { name: string; avatarUrl: string | null; mayAsk: boolean; included: boolean; inIndia: boolean };
@@ -22,7 +23,6 @@ const API = "/api/student/live-lessons";
 const rightNow = () => Date.now();
 const DAY = 86_400_000;
 const FIELD = "mt-2 block w-full rounded-lg border border-[var(--jp-border)] bg-[var(--jp-surface)] p-3 text-base text-[var(--jp-ink)]";
-const PLACES = ["Europe/Berlin", "Europe/London", "America/New_York", "America/Los_Angeles", "Asia/Kolkata", "Asia/Kathmandu", "Asia/Singapore", "Australia/Sydney"];
 
 /** Dates come in the language of the page: `lang` is a language tag. */
 const day = (iso: string, zone: string, lang: string) => new Date(iso).toLocaleDateString(lang, { weekday: "long", day: "numeric", month: "long", timeZone: zone });
@@ -59,7 +59,7 @@ export function LiveClasses({ initialTab }: { initialTab: Tab }) {
 
   useEffect(() => {
     queueMicrotask(() => {
-      setZone(sameZone(Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/Berlin"));
+      setZone(usableZone(Intl.DateTimeFormat().resolvedOptions().timeZone || "") || "Europe/Berlin");
       void load();
     });
     // The teacher may have answered while the page was in the background.
@@ -197,12 +197,7 @@ function BookTab({ lang, teacher, setTeacher, data, zone, setZone, busy, send, g
     <TeacherChoice teachers={data.teachers.filter(({ active }) => active)} value={teacher} onChange={(id) => { setTeacher(id); setWeek(0); setPicked(""); }} />
     <div className="grid items-start gap-5 lg:grid-cols-[3fr_2fr]">
       <PortalCard as="section" aria-label="Free times" className="p-5 sm:p-6">
-        <label className="flex flex-wrap items-center gap-3 text-base text-[var(--jp-muted)]">
-          Times in
-          <select value={zone} onChange={(event) => setZone(event.target.value)} className="min-h-11 rounded-lg border border-[var(--jp-border)] bg-[var(--jp-surface)] px-3 text-base text-[var(--jp-ink)]">
-            {[...new Set([zone, ...PLACES])].map((id) => <option key={id} value={id}>{place(id)}</option>)}
-          </select>
-        </label>
+        <ZoneChoice zone={zone} lang={lang} onChange={setZone} />
         {days.size === 0 ? (
           <p className="mt-5 text-base leading-7 text-[var(--jp-ink)]">There is no free time at the moment. Write to your teacher, and you find a time together.</p>
         ) : (

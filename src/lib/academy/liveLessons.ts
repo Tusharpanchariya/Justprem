@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { DIGITAL_POLICY_VERSION } from "@/lib/academy/courseCheckout";
-import { isZone, sendLessonMail, sendMessageMail, type LessonChange, type LessonForMail, type LessonNews, type Teacher } from "@/lib/academy/liveLessonMail";
+import { sendLessonMail, sendMessageMail, type LessonChange, type LessonForMail, type LessonNews, type Teacher } from "@/lib/academy/liveLessonMail";
+import { usableZone } from "@/lib/lessonZones";
 import { hasIncludedLessons, isLevel2, LESSON_TERMS, LEVEL_1_ID, LIVE_LESSON, LIVE_LESSON_ID } from "@/lib/coursePricing";
 import { studentPeople } from "@/lib/student/studentPeople";
 import { createZoomMeeting, deleteZoomMeeting, moveZoomMeeting, zoomConnected } from "@/lib/zoom";
@@ -136,7 +137,7 @@ export async function askForLesson(db: SupabaseClient, userId: string, courseIds
   await letGo(db);
   const { data, error } = await db.rpc("ask_live_lesson", {
     p_user_id: userId, p_teacher_id: ask.teacherId, p_starts_at: ask.startsAt, p_minutes: LIVE_LESSON.minutes,
-    p_included: hasIncludedLessons(courseIds) ? LIVE_LESSON.includedInLevel2 : 0, p_note: ask.note, p_zone: isZone(ask.zone) ? ask.zone : "Europe/Berlin",
+    p_included: hasIncludedLessons(courseIds) ? LIVE_LESSON.includedInLevel2 : 0, p_note: ask.note, p_zone: usableZone(ask.zone) || "Europe/Berlin",
   });
   if (error?.message.includes("not_free")) throw new LessonError(TAKEN);
   if (error?.message.includes("own_time")) throw new LessonError("You have another lesson at this time. Please choose another one.");
