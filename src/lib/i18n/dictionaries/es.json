@@ -942,10 +942,9 @@
   "Please tick the box first, then press PayPal.": "Marca primero la casilla y después pulsa PayPal.",
   "This did not work. Please try again.": "No ha funcionado. Inténtalo de nuevo.",
   "There is no connection at the moment. Please try again.": "Ahora mismo no hay conexión. Inténtalo de nuevo.",
-  "One to one": "A solas los dos",
-  "Sit with your teacher": "Siéntate con tu maestro",
-  "Sunlight falling through a deep green forest onto a quiet path": "La luz del sol cae sobre un sendero tranquilo en un bosque verde profundo",
-  "Green branches over still, clear water in a forest": "Ramas verdes sobre el agua quieta y clara de un bosque"
+  "Live classes": "Clases en vivo",
+  "One to one with your teacher, on Zoom": "A solas con tu maestro, por Zoom",
+  "Shoorasena Das teaching at the harmonium": "Shoorasena Das enseñando con el armonio"
  },
  "patterns": {
   "video": "Video: ",
