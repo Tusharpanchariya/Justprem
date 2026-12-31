@@ -18,6 +18,7 @@ export type Tab = "book" | "lessons" | "homework" | "messages";
 type Send = (body: Record<string, unknown>, done?: string) => Promise<boolean>;
 
 const API = "/api/student/live-lessons";
+const rightNow = () => Date.now();
 const DAY = 86_400_000;
 const FIELD = "mt-2 block w-full rounded-lg border border-[var(--jp-border)] bg-[var(--jp-surface)] p-3 text-base text-[var(--jp-ink)]";
 const PLACES = ["Europe/Berlin", "Europe/London", "America/New_York", "America/Los_Angeles", "Asia/Kolkata", "Asia/Kathmandu", "Asia/Singapore", "Australia/Sydney"];
@@ -50,7 +51,7 @@ export function LiveClasses({ initialTab }: { initialTab: Tab }) {
       const answer = await response.json();
       if (!response.ok) throw new Error(answer.error);
       setData(answer as Data);
-      setNow(Date.now());
+      setNow(rightNow());
     } catch (reason) {
       setError((reason instanceof Error && reason.message) || "Your lessons could not be loaded. Please reload the page.");
     }
@@ -81,7 +82,7 @@ export function LiveClasses({ initialTab }: { initialTab: Tab }) {
         return false;
       }
       setData(answer as Data);
-      setNow(Date.now());
+      setNow(rightNow());
       setNote(done);
       return true;
     } catch {
