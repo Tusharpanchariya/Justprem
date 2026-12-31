@@ -1,7 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { closeCourse, grantCourse, type AccessSource } from "@/lib/academy/access";
 import { updateCheckoutPayment, type OrderSnapshot } from "@/lib/checkoutConsent";
-import { isCourseProduct, LEVEL_1_ID } from "@/lib/coursePricing";
+import { bookPaidLesson, cancelRefundedLesson } from "@/lib/academy/liveLessons";
+import { isCourseProduct, isTaught, LEVEL_1_ID } from "@/lib/coursePricing";
 import { sendOrderConfirmationOnce } from "@/lib/orderConfirmation";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 
@@ -20,7 +21,7 @@ const ORDER = "id,customer_email,customer_name,order_snapshot,payment_status,pay
 export function coursesOfOrder(items: { id: string }[], giftWithHarmonium = true) {
   const courses = new Map<string, AccessSource>();
   for (const { id } of items) if (isCourseProduct(id)) courses.set(id, "paid");
-  if (giftWithHarmonium && items.some(({ id }) => !isCourseProduct(id)) && !courses.has(LEVEL_1_ID)) courses.set(LEVEL_1_ID, "harmonium");
+  if (giftWithHarmonium && items.some(({ id }) => !isTaught(id)) && !courses.has(LEVEL_1_ID)) courses.set(LEVEL_1_ID, "harmonium");
   return courses;
 }
 
@@ -46,6 +47,7 @@ export async function openOrder(admin: SupabaseClient, orderId: string, giftWith
     });
     opened.push({ courseId, ...granted });
   }
+  if (snapshot?.lessonId) await bookPaidLesson(admin, snapshot.lessonId, order.id);
   await Promise.all([
     snapshot?.codeCourseId && snapshot.couponCode
       ? admin.rpc("use_course_code", { p_code: snapshot.couponCode, p_email: order.customer_email, p_user_id: opened[0]?.userId ?? null, p_order_id: order.id })
@@ -110,6 +112,7 @@ export async function refundOrder(admin: SupabaseClient, orderId: string) {
   const { data } = await admin.from("course_enrollments").select("user_id,course_id").eq("order_id", orderId).eq("status", "active");
   await Promise.all([
     ...(data ?? []).map((row) => closeCourse(admin, row.user_id, row.course_id)),
+    cancelRefundedLesson(admin, orderId),
     admin.from("student_gift_uses").update({ status: "returned", updated_at: new Date().toISOString() }).eq("order_id", orderId),
   ]);
 }
@@ -120,7 +123,7 @@ export async function orderByPayment(admin: SupabaseClient, provider: string, re
   return (data?.id as string | undefined) ?? null;
 }
 
-const hasCourse = (order: Pick<OrderRow, "order_snapshot">) => (order.order_snapshot?.items ?? []).some((item) => isCourseProduct(item.id));
+const hasCourse = (order: Pick<OrderRow, "order_snapshot">) => (order.order_snapshot?.items ?? []).some((item) => isTaught(item.id));
 
 /** Paid orders that were never opened. `since` also includes harmonium orders from that moment on. */
 export async function openWaitingOrders(admin: SupabaseClient, { since, limit = 25 }: { since?: Date; limit?: number } = {}) {

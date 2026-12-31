@@ -30,6 +30,12 @@ export const PAYPAL_COURSE_FEE_PERCENT = 6.5;
 /** A private lesson on Zoom. Level 1 students can add one; Level 2 has some included. */
 export const LIVE_LESSON = { priceEUR: 50, priceINR: 5000, minutes: 90, includedInLevel2: 4 };
 
+/** The id of a private lesson on an order. It is not a course: it opens nothing, it books one time. */
+export const LIVE_LESSON_ID = "live-lesson";
+
+/** What a student agrees to before paying one lesson. Shown on the page and saved with the order. */
+export const LESSON_TERMS = "I have read and accept the Course Terms & Refund Policy. If I need another time, I tell my teacher as early as I can. If I live in the EU or the UK, I can withdraw within 14 days, but not after the lesson has taken place.";
+
 export type CourseProduct = {
   id: string;
   level: string;
@@ -110,6 +116,9 @@ export const opensCourse = (ownedIds: string[], courseId: string) => ownedIds.in
 export const hasIncludedLessons = (ownedIds: string[]) => ownedIds.includes(LEVEL_2_ID);
 
 export const isCourseProduct = (id: string) => Object.hasOwn(COURSES, id);
+
+/** Everything that is taught and not shipped. All the rest of the shop is harmoniums. */
+export const isTaught = (id: string) => isCourseProduct(id) || id === LIVE_LESSON_ID;
 
 export const formatEUR = (amount: number) =>
   `€${amount.toLocaleString("en-US", { minimumFractionDigits: Number.isInteger(amount) ? 0 : 2, maximumFractionDigits: 2 })}`;

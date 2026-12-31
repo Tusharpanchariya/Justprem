@@ -46,6 +46,8 @@ export type OrderSnapshot = {
   /** Set when this order pays one part of a course. */
   installment?: InstallmentMark;
   collaboration?: true;
+  /** Set when this order pays one private lesson. */
+  lessonId?: string;
 };
 
 export type CheckoutConsentInput = {
@@ -245,6 +247,10 @@ export async function requirePayableOrder(consentId: unknown, provider: "razorpa
     const { count } = await database().from("checkout_orders").select("id", { head: true, count: "exact" }).eq("payment_status", "paid")
       .eq("order_snapshot->installment->>firstOrderId", snapshot.installment.firstOrderId).eq("order_snapshot->installment->>part", String(snapshot.installment.part));
     if (count) throw new Error("This installment is paid already. Please reload the page.");
+  }
+  if (snapshot.lessonId) {
+    const { data: lesson } = await database().from("live_lessons").select("status,pay_until").eq("id", snapshot.lessonId).maybeSingle();
+    if (lesson?.status !== "accepted" || Date.parse(lesson.pay_until) < Date.now()) throw new Error("This lesson does not wait for a payment any more. Please reload the page.");
   }
   // The fee belongs to the way of paying that was on the screen when the terms were accepted.
   if (getPayPalFee(snapshot.items, { discount: snapshot.discount, courseId: snapshot.codeCourseId ?? undefined }, provider) !== (snapshot.paypalFee ?? 0)) {

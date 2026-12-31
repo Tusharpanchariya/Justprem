@@ -4,7 +4,7 @@ import { wiseLinkFor } from "@/lib/wiseLinks";
 import { escapeHtml } from "@/lib/escapeHtml";
 import path from "path";
 import { readFile } from "fs/promises";
-import { isCourseProduct } from "@/lib/coursePricing";
+import { isTaught, LIVE_LESSON_ID } from "@/lib/coursePricing";
 import { createInvoicePdf } from "@/lib/invoice";
 import {
   resolveAdminEmail,
@@ -91,12 +91,15 @@ function createCustomerEmail(details: OrderDetails, adminEmail: string, hasBanne
     ? `<tr><td style="padding-top:12px;color:#0e1b10;font-size:14px">PayPal fee</td><td style="padding-top:12px;text-align:right;color:#0e1b10;font-size:14px">${money(details.paypalFee)}</td></tr>`
     : "";
   // A course is not shipped, so its email leaves out the harmonium, delivery and warranty lines.
-  const courseOnly = details.items.length > 0 && details.items.every((item) => isCourseProduct(item.id));
-  const heading = courseOnly ? "Your course order" : "A new instrument, a new journey.";
+  const courseOnly = details.items.length > 0 && details.items.every((item) => isTaught(item.id));
+  const lesson = details.items.some((item) => item.id === LIVE_LESSON_ID);
+  const heading = lesson ? "Your lesson is paid" : courseOnly ? "Your course order" : "A new instrument, a new journey.";
   const nextStep = isPending
     ? "Your order is reserved while we await your transfer."
     : details.installment && details.installment.part > 1
       ? `Installment ${details.installment.part} of ${details.installment.of} has arrived.${details.installment.next ? "" : " Your course is now fully paid."}`
+    : lesson
+      ? "A second email brings the time and the way to Zoom."
     : courseOnly
       ? "A second email brings the link that opens it."
       : `Your harmonium is now being prepared for its journey. ${details.items.some((item) => item.onDemand !== undefined) ? "You find the shipping time in the order summary below, and we" : "We"} write to you when it is on its way.`;
@@ -105,7 +108,7 @@ function createCustomerEmail(details: OrderDetails, adminEmail: string, hasBanne
     : "<strong>Warranty:</strong> JustPrem includes a six-month commercial warranty for eligible manufacturing and workmanship defects. This is additional to statutory consumer guarantees. ";
   const wiseLink = isPending ? wiseLinkFor(details.items, details.cartTotal) : null;
   const termsUrl = "https://justpremstore.shop/";
-  const courseTerms = details.items.some((item) => isCourseProduct(item.id))
+  const courseTerms = details.items.some((item) => isTaught(item.id))
     ? `${details.acceptedCourseTerms ? `<strong>What you agreed to for your course:</strong> ${safe(details.acceptedCourseTerms)}<br/>` : ""}<a href="${termsUrl}course-terms" style="color:#0e1b10">Course terms and refund policy</a><br/>`
     : "";
   const harmoniumTerms = courseOnly
@@ -144,7 +147,7 @@ export async function sendOrderEmail(details: OrderDetails) {
 
   const customerHtml = createCustomerEmail(details, adminEmail, Boolean(banner));
   const adminHtml = createCustomerEmail(details, adminEmail, false);
-  const product = details.items.length > 0 && details.items.every((item) => isCourseProduct(item.id)) ? "Course" : "Harmonium";
+  const product = details.items.length > 0 && details.items.every((item) => isTaught(item.id)) ? "Course" : "Harmonium";
   const subject =
     details.paymentMethod === "wise"
       ? `Your JustPrem ${product} Order Is Reserved`
