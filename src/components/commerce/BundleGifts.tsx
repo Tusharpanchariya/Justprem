@@ -34,13 +34,12 @@ export function HarmoniumGift() {
 
 /** On the page of Level 2: Level 1 is inside. */
 export function Level1Included({ dark = false }: { dark?: boolean }) {
-  const { priceEUR } = useCoursePrice(LEVEL_1_ID);
   return (
     <div className={`mt-7 border-l-[3px] py-1 pl-4 ${dark ? "border-[#efd09a]" : "border-[#ad684d]"}`}>
       <p className={`text-base font-medium leading-7 ${dark ? "text-[#efd09a]" : "text-[#a35e44]"}`}>
-        <span>Level 1 is our gift</span> <s className="ml-1 font-normal opacity-80">{formatEUR(priceEUR)}</s>
+        Level 1 is our gift
       </p>
-      <p className="text-base leading-7">Awakening comes free with Level 2. Start with it today.</p>
+      <p className="text-base leading-7">Awakening comes free with Bhāva, Level 2.</p>
     </div>
   );
 }

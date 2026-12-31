@@ -1,9 +1,7 @@
 "use client";
 
-import { useCourseMoney, useCoursePrice, useLivePrices } from "@/hooks/useLivePrices";
-import { formatMoney } from "@/lib/academy/courseCheckout";
-import { LEVEL_2_ID, SIX_MONTH_ID } from "@/lib/coursePricing";
-import { INSTALLMENT_CHOICES, installmentsOf, rupeeInstallmentsOf } from "@/lib/installments";
+import { useCourseMoney, useCoursePrice } from "@/hooks/useLivePrices";
+import { SIX_MONTH_ID } from "@/lib/coursePricing";
 
 /** The old price crossed out beside the current one; only the main price once the offer is over. */
 export function CoursePrice({
@@ -45,18 +43,6 @@ export function CourseOfferNote({ courseId, className = "" }: { courseId: string
   const { rupees } = useCourseMoney(courseId);
   if (!offerActive) return null;
   return <p className={className}>{rupees || offerPriceEUR * 2 === mainPriceEUR ? "Half price" : "Special price"}{endsLabel && ` until ${endsLabel}`}</p>;
-}
-
-/** "or monthly: 2 × €225 or 3 × €150, at no extra cost". It changes with the price at the moment the offer ends. */
-export function InstallmentNote({ courseId = LEVEL_2_ID, className = "" }: { courseId?: string; className?: string }) {
-  const { priceEUR, offerActive } = useCoursePrice(courseId);
-  const { upiINR } = useLivePrices().prices;
-  const choices = INSTALLMENT_CHOICES.map((count) => {
-    const parts = upiINR ? rupeeInstallmentsOf(upiINR, courseId, offerActive, count) : installmentsOf(priceEUR, count);
-    const equal = parts.every((amount) => amount === parts[0]);
-    return `${count} × ${equal ? "" : "about "}${formatMoney(equal ? parts[0] : Math.round(parts[0]), upiINR ? "INR" : "EUR")}`;
-  });
-  return <p className={className}><span>or monthly:</span> <span>{choices[0]}</span> <span>or</span> <span>{choices[1]}</span><span>, at no extra cost</span></p>;
 }
 
 /** " until 10 January" inside a sentence, or nothing after the offer. */

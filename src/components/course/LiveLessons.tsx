@@ -17,7 +17,7 @@ export function LiveLessons({ included = false }: { included?: boolean }) {
           <h2 id="live-lessons-title" className="text-balance font-serif text-3xl text-charcoal sm:text-4xl">Sit with your teacher, one to one</h2>
           <p className="mt-4 max-w-xl text-base leading-7 text-charcoal/80">
             {included
-              ? `Your ${LIVE_LESSON.includedInLevel2} private lessons are part of Level 2, one after each module. There is nothing more to pay.`
+              ? `Your ${LIVE_LESSON.includedInLevel2} private lessons are part of Level 2. There is nothing more to pay.`
               : "Would you like someone to listen and guide you? Add a private lesson whenever you wish. It is your choice, and the course is complete without it."}
           </p>
           <p className="mt-3 max-w-xl text-base leading-7 text-charcoal/80">

@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { CourseOfferNote, CourseAmount, CoursePrice, IndiaNote, InstallmentNote, LevelThreePrice } from "@/components/course/CoursePrice";
+import { CourseOfferNote, CoursePrice, IndiaNote, LevelThreePrice } from "@/components/course/CoursePrice";
 import { COURSE_OFFERS } from "@/data/courseOffers";
 import { COURSE_INTEREST_DETAILS } from "@/lib/courseAvailability";
-import { COURSES, LEVEL_1_ID, LEVEL_2_ID, LEVEL_2_RECORDED_ID, SIX_MONTH_ID } from "@/lib/coursePricing";
+import { COURSES, LEVEL_1_ID, LEVEL_2_ID, SIX_MONTH_ID } from "@/lib/coursePricing";
 
 const differences = [
   ["You know what you are singing", "Every kirtan comes with its meaning, word by word, and the prayer behind it."],
@@ -67,15 +67,14 @@ export function BhaktiYogaOffers() {
           <Link href={COURSES[LEVEL_1_ID].route} className={LIGHT_LINK}>View full curriculum ↗</Link>
         </article>
 
-        <article className={`${CARD} bg-[#35492f] text-ivory`}>
+        <article className={`${CARD} bg-[#24351f] text-ivory`}>
           <CardLabel number="02" category={level2.category} dark />
           <h3 className={TITLE}>{level2.title}</h3>
           <p className="mt-6 text-sm leading-6 text-ivory/85">{level2.description}</p>
           <p className="mt-10 font-serif text-5xl text-[#efd09a] md:text-6xl"><CoursePrice courseId={LEVEL_2_ID} oldClassName="text-3xl text-ivory/70" /></p>
           <CourseOfferNote courseId={LEVEL_2_ID} className="mt-3 text-sm text-[#efd09a]" />
-          <InstallmentNote className="mt-2 text-sm text-ivory/85" />
+          <p className="mt-2 text-sm text-ivory/85">Installments available</p>
           <IndiaNote courseId={LEVEL_2_ID} className="mt-2 text-sm text-ivory/85" />
-          <p className="mt-2 text-sm text-ivory/85">or <CourseAmount courseId={LEVEL_2_RECORDED_ID} /> without live lessons</p>
           <p className={`${STATUS} border-[#efd09a]/40 bg-white/10 text-[#efd09a]`}>{level2.status}</p>
           <ul className={`${DETAILS} border-white/20 text-ivory/85`}>{items(level2.details)}</ul>
           <div className="mt-auto pt-12">
