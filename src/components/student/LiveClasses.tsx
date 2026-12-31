@@ -5,9 +5,11 @@ import { useRouter } from "next/navigation";
 import { Video } from "lucide-react";
 import { LessonPayment } from "@/components/student/LessonPayment";
 import { PortalBadge, PortalBanner, PortalButton, PortalCard, PortalEmptyState, PortalLinkButton, PortalLoadingSkeleton, PortalPageHeading, PortalTabs } from "@/components/student/PortalUI";
+import { useLanguage } from "@/components/i18n/LanguageProvider";
 import { StudentShell } from "@/components/student/StudentShell";
 import type { StudentLessons } from "@/lib/academy/liveLessons";
 import { formatEUR, LIVE_LESSON } from "@/lib/coursePricing";
+import { languageTag } from "@/lib/i18n/languages";
 import { studentApiFetch } from "@/lib/student/clientDataCache";
 
 type Data = StudentLessons & { name: string; avatarUrl: string | null; mayAsk: boolean; included: boolean; inIndia: boolean };
@@ -20,15 +22,18 @@ const DAY = 86_400_000;
 const FIELD = "mt-2 block w-full rounded-lg border border-[var(--jp-border)] bg-[var(--jp-surface)] p-3 text-base text-[var(--jp-ink)]";
 const PLACES = ["Europe/Berlin", "Europe/London", "America/New_York", "America/Los_Angeles", "Asia/Kolkata", "Asia/Kathmandu", "Asia/Singapore", "Australia/Sydney"];
 
-const day = (iso: string, zone: string) => new Date(iso).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: zone });
+/** Dates come in the language of the page: `lang` is a language tag. */
+const day = (iso: string, zone: string, lang: string) => new Date(iso).toLocaleDateString(lang, { weekday: "long", day: "numeric", month: "long", timeZone: zone });
 const clock = (iso: string, zone: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: zone });
-const when = (iso: string, zone: string) => `${day(iso, zone)}, ${clock(iso, zone)}`;
+const when = (iso: string, zone: string, lang: string) => `${day(iso, zone, lang)}, ${clock(iso, zone)}`;
 const place = (zone: string) => zone.split("/").at(-1)!.replaceAll("_", " ");
 const price = (inIndia: boolean) => (inIndia ? `₹${LIVE_LESSON.priceINR.toLocaleString("en-IN")}` : formatEUR(LIVE_LESSON.priceEUR));
 
 /** Lessons with the teacher: choose a time, see what is booked, practise the homework and write to each other. */
 export function LiveClasses({ initialTab }: { initialTab: Tab }) {
   const router = useRouter();
+  const { language } = useLanguage();
+  const lang = language === "en" ? "en-GB" : languageTag(language);
   const [data, setData] = useState<Data | null>(null);
   const [tab, setTab] = useState<Tab>(initialTab);
   const [zone, setZone] = useState("Europe/Berlin");
@@ -101,7 +106,7 @@ export function LiveClasses({ initialTab }: { initialTab: Tab }) {
   // Until the student chooses: the teacher of their newest lesson, or else the first one.
   const open = data?.teachers.filter(({ active }) => active) ?? [];
   const teacher = [picked, lessons[0]?.teacher_id].find((id) => open.some((one) => one.id === id)) ?? open[0]?.id ?? "";
-  const props = { teacher, setTeacher, data: data!, zone, busy, send, go, now };
+  const props = { lang, teacher, setTeacher, data: data!, zone, busy, send, go, now };
 
   return (
     <StudentShell studentName={data?.name || "Student"} avatarUrl={data?.avatarUrl} mode="authenticated" pageContext="Lessons with your teacher">
@@ -118,8 +123,8 @@ export function LiveClasses({ initialTab }: { initialTab: Tab }) {
             {next && (
               <PortalCard as="section" aria-label="Your next lesson" className="flex flex-wrap items-center justify-between gap-5 p-5 sm:p-6">
                 <div>
-                  <h2 className="font-serif text-2xl text-[var(--jp-ink)]">{when(next.starts_at, zone)}</h2>
-                  <p className="mt-1 text-base text-[var(--jp-muted)]">{next.zoom_url ? `Your next lesson, in ${place(zone)} time.` : `Your next lesson, in ${place(zone)} time. The Zoom link comes by email.`}</p>
+                  <h2 className="font-serif text-2xl text-[var(--jp-ink)]">{when(next.starts_at, zone, lang)}</h2>
+                  <p className="mt-1 text-base text-[var(--jp-muted)]">{`Your next lesson · ${place(zone)}`}{!next.zoom_url && <span className="block">The Zoom link comes by email.</span>}</p>
                 </div>
                 {next.zoom_url && <a href={next.zoom_url} target="_blank" rel="noopener noreferrer" className="jp-button jp-button--primary"><Video className="h-4 w-4" aria-hidden="true" />Join on Zoom</a>}
               </PortalCard>
@@ -165,9 +170,9 @@ function TeacherChoice({ teachers, value, onChange }: { teachers: Data["teachers
   );
 }
 
-type TabProps = { teacher: string; setTeacher: (id: string) => void; data: Data; zone: string; busy: boolean; send: Send; go: (tab: Tab) => void; now: number };
+type TabProps = { lang: string; teacher: string; setTeacher: (id: string) => void; data: Data; zone: string; busy: boolean; send: Send; go: (tab: Tab) => void; now: number };
 
-function BookTab({ teacher, setTeacher, data, zone, setZone, busy, send, go }: TabProps & { setZone: (zone: string) => void }) {
+function BookTab({ lang, teacher, setTeacher, data, zone, setZone, busy, send, go }: TabProps & { setZone: (zone: string) => void }) {
   const [week, setWeek] = useState(0);
   const [picked, setPicked] = useState("");
   const [wish, setWish] = useState("");
@@ -180,7 +185,7 @@ function BookTab({ teacher, setTeacher, data, zone, setZone, busy, send, go }: T
   const days = new Map<string, string[]>();
   for (const iso of free) {
     if (Math.floor((Date.parse(iso) - start) / (7 * DAY)) !== shown) continue;
-    days.set(day(iso, zone), [...(days.get(day(iso, zone)) ?? []), iso]);
+    days.set(day(iso, zone, lang), [...(days.get(day(iso, zone, lang)) ?? []), iso]);
   }
   // Someone else may have taken the time while the page was open.
   const chosen = free.includes(picked) ? picked : "";
@@ -206,7 +211,7 @@ function BookTab({ teacher, setTeacher, data, zone, setZone, busy, send, go }: T
                 <span className="text-base text-[var(--jp-ink)]">{name}</span>
                 <span className="flex flex-wrap gap-2">
                   {times.map((iso) => (
-                    <button key={iso} type="button" aria-pressed={iso === chosen} aria-label={when(iso, zone)} onClick={() => {
+                    <button key={iso} type="button" aria-pressed={iso === chosen} aria-label={when(iso, zone, lang)} onClick={() => {
                       setPicked(iso);
                       // On a phone the request is below all the times.
                       requestAnimationFrame(() => request.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }));
@@ -244,7 +249,7 @@ function BookTab({ teacher, setTeacher, data, zone, setZone, busy, send, go }: T
               }
             }}
           >
-            <h2 className="font-serif text-2xl text-[var(--jp-ink)]">{when(chosen, zone)}</h2>
+            <h2 className="font-serif text-2xl text-[var(--jp-ink)]">{when(chosen, zone, lang)}</h2>
             <label className="block text-base text-[var(--jp-ink)]">
               What would you like to work on?
               <textarea rows={4} maxLength={1000} value={wish} onChange={(event) => setWish(event.target.value)} placeholder="A kirtan, your voice, a question…" className={FIELD} />
@@ -276,7 +281,7 @@ const STATE: Record<Lesson["status"], [string, "forest" | "sage" | "copper" | "n
   cancelled: ["Cancelled", "neutral"],
 };
 
-function LessonsTab({ setTeacher, data, zone, busy, send, go, now, paid }: TabProps & { paid: () => void }) {
+function LessonsTab({ lang, setTeacher, data, zone, busy, send, go, now, paid }: TabProps & { paid: () => void }) {
   const [paying, setPaying] = useState("");
   if (!data.lessons.length) return <PortalEmptyState title="No lessons yet" description="Choose a time and ask for your first lesson." action={<PortalButton size="sm" onClick={() => go("book")}>See the free times</PortalButton>} />;
   return (
@@ -284,11 +289,11 @@ function LessonsTab({ setTeacher, data, zone, busy, send, go, now, paid }: TabPr
       {data.lessons.map((lesson) => {
         const { id, status } = lesson;
         const past = status === "booked" && Date.parse(lesson.ends_at) < now;
-        const hint = status === "accepted" && lesson.pay_until ? `Your time is held until ${when(lesson.pay_until, zone)}.` : status === "offered" ? "Does this time fit you?" : status === "moving" ? "Your lesson is not lost. Your teacher offers you a new time." : "";
+        const hint = status === "accepted" && lesson.pay_until ? <>Your time is held until:{" "}<span data-no-translate>{when(lesson.pay_until, zone, lang)}</span></> : status === "offered" ? "Does this time fit you?" : status === "moving" ? "Your lesson is not lost. Your teacher offers you a new time." : "";
         return (
           <article key={id} className="py-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <h3 className={`font-serif text-xl text-[var(--jp-ink)] ${["declined", "cancelled", "moving"].includes(status) ? "line-through opacity-70" : ""}`}>{when(lesson.starts_at, zone)}</h3>
+              <h3 className={`font-serif text-xl text-[var(--jp-ink)] ${["declined", "cancelled", "moving"].includes(status) ? "line-through opacity-70" : ""}`}>{when(lesson.starts_at, zone, lang)}</h3>
               <PortalBadge variant={past ? "neutral" : STATE[status][1]}>{past ? "Done" : STATE[status][0]}</PortalBadge>
             </div>
             {data.teachers.length > 1 && <p className="mt-1 text-base text-[var(--jp-muted)]" data-no-translate>{data.teachers.find((one) => one.id === lesson.teacher_id)?.name}</p>}
@@ -314,14 +319,14 @@ function LessonsTab({ setTeacher, data, zone, busy, send, go, now, paid }: TabPr
   );
 }
 
-function HomeworkTab({ data, zone, busy, send }: TabProps) {
+function HomeworkTab({ lang, data, zone, busy, send }: TabProps) {
   const given = data.lessons.filter(({ homework }) => homework.length);
   if (!given.length) return <PortalEmptyState title="No homework yet" description="After a lesson, your teacher writes down what to practise. It stays here for you." />;
   return (
     <div className="space-y-5">
       {given.map(({ id, starts_at, homework, homework_done }) => (
         <PortalCard as="section" key={id} className="p-5 sm:p-6">
-          <h2 className="font-serif text-2xl text-[var(--jp-ink)]">{`Lesson on ${day(starts_at, zone)}`}</h2>
+          <h2 className="font-serif text-2xl text-[var(--jp-ink)]">{day(starts_at, zone, lang)}</h2>
           <ul className="mt-3 divide-y divide-[var(--jp-border)]">
             {homework.map((line, index) => {
               const done = homework_done.includes(index);
@@ -329,20 +334,20 @@ function HomeworkTab({ data, zone, busy, send }: TabProps) {
                 <li key={index}>
                   <label className="flex min-h-12 cursor-pointer items-start gap-3 py-3 text-base leading-7 text-[var(--jp-ink)]">
                     <input type="checkbox" checked={done} disabled={busy} onChange={() => void send({ action: "homework", id, done: done ? homework_done.filter((one) => one !== index) : [...homework_done, index] })} className="mt-1.5 h-5 w-5 shrink-0 accent-[var(--jp-accent)]" />
-                    <span className={done ? "text-[var(--jp-muted)] line-through" : ""}>{line}</span>
+                    <span data-no-translate className={done ? "text-[var(--jp-muted)] line-through" : ""}>{line}</span>
                   </label>
                 </li>
               );
             })}
           </ul>
-          <p className="mt-3 text-sm text-[var(--jp-muted)]">{`${homework_done.length} of ${homework.length} practised`}</p>
+          <p className="mt-3 text-sm text-[var(--jp-muted)]"><span>Practised:</span> {homework_done.length} / {homework.length}</p>
         </PortalCard>
       ))}
     </div>
   );
 }
 
-function MessagesTab({ teacher, setTeacher, data, zone, busy, send }: TabProps) {
+function MessagesTab({ lang, teacher, setTeacher, data, zone, busy, send }: TabProps) {
   const [text, setText] = useState("");
   const messages = data.messages.filter(({ teacher_id }) => teacher_id === teacher);
   return (
@@ -352,7 +357,7 @@ function MessagesTab({ teacher, setTeacher, data, zone, busy, send }: TabProps) 
       {messages.length === 0 && <p className="text-base leading-7 text-[var(--jp-ink)]">Write your first message. Your teacher answers here, and you get an email.</p>}
       <ol className="space-y-3">
         {messages.map((message) => (
-          <Bubble key={message.id} mine={!message.from_teacher} time={when(message.created_at, zone)}>{message.body}</Bubble>
+          <Bubble key={message.id} mine={!message.from_teacher} time={when(message.created_at, zone, lang)}>{message.body}</Bubble>
         ))}
       </ol>
       <form
@@ -376,7 +381,7 @@ function MessagesTab({ teacher, setTeacher, data, zone, busy, send }: TabProps) 
 function Bubble({ mine, time, children }: { mine: boolean; time: string; children: ReactNode }) {
   return (
     <li className={`max-w-[85%] rounded-xl px-4 py-3 text-base leading-7 text-[var(--jp-ink)] ${mine ? "ml-auto bg-[var(--jp-sage)]" : "bg-[var(--jp-surface-soft)]"}`}>
-      <p className="whitespace-pre-line break-words">{children}</p>
+      <p data-no-translate className="whitespace-pre-line break-words">{children}</p>
       <p className="mt-1 text-sm text-[var(--jp-muted)]"><span>{mine ? "You" : "Your teacher"}</span>, {time}</p>
     </li>
   );

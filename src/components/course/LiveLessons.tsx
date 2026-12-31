@@ -20,8 +20,7 @@ export function LiveLessons({ included = false }: { included?: boolean }) {
           <div className="mt-5 flex flex-wrap items-baseline gap-x-4 gap-y-1 border-t border-white/25 pt-4">
             <p className="font-serif text-3xl">{included ? "Included" : formatEUR(LIVE_LESSON.priceEUR)}</p>
             <p className="text-base">
-              {included ? `${LIVE_LESSON.includedInLevel2} lessons, ` : `₹${LIVE_LESSON.priceINR.toLocaleString("en-IN")} in India, `}
-              {LIVE_LESSON.minutes} minutes each
+              {included ? `${LIVE_LESSON.includedInLevel2} lessons, ${LIVE_LESSON.minutes} minutes each` : `₹${LIVE_LESSON.priceINR.toLocaleString("en-IN")} in India, ${LIVE_LESSON.minutes} minutes each`}
             </p>
           </div>
         </div>
