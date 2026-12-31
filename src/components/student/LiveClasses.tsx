@@ -110,9 +110,9 @@ export function LiveClasses({ initialTab }: { initialTab: Tab }) {
   const props = { lang, teacher, setTeacher, data: data!, zone, busy, send, go, now };
 
   return (
-    <StudentShell studentName={data?.name || "Student"} avatarUrl={data?.avatarUrl} mode="authenticated" pageContext="Lessons with your teacher">
+    <StudentShell studentName={data?.name || "Student"} avatarUrl={data?.avatarUrl} mode="authenticated" pageContext="Live sessions">
       <div className="space-y-6">
-        <PortalPageHeading title="Lessons with your teacher" description={`One to one on Zoom, ${LIVE_LESSON.minutes} minutes.`} />
+        <PortalPageHeading title="Live sessions" description={`One to one on Zoom, ${LIVE_LESSON.minutes} minutes.`} />
         {error && <PortalBanner tone="danger">{error}</PortalBanner>}
         {note && <PortalBanner tone="success">{note}</PortalBanner>}
         {!data ? (
@@ -131,7 +131,7 @@ export function LiveClasses({ initialTab }: { initialTab: Tab }) {
               </PortalCard>
             )}
             <PortalTabs
-              ariaLabel="Lessons with your teacher"
+              ariaLabel="Live sessions"
               activeId={tab}
               onChange={go}
               tabs={[

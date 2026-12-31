@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { LiveClasses, type Tab } from "@/components/student/LiveClasses";
 import { LIVE_LESSONS_ENABLED } from "@/lib/features";
 
-export const metadata: Metadata = { title: "Lessons with your teacher | JustPrem" };
+export const metadata: Metadata = { title: "Live sessions | JustPrem" };
 
 const TABS: Tab[] = ["book", "lessons", "homework", "messages"];
 

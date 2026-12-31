@@ -97,7 +97,7 @@ const EMPTY_NOTIFICATIONS: NotificationItem[] = [];
 
 const PRIMARY_NAV_ITEMS = [
   { label: "My Courses", href: "/student", icon: BookOpen, matchExact: true },
-  ...(LIVE_LESSONS_ENABLED ? [{ label: "Live lessons", href: "/student/live-classes", icon: Video, matchExact: false }] : []),
+  ...(LIVE_LESSONS_ENABLED ? [{ label: "Live sessions", href: "/student/live-classes", icon: Video, matchExact: false }] : []),
   { label: "Kirtan Guide", href: "/student/kirtan-guide", icon: Music, matchExact: false },
   { label: "Pictures and stories", href: "/student/pictures-and-stories", icon: BookImage, matchExact: false },
   { label: "My Library", href: "/student/library", icon: Bookmark, matchExact: false },
