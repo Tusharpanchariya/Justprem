@@ -161,8 +161,12 @@ export default function CheckoutPage() {
     })();
     return () => { active = false; };
   }, [hasCourse, courseKey, courseOnly, removeItem, router]);
+  const cartKey = plainItems.map(({ id, quantity }) => `${id}x${quantity}`).join();
+  /** The cart that the discount on the screen was counted for. */
+  const countedCart = useRef("");
   const applyCoupon = async (typed = couponInput) => {
     setCouponError("");
+    countedCart.current = cartKey;
     try {
       const response = await fetch("/api/coupon", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: typed, email, items: plainItems.map(({ id, quantity }) => ({ id, quantity })) }) });
       const result = (await response.json()) as { coupon?: OrderDiscount; error?: string };
@@ -170,6 +174,12 @@ export default function CheckoutPage() {
       setAppliedCoupon(result.coupon); setCouponInput(result.coupon.code ?? "");
     } catch { setCouponError("There is no connection. Please try again."); }
   };
+  // A code can count per harmonium, so a cart changed after the code was typed is counted again.
+  useEffect(() => {
+    if (appliedCoupon?.kind !== "coupon" || !appliedCoupon.code || !cartKey || countedCart.current === cartKey) return;
+    const { code } = appliedCoupon;
+    queueMicrotask(() => void applyCoupon(code));
+  });
   // A visitor in India starts with India and the price in rupees, as the course page showed it.
   const countryGuessed = useRef(false);
   useEffect(() => {

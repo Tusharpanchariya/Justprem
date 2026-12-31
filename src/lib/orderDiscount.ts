@@ -11,6 +11,9 @@ import type { OrderDiscount } from "@/lib/pricing";
 
 type Line = { id: string; priceEUR: number; quantity: number };
 
+/** Codes that take their amount off every harmonium in the order, not once off the whole order. */
+const OFF_EACH_HARMONIUM = new Set(["JADE100"]);
+
 export const COUPON_USED_TEXT = "This code has been used already.";
 
 /**
@@ -52,8 +55,14 @@ async function teamCoupon(admin: SupabaseClient, typed: string, lines: Line[]): 
     const off = data.fixed_discount_eur === null ? (line.priceEUR * Number(data.percent_off)) / 100 : Number(data.fixed_discount_eur);
     return { kind: "coupon", code: data.code, description: data.description, discount: Number(Math.min(off, line.priceEUR).toFixed(2)), ...together };
   }
-  const goods = lines.filter((line) => !isCourseProduct(line.id)).reduce((sum, line) => sum + line.priceEUR * line.quantity, 0);
+  const harmoniums = lines.filter((line) => !isCourseProduct(line.id));
+  const goods = harmoniums.reduce((sum, line) => sum + line.priceEUR * line.quantity, 0);
   if (!goods) return { error: "This code is for our harmoniums. Add one to your order to use it." };
+  if (OFF_EACH_HARMONIUM.has(data.code) && data.fixed_discount_eur !== null) {
+    const each = Number(data.fixed_discount_eur);
+    const discount = harmoniums.reduce((sum, line) => sum + Math.min(each, line.priceEUR) * line.quantity, 0);
+    return { kind: "coupon", code: data.code, description: data.description, discount: Number(discount.toFixed(2)), ...together };
+  }
   const off = data.fixed_discount_eur === null ? (goods * Number(data.percent_off)) / 100 : Number(data.fixed_discount_eur);
   return { kind: "coupon", code: data.code, description: data.description, discount: Number(Math.min(off, goods).toFixed(2)), ...together };
 }

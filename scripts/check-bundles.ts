@@ -16,6 +16,9 @@ const server = createServer((request, response) => {
     if (url.pathname.endsWith("/coupons") && url.searchParams.get("code") === "eq.SAVE150") {
       return send({ code: "SAVE150", description: "150 off", percent_off: null, fixed_discount_eur: 150, is_active: true, expires_at: null, max_uses: null, product_id: null, collaboration: false });
     }
+    if (url.pathname.endsWith("/coupons") && url.searchParams.get("code") === "eq.JADE100") {
+      return send({ code: "JADE100", description: "100 off each harmonium", percent_off: null, fixed_discount_eur: 100, is_active: true, expires_at: null, max_uses: null, product_id: null, collaboration: false });
+    }
     // One buyer already has Level 1.
     if (url.pathname.endsWith("/rpc/get_auth_user_status_by_email")) return send(body.includes("owner@example.com") ? [{ user_id: "owner", email_confirmed: true, has_password: true, providers: [] }] : []);
     if (url.pathname.endsWith("/course_enrollments") && url.searchParams.get("user_id") === "eq.owner") return send([{ id: "1", course_id: "recorded-bhakti-foundation" }]);
@@ -54,6 +57,15 @@ async function main() {
   assert.deepEqual(await order([LALITA], { couponCode: "SAVE150" }), { total: 700, gift: null, opens: [] }, "a code takes the place of the gift");
   assert.deepEqual(await order([LALITA, LEVEL_2], { couponCode: "SAVE150" }), { total: 700 + price(LEVEL_2), gift: "level2", opens: both });
   assert.deepEqual(await order([LALITA, L1], { couponCode: "SAVE150" }), { total: 700 + price(L1), gift: null, opens: [L1] });
+  // JADE100 takes its amount off every harmonium, and nothing off a course. Delivery is 200 for the whole order.
+  const jade = { couponCode: "JADE100" };
+  assert.equal((await order([LALITA], jade)).total, 750);
+  assert.equal((await order([LALITA, SAFFRON], jade)).total, 650 + 850 + 200 - 200, "two different harmoniums");
+  assert.equal((await order([], { ...jade, policyVersion: HARMONIUM_POLICY_VERSION, items: [{ id: LALITA, quantity: 3 }] })).total, 3 * 650 + 200 - 300, "three of the same");
+  assert.deepEqual(await order([LALITA, L1], jade), { total: 750 + price(L1), gift: null, opens: [L1] }, "a course beside it keeps its price");
+  assert.deepEqual(await order([LALITA, LEVEL_2], jade), { total: 750 + price(LEVEL_2), gift: "level2", opens: both });
+  await assert.rejects(order([L1], jade), /for our harmoniums/);
+  assert.equal((await order([LALITA, SAFFRON], { couponCode: "SAVE150" })).total, 650 + 850 + 200 - 150, "other codes still count once");
   assert.deepEqual(await order([L1, BOOK]), { total: price(L1) + price(BOOK), gift: null, opens: [BOOK, L1].sort() }, "without a gift nothing changes");
   assert.deepEqual(await order([LEVEL_2, VOICE]), { total: price(LEVEL_2) + price(VOICE), gift: "level2", opens: [...both, VOICE].sort() }, "a spoken language fits the gift");
   await assert.rejects(order([LALITA, VOICE], { couponCode: "SAVE150" }), /addition to Level 1/, "without the gift the language would open nothing");
