@@ -18,6 +18,21 @@ const LOAD: Record<Exclude<LanguageId, "en">, () => Promise<{ default: unknown }
   zh: () => import("@/lib/i18n/dictionaries/zh.json"),
   "zh-Hant": () => import("@/lib/i18n/dictionaries/zh-Hant.json"),
 };
+/**
+ * The words of the lesson stories, their questions and the kirtans. The server gives them only to students of the course,
+ * so they never go into the files that every visitor can read. Kept while the page is open.
+ */
+const studentWords = new Map<LanguageId, Promise<Dictionary["text"]>>();
+function loadStudentWords(language: LanguageId) {
+  const known = studentWords.get(language);
+  if (known) return known;
+  const words = fetch(`/api/student/words/${language}`, { cache: "no-store" }).then((response) =>
+    response.ok ? (response.json() as Promise<Dictionary["text"]>) : Promise.reject(),
+  );
+  studentWords.set(language, words);
+  words.catch(() => studentWords.delete(language));
+  return words;
+}
 const STORE = "jp-language";
 /** The last answer of the server for this browser, so that the page does not wait for it every time. */
 const OPEN_STORE = "jp-languages-open";
@@ -101,6 +116,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   const open = LANGUAGES_FOR_ALL || listed;
   const voices = LANGUAGES_FOR_ALL ? VOICES_FOR_ALL : listed;
   const pathname = usePathname();
+  const inCourse = pathname.startsWith("/student");
   const asking = useRef(false);
 
   // While the languages are open for some accounts only, the server says whether this is one of them.
@@ -148,15 +164,22 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     let undo = () => {};
     let left = false;
     LOAD[language]()
-      .then((file) => {
-        if (!left) undo = translatePage(file.default as Dictionary);
+      .then(async (file) => {
+        const dictionary = file.default as Dictionary;
+        if (left) return;
+        undo = translatePage(dictionary);
+        if (!inCourse || !signedIn()) return;
+        const words = await loadStudentWords(language);
+        if (left) return;
+        undo();
+        undo = translatePage({ ...dictionary, text: { ...dictionary.text, ...words } });
       })
       .catch(() => {});
     return () => {
       left = true;
       undo();
     };
-  }, [language]);
+  }, [language, inCourse]);
 
   const setLanguage = useCallback((id: LanguageId) => {
     window.localStorage.setItem(STORE, id);

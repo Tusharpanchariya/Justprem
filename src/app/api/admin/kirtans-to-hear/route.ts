@@ -1,3 +1,4 @@
+import { LEVEL_1_KIRTANS } from "@/data/kirtansLevel1";
 import { requireAdminApi } from "@/lib/auth/adminGuard";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import { studentPeople } from "@/lib/student/studentPeople";
@@ -21,6 +22,7 @@ export async function GET(request: Request) {
     data.map(async ({ storage_path, ...row }) => ({
       ...row,
       name: people.get(row.user_id)?.name,
+      kirtan: LEVEL_1_KIRTANS.find((k) => k.id === row.kirtan_id)?.title,
       url: storage_path
         ? (await db.storage.from("student-kirtans").createSignedUrl(storage_path, 900)).data?.signedUrl
         : null,

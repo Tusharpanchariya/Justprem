@@ -7,6 +7,7 @@ import { PicturesAndStories } from "@/components/student/PicturesAndStories";
 import { PortalBanner, PortalLinkButton, PortalLoadingSkeleton, PortalPageHeading, PortalSurface } from "@/components/student/PortalUI";
 import { StudentShell } from "@/components/student/StudentShell";
 import { studentApiFetch } from "@/lib/student/clientDataCache";
+import type { StoryLibrary } from "@/data/picturesAndStories/stories";
 
 type PageData = {
   mode: "local_preview" | "authenticated";
@@ -17,6 +18,7 @@ type PageData = {
 export default function StudentPicturesAndStoriesPage() {
   const router = useRouter();
   const [data, setData] = useState<PageData | null>(null);
+  const [library, setLibrary] = useState<StoryLibrary | null>(null);
   const [error, setError] = useState(false);
 
   useEffect(() => {
@@ -29,7 +31,13 @@ export default function StudentPicturesAndStoriesPage() {
           return router.push(`/auth/login?next=${encodeURIComponent(here)}`);
         }
         if (!response.ok) throw new Error();
-        setData((await response.json()) as PageData);
+        const page = (await response.json()) as PageData;
+        if (page.enrolled) {
+          const stories = await studentApiFetch("/api/student/stories", { signal: controller.signal });
+          if (!stories.ok) throw new Error();
+          setLibrary((await stories.json()) as StoryLibrary);
+        }
+        setData(page);
       } catch {
         if (!controller.signal.aborted) setError(true);
       }
@@ -48,9 +56,9 @@ export default function StudentPicturesAndStoriesPage() {
         <PortalBanner tone="danger">The library could not be loaded. Please reload the page.</PortalBanner>
       ) : !data ? (
         <PortalLoadingSkeleton rows={4} />
-      ) : data.enrolled ? (
+      ) : data.enrolled && library ? (
         <Suspense fallback={<PortalLoadingSkeleton rows={4} />}>
-          <PicturesAndStories />
+          <PicturesAndStories library={library} />
         </Suspense>
       ) : (
         <div className="space-y-7">
