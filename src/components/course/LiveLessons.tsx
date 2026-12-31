@@ -7,7 +7,7 @@ import { formatMoney } from "@/lib/academy/courseCheckout";
 import { LIVE_LESSON } from "@/lib/coursePricing";
 
 const PICTURE = "/course_images/live-class.webp";
-const PICTURE_ALT = "Shoorasena Das teaching at the harmonium";
+const PICTURE_ALT = "Shoorasena Das greeting with folded hands";
 
 /** ₹5,000 for a visitor in India, €50 everywhere else. */
 function useLessonPrice() {
