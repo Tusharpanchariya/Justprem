@@ -16,6 +16,9 @@ const server = createServer((request, response) => {
     if (url.pathname.endsWith("/coupons") && url.searchParams.get("code") === "eq.SAVE150") {
       return send({ code: "SAVE150", description: "150 off", percent_off: null, fixed_discount_eur: 150, is_active: true, expires_at: null, max_uses: null, product_id: null, collaboration: false });
     }
+    // One buyer already has Level 1.
+    if (url.pathname.endsWith("/rpc/get_auth_user_status_by_email")) return send(body.includes("owner@example.com") ? [{ user_id: "owner", email_confirmed: true, has_password: true, providers: [] }] : []);
+    if (url.pathname.endsWith("/course_enrollments") && url.searchParams.get("user_id") === "eq.owner") return send([{ id: "1", course_id: "recorded-bhakti-foundation" }]);
     send(url.pathname.includes("/auth/") ? { users: [] } : request.headers.accept?.includes("vnd.pgrst.object") ? null : []);
   });
 });
@@ -57,6 +60,12 @@ async function main() {
   assert.deepEqual(await order([RECORDED, L1]), { total: 300, gift: "level2", opens: [RECORDED, L1].sort() });
   assert.deepEqual(await order([LALITA, RECORDED]), { total: 1150, gift: "level2", opens: [RECORDED, L1].sort() });
   await assert.rejects(order([LEVEL_2, RECORDED]), /one of the two options/);
+  const owner = { email: "owner@example.com" };
+  assert.equal((await order([LEVEL_2], owner)).total, price(LEVEL_2), "an owner of Level 1 can buy Level 2");
+  assert.equal((await order([LALITA, L1], owner)).total, 850, "the gift is not refused to an owner of Level 1");
+  await assert.rejects(order([L1], { ...owner, shownTotal: price(L1), shownCurrency: "EUR" }), /already has this course/);
+  for (const parts of [2, 3]) assert.deepEqual(await order([LEVEL_2, L1], { installments: parts }), { total: price(LEVEL_2) / parts, gift: "level2", opens: both }, "the first part opens both");
+  assert.deepEqual(await order([RECORDED], { installments: 3 }), { total: 100, gift: "level2", opens: [RECORDED, L1].sort() });
   await assert.rejects(order([LALITA, LEVEL_2], { shownTotal: 1165 }), /price has changed/);
   assert.deepEqual([...coursesOfOrder([{ id: LALITA }]).keys()], [L1], "an order from before the bundles keeps its gift");
   assert.equal(level1Gift([{ id: "level-2-recorded" }], true), "level2", "the option without lessons brings it too");
