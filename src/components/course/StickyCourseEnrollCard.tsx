@@ -60,11 +60,11 @@ export function StickyCourseEnrollCard({ onOpenVideoPreview, onEnrollClick }: St
               </span>
               <span className="text-xs uppercase tracking-widest text-charcoal/60">One-time payment</span>
             </div>
-            <p className="mt-1 text-[11px] text-[#35492f] font-medium">
+            <p className="mt-1 text-[11px] text-[#1b4431] font-medium">
               108 · Sacred number of mantras & devotion
             </p>
           </div>
-          <span className="text-[10px] uppercase tracking-widest px-2.5 py-1 bg-[#35492f]/10 text-[#35492f] rounded font-medium">
+          <span className="text-[10px] uppercase tracking-widest px-2.5 py-1 bg-[#1b4431]/10 text-[#1b4431] rounded font-medium">
             Lifetime Access
           </span>
         </div>
@@ -74,7 +74,7 @@ export function StickyCourseEnrollCard({ onOpenVideoPreview, onEnrollClick }: St
           <button
             type="button"
             onClick={onEnrollClick}
-            className="w-full min-h-13 bg-[#35492f] hover:bg-forest text-ivory text-xs uppercase tracking-[0.2em] font-medium py-4 px-6 transition-all hover:shadow-lg active:scale-98 flex items-center justify-center gap-2"
+            className="w-full min-h-13 bg-[#1b4431] hover:bg-forest text-ivory text-xs uppercase tracking-[0.2em] font-medium py-4 px-6 transition-all hover:shadow-lg active:scale-98 flex items-center justify-center gap-2"
           >
             Enroll in Course &nbsp; ↗
           </button>
@@ -90,7 +90,7 @@ export function StickyCourseEnrollCard({ onOpenVideoPreview, onEnrollClick }: St
         </div>
 
         <p className="mt-3 text-center text-[11px] text-charcoal/60 flex items-center justify-center gap-1.5">
-          <ShieldCheck className="w-3.5 h-3.5 text-[#35492f]" />
+          <ShieldCheck className="w-3.5 h-3.5 text-[#1b4431]" />
           No previous musical experience needed
         </p>
 

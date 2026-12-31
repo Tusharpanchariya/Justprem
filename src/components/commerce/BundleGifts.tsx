@@ -10,7 +10,7 @@ function FreeInsteadOf({ priceEUR, large = false }: { priceEUR: number; large?: 
   return (
     <p className="shrink-0 text-right">
       <s className="block text-sm text-charcoal/70">{formatEUR(priceEUR)}</s>
-      <span className={large ? "font-serif text-2xl text-[#35492f]" : "text-base font-medium text-[#35492f]"}>Free</span>
+      <span className={large ? "font-serif text-2xl text-[#1b4431]" : "text-base font-medium text-[#1b4431]"}>Free</span>
     </p>
   );
 }

@@ -103,17 +103,17 @@ export function InstallmentPayment({ orderId, course, amounts, currency, started
             return (
               <li key={part} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 py-4">
                 <span>{part}. {installmentDay(installmentDue(startedAt, part))}</span>
-                <span className="flex items-center gap-4"><strong className="font-medium">{formatMoney(amount, currency)}</strong><span className={`min-w-20 text-right text-sm ${isPaid(part) ? "text-[#35492f]" : "text-charcoal/65"}`}>{isPaid(part) ? "Paid ✓" : waiting.includes(part) ? "On its way" : "Open"}</span></span>
+                <span className="flex items-center gap-4"><strong className="font-medium">{formatMoney(amount, currency)}</strong><span className={`min-w-20 text-right text-sm ${isPaid(part) ? "text-[#1b4431]" : "text-charcoal/65"}`}>{isPaid(part) ? "Paid ✓" : waiting.includes(part) ? "On its way" : "Open"}</span></span>
               </li>
             );
           })}
         </ol>
 
         {paidNow && !allPaid && <p className="mt-6 leading-7">We send you an email with the link before the next date.</p>}
-        {allPaid && <a href="/student" className="mt-8 inline-flex min-h-12 items-center bg-[#35492f] px-7 text-xs uppercase tracking-[.18em] text-ivory hover:bg-forest">Open my courses</a>}
+        {allPaid && <a href="/student" className="mt-8 inline-flex min-h-12 items-center bg-[#1b4431] px-7 text-xs uppercase tracking-[.18em] text-ivory hover:bg-forest">Open my courses</a>}
 
         {transfer && next && (
-          <div role="status" className="mt-8 border border-[#35492f]/40 bg-[#f4efe5] p-6 leading-7">
+          <div role="status" className="mt-8 border border-[#1b4431]/40 bg-[#f4efe5] p-6 leading-7">
             <h2 className="font-serif text-2xl">Please transfer {formatMoney(next.amount, currency)}</h2>
             <p className="mt-3">Account: vitthal prem travels llp<br />IBAN: BE75 9059 5938 2951<br />BIC: TRWIBEB1XXX</p>
             <p className="mt-3">Write this number in the message:<br /><strong className="break-all font-medium">{transfer}</strong></p>

@@ -1016,7 +1016,7 @@ export function HarmoniumPlayer() {
               <div className={styles["jp-tempo-control"]}>
                 <div className={styles["jp-tempo-header"]}>
                   <span className="flex items-center gap-1.5">
-                    <Timer className="w-4 h-4 text-[#35492f]" />
+                    <Timer className="w-4 h-4 text-[#1b4431]" />
                     Practice Speed
                   </span>
                   <strong>

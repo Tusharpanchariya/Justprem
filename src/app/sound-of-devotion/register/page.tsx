@@ -82,7 +82,7 @@ function CourseRegisterContent() {
   }
 
   const fieldClass =
-    "mt-2 w-full border border-charcoal/20 bg-white/75 px-4 py-3 text-base text-charcoal outline-none transition-colors placeholder:text-charcoal/35 focus:border-[#35492f] md:text-sm";
+    "mt-2 w-full border border-charcoal/20 bg-white/75 px-4 py-3 text-base text-charcoal outline-none transition-colors placeholder:text-charcoal/35 focus:border-[#1b4431] md:text-sm";
 
   return (
     <main className="min-h-[82vh] bg-ivory px-6 pb-24 pt-32 text-charcoal selection:bg-[#d9b29c] selection:text-forest">
@@ -111,15 +111,15 @@ function CourseRegisterContent() {
             <p className="text-[10px] uppercase tracking-[0.2em] text-charcoal/55">What you will receive</p>
             <ul className="space-y-2 text-sm text-charcoal/80">
               <li className="flex items-center gap-2.5">
-                <Check className="h-4 w-4 text-[#35492f]" />
+                <Check className="h-4 w-4 text-[#1b4431]" />
                 First-day launch notification by email
               </li>
               <li className="flex items-center gap-2.5">
-                <Check className="h-4 w-4 text-[#35492f]" />
+                <Check className="h-4 w-4 text-[#1b4431]" />
                 Full module breakdown &amp; downloadable study guides preview
               </li>
               <li className="flex items-center gap-2.5">
-                <Check className="h-4 w-4 text-[#35492f]" />
+                <Check className="h-4 w-4 text-[#1b4431]" />
                 Direct access to the browser Practice Studio while you wait
               </li>
             </ul>
@@ -128,13 +128,13 @@ function CourseRegisterContent() {
           <div className="mt-9 flex flex-wrap gap-3">
             <Link
               href="/sound-of-devotion/recorded-foundation"
-              className="inline-flex min-h-11 items-center border border-charcoal/20 px-5 text-xs uppercase tracking-[0.16em] text-charcoal transition-colors hover:border-[#35492f] hover:text-[#35492f]"
+              className="inline-flex min-h-11 items-center border border-charcoal/20 px-5 text-xs uppercase tracking-[0.16em] text-charcoal transition-colors hover:border-[#1b4431] hover:text-[#1b4431]"
             >
               View Curriculum ↗
             </Link>
             <Link
               href="/practice-studio"
-              className="inline-flex min-h-11 items-center border border-charcoal/20 px-5 text-xs uppercase tracking-[0.16em] text-charcoal transition-colors hover:border-[#35492f] hover:text-[#35492f]"
+              className="inline-flex min-h-11 items-center border border-charcoal/20 px-5 text-xs uppercase tracking-[0.16em] text-charcoal transition-colors hover:border-[#1b4431] hover:text-[#1b4431]"
             >
               Try Practice Studio ↗
             </Link>
@@ -143,7 +143,7 @@ function CourseRegisterContent() {
 
         {status === "success" ? (
           <div className="border border-charcoal/15 bg-[#f4efe5] p-7 shadow-[12px_12px_0_#e4ddce] md:p-10" role="status">
-            <div className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-[#35492f] text-[#efd09a]">
+            <div className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-[#1b4431] text-[#efd09a]">
               <Sparkles className="h-5 w-5" />
             </div>
             <p className="mt-5 text-[10px] uppercase tracking-[0.2em] text-[#ad684d]">
@@ -164,7 +164,7 @@ function CourseRegisterContent() {
             <div className="mt-7 flex flex-wrap gap-3">
               <Link
                 href="/sound-of-devotion"
-                className="inline-flex min-h-12 items-center justify-center bg-[#35492f] px-6 text-xs uppercase tracking-[0.18em] text-ivory transition-colors hover:bg-forest"
+                className="inline-flex min-h-12 items-center justify-center bg-[#1b4431] px-6 text-xs uppercase tracking-[0.18em] text-ivory transition-colors hover:bg-forest"
               >
                 Back to Course Section
               </Link>
@@ -201,7 +201,7 @@ function CourseRegisterContent() {
                         key={option.id}
                         className={`flex cursor-pointer items-start gap-3 border p-3.5 transition-colors ${
                           selected
-                            ? "border-[#35492f] bg-white/90"
+                            ? "border-[#1b4431] bg-white/90"
                             : "border-charcoal/15 bg-white/40 hover:border-charcoal/35"
                         }`}
                       >
@@ -211,7 +211,7 @@ function CourseRegisterContent() {
                           value={option.id}
                           checked={selected}
                           onChange={() => setCourseId(option.id)}
-                          className="mt-1 accent-[#35492f]"
+                          className="mt-1 accent-[#1b4431]"
                         />
                         <span>
                           <span className="block font-serif text-base text-charcoal">{option.label}</span>
@@ -288,7 +288,7 @@ function CourseRegisterContent() {
             <button
               type="submit"
               disabled={status === "loading"}
-              className="mt-7 flex min-h-14 w-full items-center justify-center gap-2.5 bg-[#35492f] px-6 text-xs uppercase tracking-[0.18em] text-ivory transition-colors hover:bg-forest disabled:cursor-wait disabled:opacity-60"
+              className="mt-7 flex min-h-14 w-full items-center justify-center gap-2.5 bg-[#1b4431] px-6 text-xs uppercase tracking-[0.18em] text-ivory transition-colors hover:bg-forest disabled:cursor-wait disabled:opacity-60"
             >
               <Mail className="h-4 w-4" />
               {status === "loading" ? "Saving your registration..." : "Notify Me on Launch"}

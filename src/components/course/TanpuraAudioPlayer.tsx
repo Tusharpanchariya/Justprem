@@ -120,7 +120,7 @@ export function TanpuraAudioPlayer() {
     <div className="border border-charcoal/15 bg-white/70 p-6 shadow-sm">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-full bg-[#35492f]/10 text-[#35492f] flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-full bg-[#1b4431]/10 text-[#1b4431] flex items-center justify-center shrink-0">
             <Music className="w-5 h-5" />
           </div>
           <div>
@@ -128,7 +128,7 @@ export function TanpuraAudioPlayer() {
               <span className="text-[10px] uppercase tracking-widest text-[#ad684d] font-semibold">
                 INTERACTIVE PRACTICE TOOL
               </span>
-              <span className="text-[10px] uppercase px-1.5 py-0.5 bg-[#35492f]/10 text-[#35492f] rounded font-medium">
+              <span className="text-[10px] uppercase px-1.5 py-0.5 bg-[#1b4431]/10 text-[#1b4431] rounded font-medium">
                 Live Acoustic Drone
               </span>
             </div>
@@ -148,7 +148,7 @@ export function TanpuraAudioPlayer() {
                 type="button"
                 onClick={() => setPitch(p)}
                 className={`px-2 py-1 text-xs font-mono font-medium rounded transition-colors ${
-                  pitch === p ? "bg-[#35492f] text-ivory" : "text-charcoal/70 hover:text-charcoal"
+                  pitch === p ? "bg-[#1b4431] text-ivory" : "text-charcoal/70 hover:text-charcoal"
                 }`}
               >
                 {p}
@@ -162,7 +162,7 @@ export function TanpuraAudioPlayer() {
             className={`inline-flex items-center gap-2 px-5 py-2.5 text-xs uppercase tracking-widest font-medium rounded transition-all ${
               isPlaying
                 ? "bg-[#ad684d] text-ivory hover:bg-[#8e5239]"
-                : "bg-[#35492f] text-ivory hover:bg-forest"
+                : "bg-[#1b4431] text-ivory hover:bg-forest"
             }`}
           >
             {isPlaying ? (
@@ -183,7 +183,7 @@ export function TanpuraAudioPlayer() {
       {isPlaying && (
         <div className="mt-4 pt-3 border-t border-charcoal/10 flex items-center justify-between text-xs text-charcoal/70 animate-fade-in">
           <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-[#35492f] animate-pulse" />
+            <span className="w-2 h-2 rounded-full bg-[#1b4431] animate-pulse" />
             <span className="font-serif italic">
               Drone active on {pitch} Sa · Close your eyes and sing a gentle &ldquo;Aaaah&rdquo; in unison
             </span>
@@ -198,7 +198,7 @@ export function TanpuraAudioPlayer() {
               step="0.05"
               value={volume}
               onChange={(e) => setVolume(parseFloat(e.target.value))}
-              className="w-20 accent-[#35492f] cursor-pointer"
+              className="w-20 accent-[#1b4431] cursor-pointer"
             />
           </div>
         </div>
