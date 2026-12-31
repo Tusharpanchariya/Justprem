@@ -63,6 +63,8 @@ export default function CheckoutPage() {
   /** 0: all at once. */
   const [inParts, setInParts] = useState(0);
   const [pendingAccess, setPendingAccess] = useState<"" | "paid" | "wise">("");
+  // The thank-you replaces the long form, so it has to come into view.
+  useEffect(() => { if (openedLesson || pendingAccess) window.scrollTo({ top: 0, behavior: "instant" }); }, [openedLesson, pendingAccess]);
   useEffect(()=>{fetch("/api/checkout/course-settings").then(r=>r.ok?r.json():null).then(data=>{if(data)configure(data)}).catch(()=>{});},[]);
   const router = useRouter();
   const { prices, now } = useLivePrices();
