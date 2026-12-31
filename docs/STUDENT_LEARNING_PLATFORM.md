@@ -6,6 +6,7 @@
 - `/student/studio` — Separate Practice Studio (Home, Kirtans library + Detail view, Scales & Ragas, Chords, Family Chords, Progressions, Transpose, Sound Room with Harmonium + Tanpura + Metronome + Tabla + Manjira, Practice & Quiz)
 - `/student/progress` — Real database-backed completion analytics, visual module bars, quiz history, practice history, milestones
 - `/student/resources` — Module-level study guides & lesson PDF links (enrolled only; short-lived signed URLs; no bulk library dump)
+- `/student/pictures-and-stories` — Stories to tell before a kirtan and free museum pictures to download (enrolled only; words in `src/data/picturesAndStories`, files in `public/pictures`)
 - `/student/quizzes` — Lesson & Module Knowledge Checks (`multiple_choice`, `multiple_select`, `true_false`)
 - `/student/profile` — Profile photo, personal details, linked auth providers, password management
 - `/student/settings` — Account, Security & Active Devices (Two-Device Limit), Appearance (`light` / `dark` / `system`), Notifications, Privacy (deletion request + statutory retention), General
