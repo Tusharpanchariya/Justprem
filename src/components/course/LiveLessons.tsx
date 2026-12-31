@@ -53,7 +53,7 @@ export function LiveLessonsCard({ included }: { included: boolean }) {
         <h2 className="font-serif text-2xl leading-tight text-[var(--jp-ink)]">A lesson with your teacher, one to one</h2>
         <p className="mt-3 text-base leading-7 text-[var(--jp-muted)]">
           {included
-            ? `Your ${LIVE_LESSON.includedInLevel2} private lessons are included. Choose the time for the next one.`
+            ? `Your ${LIVE_LESSON.includedInLevel2} private lessons are included. Choose a time, and find your booked lessons and homework here.`
             : `Choose a time, and your teacher answers you. ${LIVE_LESSON.minutes} minutes on Zoom for ${price}.`}
         </p>
         <Link href="/student/live-classes" className="mt-5 inline-flex min-h-11 items-center bg-[var(--jp-accent)] px-6 text-base font-medium">

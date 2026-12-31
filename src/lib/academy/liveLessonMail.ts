@@ -3,6 +3,7 @@ import { academyMail, firstNameOf } from "@/lib/academyMail";
 import { getAcademySettings } from "@/lib/academySettings";
 import { LIVE_LESSON } from "@/lib/coursePricing";
 import { sendTransactionalEmails, type MailAttachment } from "@/lib/mailer";
+import { sameZone, zonePlace } from "@/lib/lessonZones";
 import { siteUrl } from "@/lib/siteUrl";
 import { TEAM_EMAIL } from "@/lib/teamEmail";
 
@@ -27,7 +28,7 @@ export function lessonDay(iso: string, zone: string) {
   const date = new Date(iso);
   const day = date.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: zone });
   const hour = date.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: zone });
-  const place = zone === TEACHER_ZONE ? "Nepal" : zone.split("/").at(-1)!.replaceAll("_", " ");
+  const place = sameZone(zone) === TEACHER_ZONE ? "Nepal" : zonePlace(zone);
   return `${day}, ${hour} (${place} time)`;
 }
 
@@ -52,12 +53,13 @@ export function lessonCalendar(lesson: LessonForMail, title: string): MailAttach
 }
 
 const oneLine = (text: string) => text.replace(/[\r\n]+/g, " ");
-const price = () => `${formatMoney(LIVE_LESSON.priceEUR)}, or ${formatMoney(LIVE_LESSON.priceINR, "INR")} in India`;
+/** One price for each student. An email does not know the country, but the times are in the student's own zone. */
+const price = (zone: string) => (sameZone(zone) === "Asia/Kolkata" ? formatMoney(LIVE_LESSON.priceINR, "INR") : formatMoney(LIVE_LESSON.priceEUR));
 
-export type LessonNews = "asked" | "accepted" | "offered" | "agreed" | "refused" | "declined" | "booked" | "moving" | "taken_back" | "zoom" | "homework" | "tomorrow";
+export type LessonNews = "asked" | "accepted" | "offered" | "agreed" | "refused" | "declined" | "booked" | "moving" | "taken_back" | "zoom" | "homework" | "tomorrow" | "unpaid" | "unanswered" | "cancelled";
 
 /** Who hears what. Every email is written here, so the words are easy to find. */
-export async function sendLessonMail(news: LessonNews, lesson: LessonForMail, student: Person, teacher: Teacher) {
+export async function sendLessonMail(news: LessonNews, lesson: LessonForMail, student: Person, teacher: Teacher, before?: string) {
   const name = firstNameOf(student.name);
   const theirs = lessonDay(lesson.starts_at, lesson.zone);
   const ours = lessonDay(lesson.starts_at, TEACHER_ZONE);
@@ -69,22 +71,27 @@ export async function sendLessonMail(news: LessonNews, lesson: LessonForMail, st
 
   type Words = Pick<Parameters<typeof academyMail>[0], "subject" | "heading" | "paragraphs" | "button" | "secondaryButton" | "after" | "attachments">;
   const toStudent: Partial<Record<LessonNews, Words>> = {
-    accepted: { subject: "Your teacher said yes", heading: "Your teacher said yes", paragraphs: [`Dear ${name},`, `Your lesson with ${teacher.name} can be on ${theirs}.`, ...reply, `It is booked as soon as it is paid: ${price()}. The time is held for you until ${lesson.pay_until ? lessonDay(lesson.pay_until, lesson.zone) : "then"}.`], button: { label: "Pay and book", url: lessonsUrl() } },
-    offered: { subject: "Your teacher offers another time", heading: "Does this time fit you?", paragraphs: [`Dear ${name},`, `${teacher.name} can meet you on ${theirs}.`, ...reply, "Please say yes or no on your lessons page."], button: { label: "Answer", url: lessonsUrl() } },
+    accepted: { subject: "Your teacher said yes", heading: "Your teacher said yes", paragraphs: [`Dear ${name},`, `Your lesson with ${teacher.name} can be on ${theirs}.`, ...reply, `It is booked as soon as it is paid: ${price(lesson.zone)}. The time is held for you until ${lesson.pay_until ? lessonDay(lesson.pay_until, lesson.zone) : "then"}.`], button: { label: "Pay and book", url: lessonsUrl() } },
+    offered: { subject: "Your teacher offers another time", heading: "Does this time fit you?", paragraphs: [`Dear ${name},`, `${teacher.name} can meet you on ${theirs}.`, ...(before ? [`This takes the place of your lesson on ${lessonDay(before, lesson.zone)}. Please take the old time out of your calendar.`] : []), ...reply, "Please say yes or no on your lessons page."], button: { label: "Answer", url: lessonsUrl() } },
     declined: { subject: "This time is not possible", heading: "This time is not possible", paragraphs: [`Dear ${name},`, `${teacher.name} cannot meet you on ${theirs}.`, ...reply, "Please choose another time that fits you."], button: { label: "Choose another time", url: lessonsUrl() } },
     booked: { subject: `Your lesson is booked: ${theirs}`, heading: "Your lesson is booked", paragraphs: [`Dear ${name},`, `You meet ${teacher.name} on ${theirs}, for ${LIVE_LESSON.minutes} minutes.`, ...reply, zoom], ...join, after: ["Open the attached file to put the lesson in your calendar. It reminds you one hour before.", "Do you need another time? Write to your teacher as early as you can."], ...calendar(`Lesson with ${teacher.name}, Just Prem`) },
-    moving: { subject: "Your lesson needs a new time", heading: "We look for a new time", paragraphs: [`Dear ${name},`, `The lesson with ${teacher.name} on ${theirs} cannot take place at that time.`, ...reply, "Your lesson is not lost. Your teacher offers you a new time, and you can also write which days fit you."], button: open },
+    moving: { subject: "Your lesson needs a new time", heading: "We look for a new time", paragraphs: [`Dear ${name},`, `The lesson with ${teacher.name} on ${theirs} cannot take place at that time. If it is in your calendar, please take it out.`, ...reply, "Your lesson is not lost. Your teacher offers you a new time, and you can also write which days fit you."], button: open },
     zoom: { subject: `The way to Zoom for your lesson: ${theirs}`, heading: "Your Zoom link", paragraphs: [`Dear ${name},`, `This is the link for your lesson with ${teacher.name} on ${theirs}.`], ...join, ...calendar(`Lesson with ${teacher.name}, Just Prem`) },
+    unpaid: { subject: "Your lesson time is free again", heading: "Your lesson time is free again", paragraphs: [`Dear ${name},`, `Your lesson with ${teacher.name} on ${theirs} was not paid in time, so it is not booked.`, "Would you still like a lesson? Please choose a time again."], button: { label: "Choose a time", url: lessonsUrl() } },
+    unanswered: { subject: "Your request had no answer", heading: "Please choose another time", paragraphs: [`Dear ${name},`, `We are sorry. ${teacher.name} could not answer your request for ${theirs} in time. You did not pay anything for it.`, "Please choose another time that fits you."], button: { label: "Choose another time", url: lessonsUrl() } },
+    cancelled: { subject: "Your lesson is cancelled", heading: "Your lesson is cancelled", paragraphs: [`Dear ${name},`, `Your lesson with ${teacher.name} on ${theirs} does not take place. Please take it out of your calendar.`, ...(lesson.kind === "paid" ? ["Your money goes back the way you paid it."] : []), "Do you have a question? Just reply to this email."] },
     homework: { subject: "Your homework is waiting", heading: "Your homework is waiting", paragraphs: [`Dear ${name},`, `${teacher.name} wrote down what to practise after your lesson.`, "Tick each line when you have practised it."], button: { label: "See my homework", url: `${lessonsUrl()}?tab=homework` } },
     tomorrow: { subject: `Your lesson: ${theirs}`, heading: "Your lesson is coming", paragraphs: [`Dear ${name},`, `You meet ${teacher.name} on ${theirs}.`, zoom, "Have your harmonium ready, and a glass of water."], ...join },
   };
   const wish = lesson.note ? [`They write:\n${lesson.note}`] : [];
-  const panel = { label: "Open Live lessons", url: PANEL_URL };
+  const panel = { label: "Open Live sessions", url: PANEL_URL };
   const toTeam: Partial<Record<LessonNews, Words>> = {
-    asked: { subject: `${student.name} asks for a lesson, ${ours}`, heading: "A student asks for a lesson", paragraphs: [`${student.name} (${student.email}) would like a lesson on ${ours}.`, ...wish, lesson.kind === "included" ? "This is one of their included lessons." : `They pay ${price()} after you say yes.`], button: panel },
+    asked: { subject: `${student.name} asks for a lesson, ${ours}`, heading: "A student asks for a lesson", paragraphs: [`${student.name} (${student.email}) would like a lesson on ${ours}.`, ...wish, lesson.kind === "included" ? "This is one of their included lessons." : `They pay ${price(lesson.zone)} after you say yes.`], button: panel },
     agreed: { subject: `${student.name} said yes to your time`, heading: "Your new time fits", paragraphs: [`${student.name} said yes to ${ours}. Now the payment is open.`], button: panel },
     refused: { subject: `${student.name} cannot at the time you offered`, heading: "The offered time does not fit", paragraphs: [`${student.name} (${student.email}) said no to ${ours}. Please offer another time or write to them.`], button: panel },
     taken_back: { subject: `${student.name} took back a request`, heading: "A request was taken back", paragraphs: [`${student.name} no longer asks for ${ours}. The time is free again.`], button: panel },
+    unpaid: { subject: `Not paid in time: ${student.name}, ${ours}`, heading: "A lesson was not paid", paragraphs: [`${student.name} did not pay in time for ${ours}. The time is free again.`], button: panel },
+    cancelled: { subject: `Lesson cancelled: ${student.name}, ${ours}`, heading: "A lesson is cancelled", paragraphs: [`The lesson with ${student.name} on ${ours} does not take place, because the payment went back or the course was closed. Please take it out of your calendar.`], button: panel },
     booked: { subject: `Lesson booked: ${student.name}, ${ours}`, heading: "A lesson is booked", paragraphs: [`${student.name} (${student.email}), ${ours}, ${LIVE_LESSON.minutes} minutes.`, ...wish, lesson.zoom_url ? `Zoom: ${lesson.zoom_url}` : "There is no Zoom link yet. Please add it in the panel, then the student gets it by email."], button: panel, ...calendar(`Lesson with ${student.name}`) },
     tomorrow: { subject: `Your lesson with ${student.name}: ${ours}`, heading: "A lesson is coming", paragraphs: [`${student.name}, ${ours}.`, ...wish, lesson.zoom_url ? `Zoom: ${lesson.zoom_url}` : "There is no Zoom link yet. Please add it in the panel."], button: panel },
   };

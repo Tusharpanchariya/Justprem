@@ -20,6 +20,9 @@ export const COURSE_OFFER = {
   endsAt: "2027-01-10T23:59:00+01:00",
 };
 
+/** The day Level 2 opens, in the time of Nepal. The words with this date are in OpeningNote.tsx. */
+export const LEVEL_2_OPENS_AT = "2027-01-05T00:00:00+05:45";
+
 /**
  * Adds 6.5% to courses paid with PayPal, shown as its own line before paying.
  * Abhishek decided on 29 December 2026 to leave it off: PayPal's user agreement for India does not allow a surcharge.

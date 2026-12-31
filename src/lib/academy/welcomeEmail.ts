@@ -19,7 +19,7 @@ type Welcome = {
 };
 
 const LEVEL_2_SENTENCE = LIVE_LESSONS_ENABLED
-  ? "Your place in Bhāva, Level 2, is saved. You choose the times of your four private lessons yourself, in the student area under Live lessons, and your recorded lessons will appear in My Courses."
+  ? "Your place in Bhāva, Level 2, is saved. You choose the times of your four private lessons yourself, in the student area under Live sessions, and your recorded lessons will appear in My Courses."
   : "Your place in Bhāva, Level 2, is saved. We will write to you about your four private lessons, and your lessons will appear in My Courses.";
 const LEVEL_2_RECORDED_SENTENCE = "Your place in Bhāva, Level 2, is saved. Your recorded lessons and PDFs will appear in My Courses.";
 const bookEmail = ({ to, name, link }: Welcome) =>

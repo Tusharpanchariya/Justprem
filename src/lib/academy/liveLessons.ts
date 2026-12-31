@@ -54,11 +54,12 @@ export async function ownLesson(db: SupabaseClient, scope: Scope, id: string) {
   if (scope !== "all" && (await lessonById(db, id)).teacher_id !== scope.teacherId) throw new LessonError(NOT_ANY_MORE);
 }
 
-const news = async (db: SupabaseClient, kind: LessonNews, lesson: Lesson) => {
+/** `before` is the time a booked lesson had until now. */
+const news = async (db: SupabaseClient, kind: LessonNews, lesson: Lesson, before?: string) => {
   const [people, teacher] = await Promise.all([studentPeople(db, [lesson.user_id]), teacherById(db, lesson.teacher_id)]);
   const person = people.get(lesson.user_id);
   if (!person?.email) return;
-  const result = await sendLessonMail(kind, lesson, person, teacher).catch((error) => ({ ok: false, errors: [String(error)] }));
+  const result = await sendLessonMail(kind, lesson, person, teacher, before).catch((error) => ({ ok: false, errors: [String(error)] }));
   if (result && !result.ok) console.error("Lesson email:", kind, lesson.id, result.errors.join("; "));
 };
 
@@ -80,12 +81,15 @@ const lessonById = async (db: SupabaseClient, id: string, userId?: string) => {
 /** Times that nobody paid or answered are free again. Runs before every reading. */
 async function letGo(db: SupabaseClient) {
   const now = new Date().toISOString();
-  await Promise.all([
-    must(db.from("live_lessons").update({ status: "cancelled", updated_at: now }).eq("status", "accepted").lt("pay_until", now).select("id")),
-    must(db.from("live_lessons").update({ status: "cancelled", updated_at: now }).in("status", ["asked", "offered"]).is("paid_at", null).lt("starts_at", now).select("id")),
+  const [unpaid, unanswered] = await Promise.all([
+    must(db.from("live_lessons").update({ status: "cancelled", updated_at: now }).eq("status", "accepted").lt("pay_until", now).select("*")),
+    must(db.from("live_lessons").update({ status: "cancelled", updated_at: now }).eq("status", "asked").lt("starts_at", now).select("*")),
+    must(db.from("live_lessons").update({ status: "cancelled", updated_at: now }).eq("status", "offered").is("paid_at", null).lt("starts_at", now).select("id")),
     // An offer for a lesson that is paid already never ends as a lost lesson.
     must(db.from("live_lessons").update({ status: "moving", updated_at: now }).eq("status", "offered").not("paid_at", "is", null).lt("starts_at", now).select("id")),
   ]);
+  // Each row comes back only once, so nobody gets the same email twice.
+  await Promise.all([...(unpaid as unknown as Lesson[]).map((lesson) => news(db, "unpaid", lesson)), ...(unanswered as unknown as Lesson[]).map((lesson) => news(db, "unanswered", lesson))]);
 }
 
 /** The free times of every teacher who gives lessons, by the id of the teacher. */
@@ -163,7 +167,11 @@ async function book(db: SupabaseClient, lesson: Lesson) {
   await news(db, "booked", booked);
 }
 
-const payUntil = (startsAt: string) => new Date(Math.min(Date.now() + PAY_HOURS * HOUR, Date.parse(startsAt) - HOUR)).toISOString();
+const payUntil = (startsAt: string) => {
+  const end = Math.min(Date.now() + PAY_HOURS * HOUR, Date.parse(startsAt) - HOUR);
+  if (end <= Date.now()) throw new LessonError("This time is too near to pay for it. Please choose another one.");
+  return new Date(end).toISOString();
+};
 /** After a yes from both sides: booked when nothing is left to pay, or else waiting for the payment. */
 const agreed = (lesson: Lesson) => (lesson.kind === "included" || lesson.paid_at ? { status: "booked", pay_until: null, reminded_for: null } : { status: "accepted", pay_until: payUntil(lesson.starts_at) });
 
@@ -249,8 +257,23 @@ export async function bookPaidLesson(db: SupabaseClient, id: string, orderId: st
 
 /** The money went back, so the lesson does not take place. */
 export async function cancelRefundedLesson(db: SupabaseClient, orderId: string) {
-  const { data } = await db.from("live_lessons").update({ status: "cancelled", updated_at: new Date().toISOString() }).eq("order_id", orderId).in("status", ["booked", "moving", "offered"]).gt("ends_at", new Date().toISOString()).select("zoom_id");
-  for (const { zoom_id } of data ?? []) if (zoom_id && zoomConnected()) await deleteZoomMeeting(zoom_id).catch((error) => console.error("Zoom meeting:", error));
+  const now = new Date().toISOString();
+  const { data } = await db.from("live_lessons").update({ status: "cancelled", updated_at: now }).eq("order_id", orderId).in("status", ["booked", "moving", "offered"]).or(`status.neq.booked,ends_at.gt.${now}`).select("*");
+  await tellCancelled(db, data);
+}
+
+/** Level 2 is closed again, so its included lessons do not take place. Lessons that are over stay as they are. */
+export async function cancelIncludedLessons(db: SupabaseClient, userId: string) {
+  const now = new Date().toISOString();
+  const { data } = await db.from("live_lessons").update({ status: "cancelled", updated_at: now }).eq("user_id", userId).eq("kind", "included").in("status", HOLDS.concat("moving")).or(`status.neq.booked,ends_at.gt.${now}`).select("*");
+  await tellCancelled(db, data);
+}
+
+async function tellCancelled(db: SupabaseClient, rows: unknown[] | null) {
+  for (const lesson of (rows ?? []) as Lesson[]) {
+    if (lesson.zoom_id && zoomConnected()) await deleteZoomMeeting(lesson.zoom_id).catch((error) => console.error("Zoom meeting:", error));
+    await news(db, "cancelled", lesson).catch((error) => console.error("Lesson email:", error));
+  }
 }
 
 /** Everything for the panel: free times, lessons with the names, and messages. A teacher gets only what is theirs. */
@@ -313,7 +336,8 @@ export async function acceptLesson(db: SupabaseClient, id: string, reply: string
 export async function offerTime(db: SupabaseClient, id: string, startsAt: string, reply: string) {
   if (!(Date.parse(startsAt) > Date.now() + HOUR)) throw new LessonError("Please choose a time that is still to come.");
   const ends_at = new Date(Date.parse(startsAt) + LIVE_LESSON.minutes * 60_000).toISOString();
-  await news(db, "offered", await change(db, id, ["asked", "offered", "moving", "booked"], { status: "offered", starts_at: startsAt, ends_at, reply, pay_until: null }));
+  const old = await lessonById(db, id);
+  await news(db, "offered", await change(db, id, ["asked", "offered", "moving", "booked"], { status: "offered", starts_at: startsAt, ends_at, reply, pay_until: null }), old.status === "booked" ? old.starts_at : undefined);
 }
 
 /** No to a request. A lesson that is paid or included stays with the student and waits for a new time. */
@@ -335,10 +359,13 @@ export async function giveHomework(db: SupabaseClient, id: string, homework: str
   await news(db, "homework", await change(db, id, ["booked"], { homework, homework_done: [] }));
 }
 
-/** Once a day: every lesson of the next 24 hours gets its reminder, once for each time it has. */
+/** The reminder goes out once a day. With 30 hours it comes at least 6 hours before the lesson, and never only minutes before. */
+const REMIND_HOURS = 30;
+/** Every lesson of the next hours gets its reminder, once for each time it has. */
 export async function remindOfLessons(db: SupabaseClient, now = Date.now()) {
+  await letGo(db);
   const lessons = (await must(
-    db.from("live_lessons").select("*").eq("status", "booked").gt("starts_at", new Date(now).toISOString()).lte("starts_at", new Date(now + 24 * HOUR).toISOString()).limit(50),
+    db.from("live_lessons").select("*").eq("status", "booked").gt("starts_at", new Date(now).toISOString()).lte("starts_at", new Date(now + REMIND_HOURS * HOUR).toISOString()).limit(50),
   )) as unknown as (Lesson & { reminded_for: string | null })[];
   let sent = 0;
   for (const lesson of lessons) {

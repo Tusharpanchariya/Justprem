@@ -40,9 +40,9 @@ export function CourseAmount({ courseId }: { courseId: string }) {
 /** "Half price until 10 January", or nothing after the offer. */
 export function CourseOfferNote({ courseId, className = "" }: { courseId: string; className?: string }) {
   const { offerActive, offerPriceEUR, mainPriceEUR, endsLabel } = useCoursePrice(courseId);
-  const { rupees } = useCourseMoney(courseId);
+  const { half } = useCourseMoney(courseId);
   if (!offerActive) return null;
-  return <p className={className}>{rupees || offerPriceEUR * 2 === mainPriceEUR ? "Half price" : "Special price"}{endsLabel && ` until ${endsLabel}`}</p>;
+  return <p className={className}>{half(offerPriceEUR, mainPriceEUR) ? "Half price" : "Special price"}{endsLabel && ` until ${endsLabel}`}</p>;
 }
 
 /** " until 10 January" inside a sentence, or nothing after the offer. */

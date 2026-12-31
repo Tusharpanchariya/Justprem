@@ -10,6 +10,7 @@ import { StudentShell } from "@/components/student/StudentShell";
 import type { StudentLessons } from "@/lib/academy/liveLessons";
 import { formatEUR, LIVE_LESSON } from "@/lib/coursePricing";
 import { languageTag } from "@/lib/i18n/languages";
+import { sameZone, zonePlace as place } from "@/lib/lessonZones";
 import { studentApiFetch } from "@/lib/student/clientDataCache";
 
 type Data = StudentLessons & { name: string; avatarUrl: string | null; mayAsk: boolean; included: boolean; inIndia: boolean };
@@ -27,7 +28,6 @@ const PLACES = ["Europe/Berlin", "Europe/London", "America/New_York", "America/L
 const day = (iso: string, zone: string, lang: string) => new Date(iso).toLocaleDateString(lang, { weekday: "long", day: "numeric", month: "long", timeZone: zone });
 const clock = (iso: string, zone: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: zone });
 const when = (iso: string, zone: string, lang: string) => `${day(iso, zone, lang)}, ${clock(iso, zone)}`;
-const place = (zone: string) => zone.split("/").at(-1)!.replaceAll("_", " ");
 const price = (inIndia: boolean) => (inIndia ? `₹${LIVE_LESSON.priceINR.toLocaleString("en-IN")}` : formatEUR(LIVE_LESSON.priceEUR));
 
 /** Lessons with the teacher: choose a time, see what is booked, practise the homework and write to each other. */
@@ -59,7 +59,7 @@ export function LiveClasses({ initialTab }: { initialTab: Tab }) {
 
   useEffect(() => {
     queueMicrotask(() => {
-      setZone(Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/Berlin");
+      setZone(sameZone(Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/Berlin"));
       void load();
     });
     // The teacher may have answered while the page was in the background.
