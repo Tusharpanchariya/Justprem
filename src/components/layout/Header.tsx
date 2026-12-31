@@ -11,11 +11,14 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useCart } from "@/lib/context/CartContext";
 import { PRACTICE_STUDIO_ENABLED } from "@/lib/features";
 
+// Where "Retreats" in the menu goes. For now the Nepal retreat; for all retreats use "https://www.justprem.in/retreats/".
+const RETREATS_LINK = "https://www.justprem.in/retreats/nepal/";
+
 const navLinks = [
   { name: "Collection", href: "/harmoniums" },
   { name: "Course", href: "/sound-of-devotion" },
   ...(PRACTICE_STUDIO_ENABLED ? [{ name: "Practice Studio", href: "/practice-studio" }] : []),
-  { name: "Retreats", href: "/#retreats" },
+  { name: "Retreats", href: RETREATS_LINK },
   { name: "Our Story", href: "/our-story" },
   { name: "Reviews", href: "/reviews" },
 ];
