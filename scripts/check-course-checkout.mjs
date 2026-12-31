@@ -17,7 +17,7 @@ const custom = { ...paymentDefaults, upiINR: 5500 };
 assert.equal(courseQuote(custom, "paypal", 54, 0, true).total, 54);
 assert.equal(courseQuote(custom, "razorpay", 54, 0, true).total, 54);
 assert.equal(courseQuote(custom, "upi", 54, 0, true).total, 5500);
-for (const [id, offer, inr] of [["recorded-bhakti-foundation", true, 2700], ["recorded-bhakti-foundation", false, 5400], ["2-months-bhakti-foundation", true, 21250], ["2-months-bhakti-foundation", false, 42500], ["level-2-recorded", false, 15000], ["6-months-deep-immersion", false, 100000]]) assert.equal(rupeesFor(paymentDefaults.upiINR, id, offer), inr);
+for (const [id, offer, inr] of [["recorded-bhakti-foundation", true, 2700], ["recorded-bhakti-foundation", false, 5400], ["2-months-bhakti-foundation", true, 21250], ["2-months-bhakti-foundation", false, 32500], ["level-2-recorded", false, 15000], ["6-months-deep-immersion", false, 100000]]) assert.equal(rupeesFor(paymentDefaults.upiINR, id, offer), inr);
 assert.equal(courseQuote(paymentDefaults, "upi", 450, 45, true, "2-months-bhakti-foundation").total, 19125);
 
 // Level 2 has two options: the same course, and only one of them has the live lessons.
@@ -25,7 +25,7 @@ const during = Date.parse("2027-01-05T12:00:00Z"), after = Date.parse("2027-01-1
 assert.equal(getCoursePrice(LEVEL_2_RECORDED_ID, CODE_PRICES, during).priceEUR, 300);
 assert.equal(getCoursePrice(LEVEL_2_RECORDED_ID, CODE_PRICES, after).priceEUR, 300);
 assert.equal(getCoursePrice(LEVEL_2_ID, CODE_PRICES, during).priceEUR, 450);
-assert.equal(getCoursePrice(LEVEL_2_ID, CODE_PRICES, after).priceEUR, 850);
+assert.equal(getCoursePrice(LEVEL_2_ID, CODE_PRICES, after).priceEUR, 650);
 const changed = pricesFromRows([], [{ id: LEVEL_2_RECORDED_ID, price_eur: 300, main_price_eur: 350, offer_until: "2027-01-10" }], []);
 assert.equal(getCoursePrice(LEVEL_2_RECORDED_ID, changed, during).priceEUR, 300);
 assert.equal(getCoursePrice(LEVEL_2_RECORDED_ID, changed, after).priceEUR, 350);

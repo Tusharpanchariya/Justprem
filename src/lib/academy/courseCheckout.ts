@@ -34,7 +34,7 @@ export const hasRupeePrice = (courseId: string) => [LEVEL_1_ID, LEVEL_2_ID, LEVE
 /** The India prices, counted in the euros they came from: 50 rupees for each. They stay when a price in euros changes. */
 const INDIA_BASE: Record<string, { offer: number; main: number }> = {
   [LEVEL_1_ID]: { offer: 54, main: 108 },
-  [LEVEL_2_ID]: { offer: 425, main: 850 },
+  [LEVEL_2_ID]: { offer: 425, main: 650 },
   [LEVEL_2_RECORDED_ID]: { offer: 300, main: 300 },
   [SIX_MONTH_ID]: { offer: 2000, main: 2000 },
 };

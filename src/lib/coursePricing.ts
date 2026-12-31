@@ -60,7 +60,7 @@ export const COURSES: Record<string, CourseProduct> = {
     orderName: "Bhāva – Sound of Devotion, Level 2",
     slug: "sound-of-devotion-level-2",
     route: "/sound-of-devotion/level-2",
-    mainPriceEUR: 850,
+    mainPriceEUR: 650,
     offerPriceEUR: 450,
   },
   [LEVEL_2_RECORDED_ID]: {

@@ -15,7 +15,7 @@ const COURSE_OPTIONS = [
   {
     id: "2-months-bhakti-foundation",
     label: "Path of Bhakti · Level 2",
-    title: "Just Prem – Sound of Devotion · Level 2 (€850 Course)",
+    title: "Just Prem – Sound of Devotion · Level 2",
     description: "Deep dive into Indian classical ragas, all 12 keys, melody creation, and kirtan leadership.",
   },
 ] as const;

@@ -46,7 +46,7 @@ export const COURSE_OFFERS = {
     title: COURSES[LEVEL_2_ID].name,
     description:
       "Go deeper into the feeling behind the music. A full recorded course, with a teacher beside you.",
-    status: "Registration open · Live from 1 January",
+    status: "Registration open · Opens on 5 January",
     details: [
       "Full recorded course",
       "4 private live lessons, 90 minutes each",
