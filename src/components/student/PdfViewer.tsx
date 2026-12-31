@@ -56,7 +56,7 @@ export function PdfViewer({ pdf, page = 1, languages = NO_LANGUAGES }: { pdf: Le
     void (async () => {
       try {
         const reading = openPdf(pdfUrl(pdf.key, language), LEVEL_1_LESSON_PDFS.some((item) => item.key === pdf.key));
-        reading.then((early) => closed && early.destroy()).catch(() => {}); // a failure is shown below
+        reading.then((early) => (closed ? early.destroy() : undefined)).catch(() => {}); // a failure is shown below
         const { EventBus, PDFLinkService, PDFViewer } = await loadPdfViewer();
         if (closed) return;
         const eventBus = new EventBus();
