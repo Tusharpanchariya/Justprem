@@ -18,7 +18,6 @@ import {
   FALLBACK_QUIZZES,
   FALLBACK_RAGAS,
   FALLBACK_SCALES,
-  LEVEL_1_KIRTAN_RECORDS,
   withLevel1ModuleNames,
   withLevel1Names,
   type CourseModuleRecord,
@@ -30,6 +29,7 @@ import {
   type QuizRecord,
   type ResourceRecord,
 } from "@/lib/student/catalogData";
+import { LEVEL_1_KIRTAN_RECORDS } from "@/lib/student/level1KirtanRecords";
 import { LOCAL_TEST_USER_ID } from "@/lib/student/localTestMode";
 
 export type LessonProgressRecord = {

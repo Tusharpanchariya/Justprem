@@ -1,15 +1,14 @@
 "use client";
 
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Noto_Serif } from "next/font/google";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AArrowDown, AArrowUp, ArrowLeft, Check, Copy, Download, ExternalLink, Music, Plus, Search } from "lucide-react";
 import { PortalButton, PortalEmptyState, PortalLinkButton, PortalPageHeading, PortalTabs } from "@/components/student/PortalUI";
-import { LEVEL_1_KIRTANS } from "@/data/kirtansLevel1";
 import { PICTURE_GROUPS, PICTURES, type Picture, type PictureGroup } from "@/data/picturesAndStories/pictures";
-import { STORIES, STORY_BOOKS, STORY_KIRTANS, type Story, type StoryBook } from "@/data/picturesAndStories/stories";
+import type { Story, StoryBook, StoryLibrary } from "@/data/picturesAndStories/stories";
 
 // The serif of the student area has no ṛ, ṣ or ṇ. This one has every letter of the Sanskrit names.
 const noto = Noto_Serif({ subsets: ["latin"], weight: "400", style: ["normal", "italic"], display: "swap", preload: false });
@@ -22,12 +21,15 @@ const PILL_OFF = "border-[var(--jp-border)] bg-[var(--jp-surface)] text-[var(--j
 const TITLE = `${noto.className} text-balance text-[var(--jp-ink)]`;
 
 const pictureById = new Map(PICTURES.map((picture) => [picture.id, picture]));
-const storyById = new Map(STORIES.map((story) => [story.id, story]));
-const kirtans = LEVEL_1_KIRTANS.flatMap(({ id, title }) => {
-  const words = STORY_KIRTANS.find((item) => item.id === id);
-  return words ? [{ ...words, title }] : [];
+
+/** The stories come from the server, for students of the course only. Never import them here: this file is public. */
+const withLookups = (library: StoryLibrary) => ({
+  ...library,
+  storyById: new Map(library.stories.map((story) => [story.id, story])),
+  kirtanById: new Map(library.kirtans.map((kirtan) => [kirtan.id, kirtan])),
 });
-const kirtanById = new Map(kirtans.map((kirtan) => [kirtan.id, kirtan]));
+const Library = createContext(withLookups({ stories: [], books: {} as StoryLibrary["books"], kirtans: [] }));
+const useLibrary = () => useContext(Library);
 
 /** Kṛṣṇa, Krishna and krsna become the same letters. */
 const latin = (text: string) =>
@@ -96,7 +98,17 @@ function useReturnToPlace(list: string) {
 }
 
 /** The library. It is only drawn after the page's data has come, so never on the server. */
-export function PicturesAndStories() {
+export function PicturesAndStories({ library }: { library: StoryLibrary }) {
+  const value = useMemo(() => withLookups(library), [library]);
+  return (
+    <Library.Provider value={value}>
+      <LibraryPages />
+    </Library.Provider>
+  );
+}
+
+function LibraryPages() {
+  const { stories: allStories, storyById } = useLibrary();
   const params = useSearchParams();
   const router = useRouter();
   const [search, setSearch] = useState({ stories: "", pictures: "" });
@@ -127,7 +139,7 @@ export function PicturesAndStories() {
         activeId={view}
         onChange={(id) => router.push(id === "stories" ? HOME : `${HOME}?view=${id}`, { scroll: false })}
         tabs={[
-          { id: "stories", label: "Stories", badge: STORIES.length },
+          { id: "stories", label: "Stories", badge: allStories.length },
           { id: "pictures", label: "Pictures", badge: PICTURES.length },
           { id: "evening", label: "My evening", badge: chosen.length || undefined },
         ]}
@@ -156,6 +168,7 @@ function SearchField({ label, value, onChange, placeholder }: { label: string; v
 }
 
 function StoryCards({ stories, onOpen }: { stories: Story[]; onOpen?: () => void }) {
+  const { kirtanById } = useLibrary();
   return (
     <ul className="grid gap-x-6 gap-y-9 sm:grid-cols-2 xl:grid-cols-3">
       {stories.map((story) => (
@@ -183,17 +196,18 @@ function StoryCards({ stories, onOpen }: { stories: Story[]; onOpen?: () => void
 }
 
 function StoryList({ kirtanId, search, onSearch }: { kirtanId: string; search: string; onSearch: (value: string) => void }) {
+  const { stories: allStories, books, kirtans, kirtanById } = useLibrary();
   const router = useRouter();
   const keepPlace = useReturnToPlace(`stories ${kirtanId}`);
   const kirtan = kirtanById.get(kirtanId);
   const found = useMemo(
     () =>
-      STORIES.filter(
+      allStories.filter(
         (story) =>
           (!kirtan || story.kirtans.includes(kirtan.id)) &&
-          matches(search, story.title, story.teaser, story.ref, story.opening, story.question, STORY_BOOKS[story.book].name, ...story.kirtans.map((id) => kirtanById.get(id)?.title ?? ""), ...story.body),
+          matches(search, story.title, story.teaser, story.ref, story.opening, story.question, books[story.book].name, ...story.kirtans.map((id) => kirtanById.get(id)?.title ?? ""), ...story.body),
       ),
-    [kirtan, search],
+    [allStories, books, kirtanById, kirtan, search],
   );
 
   return (
@@ -231,11 +245,11 @@ function StoryList({ kirtanId, search, onSearch }: { kirtanId: string; search: s
       ) : kirtan || search.trim() ? (
         <StoryCards stories={found} onOpen={keepPlace} />
       ) : (
-        (Object.keys(STORY_BOOKS) as StoryBook[]).map((book) => (
+        (Object.keys(books) as StoryBook[]).map((book) => (
           <section key={book} aria-labelledby={`book-${book}`} className="space-y-5 pb-4">
             <div>
-              <h2 id={`book-${book}`} className={`${TITLE} text-2xl sm:text-3xl`}>{STORY_BOOKS[book].name}</h2>
-              <p className="mt-1.5 max-w-2xl leading-relaxed text-[var(--jp-muted)]">{STORY_BOOKS[book].note}</p>
+              <h2 id={`book-${book}`} className={`${TITLE} text-2xl sm:text-3xl`}>{books[book].name}</h2>
+              <p className="mt-1.5 max-w-2xl leading-relaxed text-[var(--jp-muted)]">{books[book].note}</p>
             </div>
             <StoryCards stories={found.filter((story) => story.book === book)} onOpen={keepPlace} />
           </section>
@@ -288,9 +302,10 @@ function CopyButton({ text, label }: { text: string; label: string }) {
 
 function StoryPage({ story, kept, onKeep }: { story: Story; kept: boolean; onKeep: () => void }) {
   useOpenAtTop();
+  const { stories: allStories, kirtanById } = useLibrary();
   const [large, setLarge] = useKept<boolean>("jp-story-large", false, isYes);
   const picture = pictureById.get(story.picture)!;
-  const at = STORIES.indexOf(story);
+  const at = allStories.indexOf(story);
   const link = (other?: Story) => other && { href: `${HOME}?story=${other.id}`, name: other.title };
   const text = [
     story.title, story.ref, story.opening, ...story.body,
@@ -374,7 +389,7 @@ function StoryPage({ story, kept, onKeep }: { story: Story; kept: boolean; onKee
           </div>
         </div>
       </div>
-      <Neighbours before={link(STORIES[at - 1])} after={link(STORIES[at + 1])} />
+      <Neighbours before={link(allStories[at - 1])} after={link(allStories[at + 1])} />
     </article>
   );
 }
@@ -424,10 +439,11 @@ function PictureWall({ group: asked, search, onSearch }: { group: string; search
 
 function PicturePage({ picture }: { picture: Picture }) {
   useOpenAtTop();
+  const { stories: allStories } = useLibrary();
   const same = PICTURES.filter((item) => item.group === picture.group);
   const at = same.indexOf(picture);
   const link = (other?: Picture) => other && { href: `${HOME}?picture=${other.id}`, name: shortName(other) };
-  const stories = STORIES.filter((story) => story.picture === picture.id);
+  const stories = allStories.filter((story) => story.picture === picture.id);
   const size = picture.kb > 999 ? `${(picture.kb / 1024).toFixed(1)} MB` : `${picture.kb} KB`;
   return (
     <article>

@@ -1,7 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { COURSE_MODULES } from "@/data/courseData";
-import { LEVEL_1_KIRTANS } from "@/data/kirtansLevel1";
 import { button, card, field, studentRequest } from "./Journal";
 import { putFile } from "@/hooks/useAdminData";
 import { openPdf } from "@/lib/student/pdfjs";
@@ -24,6 +23,7 @@ async function sharePicture() {
 }
 
 type JourneyData = {
+  kirtans: { id: string; title: string }[];
   name: string;
   email: string;
   completed: string[];
@@ -55,7 +55,7 @@ async function duration(file: Blob) {
     URL.revokeObjectURL(src);
   }
 }
-function Recording({ refresh }: { refresh: () => Promise<void> }) {
+function Recording({ kirtans, refresh }: { kirtans: JourneyData["kirtans"]; refresh: () => Promise<void> }) {
   const [audio, set] = useState<Blob>(),
     [recording, record] = useState(false),
     [error, say] = useState(""),
@@ -133,7 +133,7 @@ function Recording({ refresh }: { refresh: () => Promise<void> }) {
         listen with the heart.
       </p>
       <select className={field} name="kirtan" aria-label="Choose a kirtan">
-        {LEVEL_1_KIRTANS.map((k) => (
+        {kirtans.map((k) => (
           <option key={k.id} value={k.id}>
             {k.title}
           </option>
@@ -284,7 +284,7 @@ export function Journey({ reviewOnly = false }: { reviewOnly?: boolean }) {
               Delete recording from {new Date(row.created_at).toLocaleString()}
             </button>
           ))}
-          {d.ready && !cert && item?.status !== "waiting" && <Recording refresh={refresh} />}
+          {d.ready && !cert && item?.status !== "waiting" && <Recording kirtans={d.kirtans} refresh={refresh} />}
           {cert && (
             <div className={card}>
               <h3>You did it, {d.name.split(" ")[0]}</h3>

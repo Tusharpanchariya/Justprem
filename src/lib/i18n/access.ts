@@ -1,5 +1,6 @@
 import { LANGUAGES_FOR_ALL, LANGUAGES_FOR_SOME } from "@/lib/i18n/languages";
 import { isVoice, VOICES_FOR_ALL } from "@/lib/i18n/voices";
+import { LEVEL_1_ID, opensCourse } from "@/lib/coursePricing";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 /**
@@ -11,9 +12,8 @@ const listed = (enrolled: string[]) => LANGUAGES_FOR_SOME && enrolled.some(isVoi
 export const languagesOpenFor = (enrolled: string[]) => LANGUAGES_FOR_ALL || listed(enrolled);
 export const voicesOpenFor = (enrolled: string[]) => (LANGUAGES_FOR_ALL && VOICES_FOR_ALL) || listed(enrolled);
 
-/** The active courses of the person behind this request, confirmed by Supabase. Not looked up while it would not matter. */
+/** The active courses of the person behind this request, confirmed by Supabase. */
 async function visitorCourses(): Promise<string[]> {
-  if (!LANGUAGES_FOR_SOME) return [];
   try {
     const supabase = await createSupabaseServerClient();
     const { data } = await supabase.auth.getUser();
@@ -24,5 +24,8 @@ async function visitorCourses(): Promise<string[]> {
     return [];
   }
 }
-export const languagesOpenForVisitor = async () => languagesOpenFor(await visitorCourses());
-export const voicesOpenForVisitor = async () => voicesOpenFor(await visitorCourses());
+/** Not looked up while it would not matter. */
+const coursesIfNeeded = async () => (LANGUAGES_FOR_SOME ? visitorCourses() : []);
+export const languagesOpenForVisitor = async () => languagesOpenFor(await coursesIfNeeded());
+export const voicesOpenForVisitor = async () => voicesOpenFor(await coursesIfNeeded());
+export const visitorHasLevel1 = async () => opensCourse(await visitorCourses(), LEVEL_1_ID);

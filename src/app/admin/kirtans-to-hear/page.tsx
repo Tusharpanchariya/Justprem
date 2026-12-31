@@ -1,11 +1,10 @@
 "use client";
 import { useAdminData } from "@/hooks/useAdminData";
 import { AdminPage, ADMIN_BUTTON, ADMIN_CARD, ADMIN_FIELD, adminDate } from "@/components/admin/AdminPage";
-import { LEVEL_1_KIRTANS } from "@/data/kirtansLevel1";
 type Item = {
   id: string;
   name: string;
-  kirtan_id: string;
+  kirtan?: string;
   words: string;
   status: string;
   teacher_words: string;
@@ -37,7 +36,7 @@ export default function Page() {
           }}
         >
           <h2>
-            {r.name} · {LEVEL_1_KIRTANS.find((k) => k.id === r.kirtan_id)?.title} · {adminDate(r.created_at)} ·{" "}
+            {r.name} · {r.kirtan} · {adminDate(r.created_at)} ·{" "}
             {r.status}
           </h2>
           <p>{r.words}</p>

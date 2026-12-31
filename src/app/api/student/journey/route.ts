@@ -69,6 +69,7 @@ async function journey(request: Request) {
       : null;
     const latest = Math.max(...progress.data.map((p) => Date.parse(p.last_accessed_at)));
     return jsonWithDeviceCookie(ctx, {
+      kirtans: LEVEL_1_KIRTANS.map(({ id, title }) => ({ id, title })),
       name: ctx.profile.fullName,
       email: ctx.profile.email,
       completed,

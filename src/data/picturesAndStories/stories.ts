@@ -25,6 +25,13 @@ export type Story = {
   sourceNote?: string;
 };
 
+/** What the library page gets from /api/student/stories. */
+export type StoryLibrary = {
+  stories: Story[];
+  books: Record<StoryBook, { name: string; note: string }>;
+  kirtans: { id: string; title: string; dev: string; iast: string; meaning: string }[];
+};
+
 export const STORY_BOOKS: Record<StoryBook, { name: string; note: string }> = {
   gita: {
     name: "Bhagavad Gītā",
