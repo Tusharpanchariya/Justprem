@@ -24,6 +24,9 @@ export const COURSE_OFFER = {
 export const PAYPAL_COURSE_FEE_ENABLED: boolean = false;
 export const PAYPAL_COURSE_FEE_PERCENT = 6;
 
+/** A private lesson on Zoom. Level 1 students can add one; Level 2 has some included. */
+export const LIVE_LESSON = { priceEUR: 50, priceINR: 5000, minutes: 90, includedInLevel2: 4 };
+
 export type CourseProduct = {
   id: string;
   level: string;

@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { CourseInterestRegistration } from "@/components/course/CourseInterestRegistration";
 import { CourseOfferNote, CoursePrice } from "@/components/course/CoursePrice";
+import { LiveLessons } from "@/components/course/LiveLessons";
 import { Level2Enroll } from "@/components/course/Level2Enroll";
 import { COURSE_OFFERS } from "@/data/courseOffers";
 import { COURSE_INTEREST_DETAILS, isCourseComingSoon } from "@/lib/courseAvailability";
@@ -42,6 +43,8 @@ export default function SoundOfDevotionLevel2Page() {
             <Level2Enroll />
           </div>
         </div>
+
+        <div className="mx-auto mt-20 max-w-4xl md:mt-28"><LiveLessons included /></div>
       </div>
     </div>
   );

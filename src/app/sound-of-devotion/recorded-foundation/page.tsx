@@ -8,6 +8,7 @@ import { CourseCurriculumAccordion } from "@/components/course/CourseCurriculumA
 import { CourseFAQ } from "@/components/course/CourseFAQ";
 import { CourseInterestRegistration } from "@/components/course/CourseInterestRegistration";
 import { EnrollmentNotice } from "@/components/course/EnrollmentNotice";
+import { LiveLessons } from "@/components/course/LiveLessons";
 import { useCourseEnrollment } from "@/hooks/useCourseEnrollment";
 import { COURSE_INTEREST_DETAILS, isCourseComingSoon } from "@/lib/courseAvailability";
 import { LEVEL_1_ID } from "@/lib/coursePricing";
@@ -31,6 +32,8 @@ function RecordedFoundationPage() {
           isOpening={checking}
           onSelectLockedLesson={() => void enroll()}
         />
+
+        <LiveLessons />
 
         <BookOffer />
 

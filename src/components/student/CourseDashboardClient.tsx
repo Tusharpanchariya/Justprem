@@ -1,6 +1,7 @@
 "use client";
 
 import { Level2Invitation } from "@/components/student/Level2Invitation";
+import { LiveLessonsCard } from "@/components/course/LiveLessons";
 import { PdfDialog } from "@/components/student/PdfDialog";
 import { findLevel1Pdf, useLevel1Pdfs } from "@/hooks/useLevel1Pdfs";
 import { MODULE_PDF_KEYS } from "@/lib/student/level1Pdfs";
@@ -96,7 +97,7 @@ function Level2Strip() {
   return (
     <section aria-label={course.name} className="flex shrink-0 flex-wrap items-center gap-x-5 gap-y-1 border-l-[3px] border-[var(--jp-copper)] bg-[var(--jp-surface)] px-5 py-3">
       <h2 className="font-serif text-xl text-[var(--jp-ink)]">{course.level} · {course.name}</h2>
-      <p className="text-sm text-[var(--jp-muted)]">Your place is saved. Your lessons will appear here, and we will write to you about your four private lessons.</p>
+      <p className="text-sm text-[var(--jp-muted)]">Your place is saved. Your lessons will appear here, and your four private lessons are waiting below.</p>
     </section>
   );
 }
@@ -152,7 +153,7 @@ export function CourseDashboardClient({ initialData: data }: { initialData: Dash
       pageContext="My course"
     >
       {/* A student who only has Level 2 sees only Level 2. */}
-      {hasLevel2 && !data.enrolled ? <Level2Strip /> : (
+      {hasLevel2 && !data.enrolled ? <div className="grid gap-5"><Level2Strip /><LiveLessonsCard included /></div> : (
       <div className="flex h-full min-h-[34rem] flex-col gap-4 lg:gap-5">
         {hasLevel2 && <Level2Strip />}
         <section
@@ -370,6 +371,7 @@ export function CourseDashboardClient({ initialData: data }: { initialData: Dash
             </ul>
           </section>
         )}
+        {data.enrolled && <LiveLessonsCard included={hasLevel2} />}
         {data.enrolled && !hasLevel2 && <Level2Invitation className="mt-4 shrink-0" />}
         {pdfOpen && modulePdf && <PdfDialog pdf={modulePdf} onClose={() => setPdfOpen(false)} />}
       </div>
