@@ -62,7 +62,7 @@ export function PDFHandbookSection() {
               <div className="pt-3 border-t border-charcoal/10 space-y-1">
                 {sec.highlights.map((h, i) => (
                   <div key={i} className="flex items-center gap-1.5 text-[11px] text-charcoal/70">
-                    <span className="text-[#3f604b]">•</span>
+                    <span className="text-[#35492f]">•</span>
                     <span className="truncate">{h}</span>
                   </div>
                 ))}
@@ -74,7 +74,7 @@ export function PDFHandbookSection() {
         {/* Bottom Download Preview Box */}
         <div className="mt-12 p-6 md:p-8 bg-ivory border border-charcoal/15 flex flex-col sm:flex-row sm:items-center justify-between gap-6 shadow-sm">
           <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded bg-[#3f604b]/10 text-[#3f604b] flex items-center justify-center shrink-0">
+            <div className="w-12 h-12 rounded bg-[#35492f]/10 text-[#35492f] flex items-center justify-center shrink-0">
               <FileText className="w-6 h-6" />
             </div>
             <div>

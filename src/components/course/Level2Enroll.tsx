@@ -16,11 +16,11 @@ export function Level2Enroll({ courseId = LEVEL_2_ID, dark = true }: { courseId?
     <>
       {notice && <EnrollmentNotice message={notice} onDismiss={clearNotice} />}
       <div className="space-y-3">
-        <button type="button" onClick={() => void enroll()} disabled={checking} className={`${BUTTON} ${dark ? "bg-[#efd09a] text-forest hover:bg-ivory" : "bg-[#14281b] text-ivory hover:bg-forest"}`}>
+        <button type="button" onClick={() => void enroll()} disabled={checking} className={`${BUTTON} ${dark ? "bg-[#efd09a] text-forest hover:bg-ivory" : "bg-[#35492f] text-ivory hover:bg-forest"}`}>
           {checking ? "One moment…" : <>Register now ·&nbsp;<CourseAmount courseId={courseId} /></>}
         </button>
         {hasInstallments(courseId) && (
-          <button type="button" onClick={() => void enroll(true)} disabled={checking} className={`${BUTTON} border ${dark ? "border-[#efd09a]/60 text-[#efd09a] hover:bg-white/10" : "border-[#3f604b] text-[#3f604b] hover:bg-white/60"}`}>
+          <button type="button" onClick={() => void enroll(true)} disabled={checking} className={`${BUTTON} border ${dark ? "border-[#efd09a]/60 text-[#efd09a] hover:bg-white/10" : "border-[#35492f] text-[#35492f] hover:bg-white/60"}`}>
             Pay in 2 or 3 months
           </button>
         )}

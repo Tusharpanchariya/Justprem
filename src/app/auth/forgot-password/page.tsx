@@ -41,7 +41,7 @@ function ForgotPasswordContent() {
   return (
     <main className="min-h-screen bg-ivory px-6 pb-24 pt-32 text-charcoal">
       <div className="mx-auto max-w-md border border-charcoal/15 bg-white/70 p-8 shadow-sm">
-        <LogoHeart className="mb-4 h-12 text-[#3f604b]" />
+        <LogoHeart className="mb-4 h-12 text-[#35492f]" />
         <p className="text-[10px] uppercase tracking-[0.22em] text-[#ad684d]">JustPrem Academy</p>
         <h1 className="mt-2 font-serif text-3xl text-charcoal">Reset Password</h1>
         <p className="mt-2 text-xs leading-relaxed text-charcoal/70">
@@ -49,7 +49,7 @@ function ForgotPasswordContent() {
         </p>
 
         {error && <p role="alert" className="mt-4 border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-800">{error}</p>}
-        {message && <p role="status" className="mt-4 border border-[#3f604b]/30 bg-[#3f604b]/10 px-3.5 py-2.5 text-xs text-forest">{message}</p>}
+        {message && <p role="status" className="mt-4 border border-[#35492f]/30 bg-[#35492f]/10 px-3.5 py-2.5 text-xs text-forest">{message}</p>}
 
         <form onSubmit={(e) => void handleSubmit(e)} className="mt-6 space-y-4">
           <div>
@@ -63,20 +63,20 @@ function ForgotPasswordContent() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
-              className="w-full border border-charcoal/20 bg-ivory/60 px-3.5 py-2.5 text-sm focus:border-[#3f604b] focus:outline-none"
+              className="w-full border border-charcoal/20 bg-ivory/60 px-3.5 py-2.5 text-sm focus:border-[#35492f] focus:outline-none"
             />
           </div>
           <button
             type="submit"
             disabled={loading}
-            className="min-h-11 w-full bg-[#3f604b] px-5 py-3 text-xs uppercase tracking-[0.18em] text-ivory transition-colors hover:bg-forest disabled:opacity-60"
+            className="min-h-11 w-full bg-[#35492f] px-5 py-3 text-xs uppercase tracking-[0.18em] text-ivory transition-colors hover:bg-forest disabled:opacity-60"
           >
             {loading ? "Sending Reset Link…" : "Send Password Reset Link"}
           </button>
         </form>
 
         <p className="mt-6 border-t border-charcoal/10 pt-5 text-center text-xs text-charcoal/70">
-          <Link href={`/auth/login?next=${encodeURIComponent(nextPath)}`} className="font-medium text-[#3f604b] underline">
+          <Link href={`/auth/login?next=${encodeURIComponent(nextPath)}`} className="font-medium text-[#35492f] underline">
             Back to Sign In
           </Link>
         </p>
