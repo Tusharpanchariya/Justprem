@@ -40,7 +40,7 @@ export function TablaSelector({
               {currentTaal.name} ({currentTaal.vibhagStructure})
             </strong>
           </label>
-          <span className="text-[11px] font-semibold text-[#1b4431]">
+          <span className="text-[11px] font-semibold text-[#1b4648]">
             {currentTaal.totalMatras} Matras
           </span>
         </div>
@@ -69,7 +69,7 @@ export function TablaSelector({
       {currentTaal.variations.length > 1 && onSelectVariation && (
         <div className="pt-1">
           <div className="flex items-center justify-between mb-1.5">
-            <span className="text-[11px] font-bold text-[#1b3023] uppercase tracking-wider flex items-center gap-1">
+            <span className="text-[11px] font-bold text-[#1b2f30] uppercase tracking-wider flex items-center gap-1">
               <Sparkles className="w-3 h-3 text-[#ad684d]" />
               Theka Style / Variation:
             </span>

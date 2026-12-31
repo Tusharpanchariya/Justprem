@@ -21,7 +21,7 @@ export function TablaTuningControl({
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between">
-        <span className="text-xs font-bold text-[#1b3023] uppercase tracking-wider flex items-center gap-1.5">
+        <span className="text-xs font-bold text-[#1b2f30] uppercase tracking-wider flex items-center gap-1.5">
           <Disc3 className="w-3.5 h-3.5 text-[#ad684d]" />
           Dayan Pitch Tuning (12 Scales)
         </span>

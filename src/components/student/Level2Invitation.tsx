@@ -7,7 +7,7 @@ import { getHarmoniumImageUrl } from "@/lib/media/harmoniumImages";
 export function Level2Invitation({ className = "" }: { className?: string }) {
   const { level, name, route } = COURSES[LEVEL_2_ID];
   return (
-    <section aria-label={`${level}, ${name}`} className={`grid overflow-hidden bg-[#1b4431] text-[#F7F5EF] md:grid-cols-[2fr_3fr] ${className}`}>
+    <section aria-label={`${level}, ${name}`} className={`grid overflow-hidden bg-[#1b4648] text-[#F7F5EF] md:grid-cols-[2fr_3fr] ${className}`}>
       <div className="relative min-h-56 md:min-h-full">
         <Image src={getHarmoniumImageUrl("mainpage.JPG")} alt="Your teachers with their harmoniums" fill sizes="(min-width: 768px) 40vw, 100vw" className="object-cover" />
       </div>
@@ -20,7 +20,7 @@ export function Level2Invitation({ className = "" }: { className?: string }) {
         <p className="mt-3 text-base leading-7 text-white/90">
           In {name} we go deeper into the feeling behind the music, with new kirtans, richer chords and a teacher beside you. There is no rush. Come when your heart says yes.
         </p>
-        <Link href={route} className="mt-6 inline-flex min-h-11 items-center bg-[#F0B27F] px-6 text-base font-medium text-[#0c2216] transition-colors hover:bg-[#F7F5EF]">
+        <Link href={route} className="mt-6 inline-flex min-h-11 items-center bg-[#F0B27F] px-6 text-base font-medium text-[#0a2022] transition-colors hover:bg-[#F7F5EF]">
           See what is inside Level 2
         </Link>
       </div>

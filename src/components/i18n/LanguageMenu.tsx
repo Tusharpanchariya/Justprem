@@ -64,7 +64,7 @@ export function LanguageMenu({ className = "", icon = false, up = false, request
                         setOpen(false);
                       }}
                       className={`flex min-h-11 w-full cursor-pointer items-center justify-between gap-6 px-4 text-left text-sm normal-case tracking-normal transition-colors hover:bg-[#EBEFE5] ${
-                        item.id === language ? "font-semibold text-[#1b4431]" : ""
+                        item.id === language ? "font-semibold text-[#1b4648]" : ""
                       }`}
                     >
                       {item.name}
@@ -77,7 +77,7 @@ export function LanguageMenu({ className = "", icon = false, up = false, request
           ))}
           {request && voices && (
             <div className="sticky -bottom-1.5 mt-1.5 border-t border-[#E5E8E2] bg-white py-1.5">
-              <Link href="/student/help#language" onClick={() => setOpen(false)} className="flex min-h-11 items-center px-4 text-sm font-medium text-[#1b4431] transition-colors hover:bg-[#EBEFE5]">
+              <Link href="/student/help#language" onClick={() => setOpen(false)} className="flex min-h-11 items-center px-4 text-sm font-medium text-[#1b4648] transition-colors hover:bg-[#EBEFE5]">
                 Request another language
               </Link>
             </div>

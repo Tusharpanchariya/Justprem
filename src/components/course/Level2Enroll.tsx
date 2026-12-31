@@ -15,11 +15,11 @@ export function Level2Enroll({ courseId = LEVEL_2_ID, dark = true }: { courseId?
     <>
       {notice && <EnrollmentNotice message={notice} onDismiss={clearNotice} />}
       <div className="space-y-3">
-        <button type="button" onClick={() => void enroll()} disabled={checking} className={`${BUTTON} ${dark ? "bg-[#efd09a] text-forest hover:bg-ivory" : "bg-[#1b4431] text-ivory hover:bg-forest"}`}>
+        <button type="button" onClick={() => void enroll()} disabled={checking} className={`${BUTTON} ${dark ? "bg-[#efd09a] text-forest hover:bg-ivory" : "bg-[#1b4648] text-ivory hover:bg-forest"}`}>
           {checking ? "One moment…" : "Register now"}
         </button>
         {hasInstallments(courseId) && (
-          <button type="button" onClick={() => void enroll(true)} disabled={checking} className={`${BUTTON} border ${dark ? "border-[#efd09a]/60 text-[#efd09a] hover:bg-white/10" : "border-[#1b4431] text-[#1b4431] hover:bg-white/60"}`}>
+          <button type="button" onClick={() => void enroll(true)} disabled={checking} className={`${BUTTON} border ${dark ? "border-[#efd09a]/60 text-[#efd09a] hover:bg-white/10" : "border-[#1b4648] text-[#1b4648] hover:bg-white/60"}`}>
             Pay in installments
           </button>
         )}

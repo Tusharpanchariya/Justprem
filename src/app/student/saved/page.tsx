@@ -69,7 +69,7 @@ export default function SavedLessonsPage() {
               const href = `/student/courses/${data!.course.id}/lessons/${lesson.id}`;
               return (
                 <li key={lesson.id} className="min-w-0">
-                  <Link href={href} prefetch={false} tabIndex={-1} aria-hidden="true" className="relative block aspect-video overflow-hidden bg-[#0c2216]">
+                  <Link href={href} prefetch={false} tabIndex={-1} aria-hidden="true" className="relative block aspect-video overflow-hidden bg-[#0a2022]">
                     <LessonThumb lessonId={lesson.id} sizes="(min-width: 1024px) 340px, (min-width: 640px) 50vw, 100vw" />
                   </Link>
                   <div className="flex items-start pt-1">

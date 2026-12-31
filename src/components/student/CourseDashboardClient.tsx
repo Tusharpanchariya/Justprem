@@ -160,7 +160,7 @@ export function CourseDashboardClient({ initialData: data }: { initialData: Dash
         {hasLevel2 && <Level2Strip withLessons={withLessons} />}
         <section
           aria-label="Continue"
-          className="flex shrink-0 flex-col overflow-hidden bg-gradient-to-br from-[#1b4431] via-[#143625] to-[#0c2216] text-[#F7F5EF] lg:flex-row-reverse"
+          className="flex shrink-0 flex-col overflow-hidden bg-gradient-to-br from-[#1b4648] via-[#133437] to-[#0a2022] text-[#F7F5EF] lg:flex-row-reverse"
         >
           <Link
             href={nextId ? lessonHref(nextId) : ENROLL_URL}
@@ -218,7 +218,7 @@ export function CourseDashboardClient({ initialData: data }: { initialData: Dash
             {(!data.enrolled || nextId) && (
               <Link
                 href={data.enrolled && nextId ? lessonHref(nextId) : ENROLL_URL}
-                className="inline-flex min-h-11 items-center justify-center gap-2 self-start bg-[#F0B27F] px-6 text-base font-medium text-[#0c2216] transition-colors hover:bg-[#F7F5EF]"
+                className="inline-flex min-h-11 items-center justify-center gap-2 self-start bg-[#F0B27F] px-6 text-base font-medium text-[#0a2022] transition-colors hover:bg-[#F7F5EF]"
               >
                 {data.enrolled && <Play aria-hidden="true" className="h-4 w-4 fill-current" />}
                 {!data.enrolled
@@ -326,27 +326,27 @@ export function CourseDashboardClient({ initialData: data }: { initialData: Dash
                       aria-label={`${lesson.lesson_number} ${lesson.title}, ${waiting ? "not open yet" : lesson.status}`}
                       className="group block text-[var(--jp-ink)]"
                     >
-                      <span className="relative block aspect-video overflow-hidden bg-[#0c2216]">
+                      <span className="relative block aspect-video overflow-hidden bg-[#0a2022]">
                         <LessonThumb
                           lessonId={lesson.id}
                           sizes="(min-width: 1024px) 248px, (min-width: 640px) 50vw, 100vw"
                           className={`transition-transform duration-500 group-hover:scale-105 ${locked ? "opacity-60" : ""}`}
                         />
-                        <span className={`absolute inset-0 flex items-center justify-center bg-[#0a1a15]/25 transition-opacity ${locked ? "" : "opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100"}`}>
+                        <span className={`absolute inset-0 flex items-center justify-center bg-[#0a191a]/25 transition-opacity ${locked ? "" : "opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100"}`}>
                           <span className="jp-player-play flex h-12 w-12 items-center justify-center rounded-full">
                             <Icon aria-hidden="true" className={`h-5 w-5 ${locked ? "" : "ml-0.5 fill-current"}`} />
                           </span>
                         </span>
                         {done && (
-                          <span className="absolute left-2 top-2 inline-flex items-center gap-1 bg-[#1b4431] px-2 py-0.5 text-sm text-white">
+                          <span className="absolute left-2 top-2 inline-flex items-center gap-1 bg-[#1b4648] px-2 py-0.5 text-sm text-white">
                             <Check aria-hidden="true" className="h-3.5 w-3.5" /> Done
                           </span>
                         )}
                         {lesson.id === nextId && data.enrolled && (
-                          <span className="absolute left-2 top-2 bg-[#F0B27F] px-2 py-0.5 text-sm font-medium text-[#0c2216]">Up next</span>
+                          <span className="absolute left-2 top-2 bg-[#F0B27F] px-2 py-0.5 text-sm font-medium text-[#0a2022]">Up next</span>
                         )}
                         {lesson.duration_seconds > 0 && (
-                          <span className="absolute bottom-2 right-2 bg-[#0a1a15]/80 px-1.5 text-sm tabular-nums text-white">
+                          <span className="absolute bottom-2 right-2 bg-[#0a191a]/80 px-1.5 text-sm tabular-nums text-white">
                             {Math.floor(lesson.duration_seconds / 60)}:{String(lesson.duration_seconds % 60).padStart(2, "0")}
                           </span>
                         )}

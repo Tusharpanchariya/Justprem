@@ -101,7 +101,7 @@ export const COURSE_PILLARS = [
       title: "Meet Your Harmonium & Find Your Voice",
       description:
       "Get comfortable with your instrument, recognise the notes, explore simple vocal practice and sing along at your own pace.",
-    color: "#1b4431",
+    color: "#1b4648",
   },
   {
     number: "03",

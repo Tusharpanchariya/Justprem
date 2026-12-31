@@ -112,7 +112,7 @@ function LoginContent() {
   return (
     <main className="min-h-screen bg-ivory px-4 pb-10 pt-24 text-charcoal sm:px-6 sm:pt-28">
       <div className="mx-auto max-w-md border border-charcoal/15 bg-white/70 p-5 shadow-sm sm:p-8">
-        <LogoHeart className="mb-4 h-12 text-[#1b4431]" />
+        <LogoHeart className="mb-4 h-12 text-[#1b4648]" />
         <p className="text-xs uppercase tracking-[0.22em] text-[#ad684d]">JustPrem Academy</p>
         <h1 className="mt-2 font-serif text-3xl text-charcoal">Student Sign In</h1>
         <p className="mt-2 text-sm leading-relaxed text-charcoal/70">
@@ -153,10 +153,10 @@ function LoginContent() {
                 required
                 value={code}
                 onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 8))}
-                className="w-full border border-charcoal/20 bg-ivory/60 px-3.5 py-2.5 text-center text-2xl tracking-[0.3em] focus:border-[#1b4431] focus:outline-none"
+                className="w-full border border-charcoal/20 bg-ivory/60 px-3.5 py-2.5 text-center text-2xl tracking-[0.3em] focus:border-[#1b4648] focus:outline-none"
               />
             </div>
-            <button type="submit" disabled={loading || code.length < 6} className="min-h-11 w-full bg-[#1b4431] px-5 py-3 text-sm uppercase tracking-[0.18em] text-ivory transition-colors hover:bg-forest disabled:opacity-60">
+            <button type="submit" disabled={loading || code.length < 6} className="min-h-11 w-full bg-[#1b4648] px-5 py-3 text-sm uppercase tracking-[0.18em] text-ivory transition-colors hover:bg-forest disabled:opacity-60">
               {loading ? "One moment…" : "Open my course"}
             </button>
             <div className="flex flex-wrap justify-between gap-x-6">
@@ -178,7 +178,7 @@ function LoginContent() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
-              className="w-full border border-charcoal/20 bg-ivory/60 px-3.5 py-2.5 text-sm focus:border-[#1b4431] focus:outline-none"
+              className="w-full border border-charcoal/20 bg-ivory/60 px-3.5 py-2.5 text-sm focus:border-[#1b4648] focus:outline-none"
             />
           </div>
 
@@ -199,14 +199,14 @@ function LoginContent() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Your password"
-              className="w-full border border-charcoal/20 bg-ivory/60 px-3.5 py-2.5 text-sm focus:border-[#1b4431] focus:outline-none"
+              className="w-full border border-charcoal/20 bg-ivory/60 px-3.5 py-2.5 text-sm focus:border-[#1b4648] focus:outline-none"
             />
           </div>
 
           <button
             type="submit"
             disabled={loading || googleLoading}
-            className="min-h-11 w-full bg-[#1b4431] px-5 py-3 text-sm uppercase tracking-[0.18em] text-ivory transition-colors hover:bg-forest disabled:opacity-60"
+            className="min-h-11 w-full bg-[#1b4648] px-5 py-3 text-sm uppercase tracking-[0.18em] text-ivory transition-colors hover:bg-forest disabled:opacity-60"
           >
             {loading ? "Signing In…" : "Sign In"}
           </button>
@@ -214,7 +214,7 @@ function LoginContent() {
             type="button"
             disabled={loading || googleLoading}
             onClick={() => void sendCode()}
-            className="min-h-11 w-full border border-[#1b4431] px-5 py-3 text-sm text-[#3f5749] transition-colors hover:bg-[#1b4431]/10 disabled:opacity-60"
+            className="min-h-11 w-full border border-[#1b4648] px-5 py-3 text-sm text-[#3f5657] transition-colors hover:bg-[#1b4648]/10 disabled:opacity-60"
           >
             No password? Email me a code
           </button>
@@ -223,7 +223,7 @@ function LoginContent() {
 
         <p className="mt-6 border-t border-charcoal/10 pt-5 text-center text-sm text-charcoal/70">
           New to JustPrem Academy?{" "}
-          <Link href={signupHref} className="font-medium text-[#1b4431] underline underline-offset-4">
+          <Link href={signupHref} className="font-medium text-[#1b4648] underline underline-offset-4">
             Create Student Account
           </Link>
         </p>

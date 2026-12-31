@@ -95,7 +95,7 @@ export function TaalVisualizer({
                 <>
                   <span>{currentMatraDef.displayBol}</span>
                   {activeSubBol && activeSubBol !== currentMatraDef.displayBol && (
-                    <span className="text-[15px] font-sans font-bold text-[#365843] ml-1.5 opacity-90">
+                    <span className="text-[15px] font-sans font-bold text-[#365758] ml-1.5 opacity-90">
                       [{activeSubBol}]
                     </span>
                   )}

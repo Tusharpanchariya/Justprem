@@ -10,7 +10,7 @@ function FreeInsteadOf({ priceEUR }: { priceEUR: number }) {
   return (
     <p className="shrink-0 text-right">
       <s className="block text-sm text-charcoal/70">{formatEUR(priceEUR)}</s>
-      <span className="text-base font-medium text-[#1b4431]">Free</span>
+      <span className="text-base font-medium text-[#1b4648]">Free</span>
     </p>
   );
 }

@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 @theme inline {
-  --color-forest: #0a1a15;
+  --color-forest: #0a191a;
   --color-charcoal: #2f3330;
   --color-ivory: #f7f5ef;
   --color-sage: #dbe5df;
@@ -57,17 +57,17 @@ button, a, input, select, textarea {
   --jp-bg-secondary: #F0F1EC;
   --jp-surface: #FFFFFF;
   --jp-surface-soft: #F0F1EC;
-  --jp-sidebar: #0f2a1c;
-  --jp-sidebar-active: #1b4431;
+  --jp-sidebar: #0d282a;
+  --jp-sidebar-active: #1b4648;
   --jp-sidebar-text: #F7F7F3;
   --jp-border: #E5E8E2;
   --jp-ink: #252B28;
   --jp-muted: #6B746E;
-  --jp-accent: #1b4431;
+  --jp-accent: #1b4648;
   --jp-accent-ink: var(--jp-accent);
   --jp-on-accent: #FFFFFF;
   --jp-on-active: #FFFFFF;
-  --jp-deep: #0f2a1c;
+  --jp-deep: #0d282a;
   --jp-copper: #B98559;
   --jp-copper-ink: #8C5E37;
   --jp-terracotta: #A9634C;
@@ -98,14 +98,14 @@ button, a, input, select, textarea {
   --jp-surface: #1F2B26;
   --jp-surface-soft: #26342E;
   --jp-sidebar: #111916;
-  --jp-sidebar-active: #1b4431;
+  --jp-sidebar-active: #1b4648;
   --jp-sidebar-text: #F7F7F3;
   --jp-border: #2F3E38;
   --jp-ink: #F2F3EE;
   --jp-muted: #A9B3AD;
   --jp-accent: #90AB85;
   --jp-on-accent: #111916;
-  --jp-deep: #0f2a1c;
+  --jp-deep: #0d282a;
   --jp-copper: #C9966B;
   --jp-copper-ink: #DEC09F;
   --jp-terracotta: #D18E77;
@@ -120,7 +120,7 @@ button, a, input, select, textarea {
 
 /* The six colours: buttons, lines and the active menu item. Sage is the default above.
    Text on Marigold and Brass is dark, and the same colour used as text has a deeper shade. */
-.jp-student-portal[data-jp-colour="himalaya"] { --jp-accent: #173F42; --jp-deep: #0E2B2E; --jp-sidebar-active: #1E5458; --jp-sage: #E4EDED; }
+.jp-student-portal[data-jp-colour="himalaya"] { --jp-accent: #1F4564; --jp-deep: #12304A; --jp-sidebar-active: #285A80; --jp-sage: #E4EBF2; }
 .jp-student-portal[data-jp-colour="marigold"] { --jp-accent: #E08A2B; --jp-accent-ink: #8F4F0B; --jp-on-accent: #2B1A05; --jp-on-active: #2B1A05; --jp-deep: #C97517; --jp-sidebar-active: #E08A2B; --jp-sage: #FBEFDF; }
 .jp-student-portal[data-jp-colour="bhakti"] { --jp-accent: #6B2A36; --jp-deep: #4E1C26; --jp-sidebar-active: #6B2A36; --jp-sage: #F5E8EA; }
 .jp-student-portal[data-jp-colour="harmonium"] { --jp-accent: #6D2C6E; --jp-deep: #501E51; --jp-sidebar-active: #6D2C6E; --jp-sage: #F3E7F3; }
@@ -415,7 +415,7 @@ button, a, input, select, textarea {
   inset: -0.75rem;
   width: calc(100% + 1.5rem);
   height: calc(100% + 1.5rem);
-  background: linear-gradient(115deg, #d6864d, #dba9a0 38%, #dbe5df 62%, #1b4431);
+  background: linear-gradient(115deg, #d6864d, #dba9a0 38%, #dbe5df 62%, #1b4648);
   filter: blur(28px) saturate(1.7);
   opacity: 0.6;
   pointer-events: none;
@@ -428,7 +428,7 @@ button, a, input, select, textarea {
   from { box-shadow: 0 0 0 0 rgb(214 134 77 / 0.55); }
   70%, to { box-shadow: 0 0 0 1.75rem rgb(214 134 77 / 0); }
 }
-.jp-player-bar { background: linear-gradient(90deg, #0a1a15, #0f2a1c 55%, #3f2a1f); }
+.jp-player-bar { background: linear-gradient(90deg, #0a191a, #0d282a 55%, #3f2a1f); }
 :fullscreen .jp-player-bar { background: rgb(10 26 21 / 0.82); }
 .jp-player-end { background: linear-gradient(135deg, rgb(142 82 57 / 0.78), rgb(10 26 21 / 0.82)); }
 .jp-player-wait {
@@ -599,6 +599,6 @@ html:lang(zh) :is(h1, h2, h3) {
 
 /* The deep glazed green of the Level 2 cards, with a fine bronze rim. */
 .jp-glaze {
-  background: radial-gradient(120% 75% at 22% 0%, #1f5239 0%, #153c29 45%, #0c2618 100%);
+  background: radial-gradient(120% 75% at 22% 0%, #1f5355 0%, #143b3e 45%, #0a2426 100%);
   box-shadow: inset 0 0 0 1px #8a734680;
 }
