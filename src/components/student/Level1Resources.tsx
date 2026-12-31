@@ -3,12 +3,13 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Download, FileText } from "lucide-react";
+import { EssentialMantras } from "@/components/student/EssentialMantras";
 import { PdfDialog } from "@/components/student/PdfDialog";
 import { PdfCover, pdfUrl } from "@/components/student/PdfViewer";
 import { PortalBanner, PortalEmptyState, PortalLoadingSkeleton, PortalSurface } from "@/components/student/PortalUI";
 import { COURSE_MODULES } from "@/data/courseData";
 import { findLevel1Pdf, useLevel1Pdfs } from "@/hooks/useLevel1Pdfs";
-import { LEVEL_1_BOOK_COVERS, LEVEL_1_LESSON_PDFS, LEVEL_1_STUDY_BOOK, WEEKLY_PDFS, type Level1Pdf } from "@/lib/student/level1Pdfs";
+import { ESSENTIAL_MANTRAS, LEVEL_1_BOOK_COVERS, LEVEL_1_LESSON_PDFS, LEVEL_1_STUDY_BOOK, WEEKLY_PDFS, type Level1Pdf } from "@/lib/student/level1Pdfs";
 
 /** The study book, the lesson PDFs in five sections with the names and the order of My Courses, then the Level One book. */
 export function Level1Resources() {
@@ -63,6 +64,13 @@ export function Level1Resources() {
           </section>
         );
       })}
+
+      {available.has(ESSENTIAL_MANTRAS.key) && (
+        <section aria-labelledby="essential-mantras">
+          <h2 id="essential-mantras" className="font-serif text-xl text-[var(--jp-ink)] sm:text-2xl">Essential Mantras</h2>
+          <EssentialMantras heading={false} onOpen={() => setOpen(ESSENTIAL_MANTRAS)} className="mt-3" />
+        </section>
+      )}
 
       {covers.length > 0 && (
         <section aria-labelledby="level-one-book">

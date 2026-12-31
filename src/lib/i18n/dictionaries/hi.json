@@ -1225,7 +1225,11 @@
   "Your country and time": "आपका देश और समय",
   "Search for a country or city": "देश या शहर खोजें",
   "Countries": "देश",
-  "Nothing found. Try your country, or a big city near you.": "कुछ नहीं मिला। अपना देश या पास का कोई बड़ा शहर खोजें।"
+  "Nothing found. Try your country, or a big city near you.": "कुछ नहीं मिला। अपना देश या पास का कोई बड़ा शहर खोजें।",
+  "Essential Mantras": "आवश्यक मंत्र",
+  "Ten Essential Mantras": "दस आवश्यक मंत्र",
+  "Ten mantras for daily life. Each one opens inside an old painting, with its meaning, a small practice and the kirtan to sing after it.": "रोज़ के जीवन के लिए दस मंत्र। हर मंत्र एक पुराने चित्र के भीतर खुलता है, अपने अर्थ, एक छोटे अभ्यास और उसके बाद गाए जाने वाले कीर्तन के साथ।",
+  "Open the book": "किताब खोलें"
  },
  "patterns": {
   "video": "वीडियो: ",

@@ -1225,7 +1225,11 @@
   "Your country and time": "お住まいの国と時刻",
   "Search for a country or city": "国または都市を検索",
   "Countries": "国",
-  "Nothing found. Try your country, or a big city near you.": "見つかりませんでした。国名、または近くの大きな都市でお試しください。"
+  "Nothing found. Try your country, or a big city near you.": "見つかりませんでした。国名、または近くの大きな都市でお試しください。",
+  "Essential Mantras": "大切なマントラ",
+  "Ten Essential Mantras": "大切な10のマントラ",
+  "Ten mantras for daily life. Each one opens inside an old painting, with its meaning, a small practice and the kirtan to sing after it.": "毎日の暮らしのための10のマントラ。それぞれが古い絵画の中にひらき、意味、小さな練習、そのあとに歌うキルタンが添えられています。",
+  "Open the book": "本を開く"
  },
  "patterns": {
   "video": "動画：",

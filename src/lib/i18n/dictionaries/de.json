@@ -1225,7 +1225,11 @@
   "Your country and time": "Dein Land und deine Uhrzeit",
   "Search for a country or city": "Land oder Stadt suchen",
   "Countries": "Länder",
-  "Nothing found. Try your country, or a big city near you.": "Nichts gefunden. Versuche es mit deinem Land oder einer großen Stadt in deiner Nähe."
+  "Nothing found. Try your country, or a big city near you.": "Nichts gefunden. Versuche es mit deinem Land oder einer großen Stadt in deiner Nähe.",
+  "Essential Mantras": "Essenzielle Mantras",
+  "Ten Essential Mantras": "Zehn essenzielle Mantras",
+  "Ten mantras for daily life. Each one opens inside an old painting, with its meaning, a small practice and the kirtan to sing after it.": "Zehn Mantras für den Alltag. Jedes öffnet sich in einem alten Gemälde, mit seiner Bedeutung, einer kleinen Übung und dem Kirtan, der danach gesungen wird.",
+  "Open the book": "Buch öffnen"
  },
  "patterns": {
   "video": "Video: ",

@@ -39,6 +39,14 @@ export const LEVEL_1_STUDY_BOOK: Level1Pdf = {
   fileName: "Sound of Devotion - Level 1 with Kirtans.pdf",
 };
 
+/** The mantra book. It stands beside the kirtans: first the mantra is said, then its kirtan is sung. */
+export const ESSENTIAL_MANTRAS: Level1Pdf = {
+  key: "essential-mantras",
+  title: "Ten Essential Mantras",
+  description: "Ten mantras for daily life. Each one opens inside an old painting, with its meaning, a small practice and the kirtan to sing after it.",
+  fileName: "Just Prem - Ten Essential Mantras - Level 1.pdf",
+};
+
 const lessonPdf = (number: string, name: string, key = number): Level1LessonPdf => ({
   key,
   moduleId: `module-${number[0]}`,
@@ -101,7 +109,7 @@ export const WEEKLY_PDFS: Level1Pdf[] = [
   },
 ];
 
-export const LEVEL_1_PDFS: Level1Pdf[] = [...WEEKLY_PDFS, ...LEVEL_1_BOOK_COVERS, LEVEL_1_STUDY_BOOK, ...LEVEL_1_LESSON_PDFS];
+export const LEVEL_1_PDFS: Level1Pdf[] = [...WEEKLY_PDFS, ...LEVEL_1_BOOK_COVERS, LEVEL_1_STUDY_BOOK, ESSENTIAL_MANTRAS, ...LEVEL_1_LESSON_PDFS];
 
 /**
  * The lesson PDFs of modules 1 to 4 also exist in these languages, as `level-1/<language>/<key>.pdf`.

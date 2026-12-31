@@ -1228,7 +1228,11 @@
   "Your country and time": "你的國家和時間",
   "Search for a country or city": "搜尋國家或城市",
   "Countries": "國家",
-  "Nothing found. Try your country, or a big city near you.": "沒有找到。請試試你的國家，或附近的大城市。"
+  "Nothing found. Try your country, or a big city near you.": "沒有找到。請試試你的國家，或附近的大城市。",
+  "Essential Mantras": "核心真言",
+  "Ten Essential Mantras": "十個核心真言",
+  "Ten mantras for daily life. Each one opens inside an old painting, with its meaning, a small practice and the kirtan to sing after it.": "十個用於日常生活的真言。每一個都在一幅古畫中展開，附有含義、一個小練習，以及之後可以唱的 Kirtan。",
+  "Open the book": "打開這本書"
  },
  "patterns": {
   "video": "影片：",

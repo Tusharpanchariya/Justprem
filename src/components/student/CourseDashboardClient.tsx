@@ -2,14 +2,15 @@
 
 import { Level2Invitation } from "@/components/student/Level2Invitation";
 import { LiveLessonsCard } from "@/components/course/LiveLessons";
+import { EssentialMantras } from "@/components/student/EssentialMantras";
 import { PdfDialog } from "@/components/student/PdfDialog";
 import { findLevel1Pdf, useLevel1Pdfs } from "@/hooks/useLevel1Pdfs";
-import { MODULE_PDF_KEYS } from "@/lib/student/level1Pdfs";
+import { ESSENTIAL_MANTRAS, MODULE_PDF_KEYS } from "@/lib/student/level1Pdfs";
 import { useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Check, ChevronLeft, ChevronRight, Download, FileText, Lock, Play } from "lucide-react";
+import { BookOpen, Check, ChevronLeft, ChevronRight, Download, FileText, Lock, Play } from "lucide-react";
 import {
   StudentShell,
   type NotificationItem,
@@ -23,6 +24,10 @@ import { COURSES, ENROLL_URL, hasIncludedLessons, LEVEL_1_ID, LEVEL_2_ID, level2
 import { useLivePrices } from "@/hooks/useLivePrices";
 import { LIVE_LESSONS_ENABLED } from "@/lib/features";
 import { WAITING_TEXT } from "@/lib/student/lessonOrder";
+
+/** The tab of the mantra book, right after the kirtans. */
+const MANTRAS_TAB = "essential-mantras";
+const KIRTANS_MODULE = "module-5";
 
 export type DashboardData = {
   mode: "local_preview" | "authenticated";
@@ -125,6 +130,9 @@ export function CourseDashboardClient({ initialData: data }: { initialData: Dash
   const { available: pdfs, languages: pdfLanguages } = useLevel1Pdfs();
   const modulePdf = findLevel1Pdf(MODULE_PDF_KEYS[current?.id ?? ""] ?? "");
   const [pdfOpen, setPdfOpen] = useState(false);
+  const [mantrasOpen, setMantrasOpen] = useState(false);
+  const hasMantras = data.enrolled && pdfs.has(ESSENTIAL_MANTRAS.key);
+  const showMantras = hasMantras && moduleId === MANTRAS_TAB;
 
   const downloadPdf = async (resourceId: string, fromModuleId: string) => {
     setDownloadNotice("");
@@ -235,9 +243,9 @@ export function CourseDashboardClient({ initialData: data }: { initialData: Dash
           </div>
         </section>
 
-        <nav aria-label="Modules" className="flex shrink-0 gap-1 overflow-x-auto border-b border-[var(--jp-border)] lg:gap-2">
+        <nav aria-label="Modules" className="flex shrink-0 gap-1 overflow-x-auto border-b border-[var(--jp-border)]">
           {data.modules.map((mod) => {
-            const active = mod.id === current?.id;
+            const active = !showMantras && mod.id === current?.id;
             return (
               <button
                 key={mod.id}
@@ -248,7 +256,7 @@ export function CourseDashboardClient({ initialData: data }: { initialData: Dash
                 }}
                 aria-pressed={active}
                 aria-label={`Module ${Number(mod.module_number)}, ${moduleTitle(mod)}`}
-                className={`-mb-px flex min-h-11 min-w-11 flex-1 shrink-0 cursor-pointer items-center justify-center gap-2.5 border-b-[3px] px-2 text-base transition-colors lg:flex-none lg:px-3 ${
+                className={`-mb-px flex min-h-11 min-w-11 flex-1 shrink-0 cursor-pointer items-center justify-center gap-2 border-b-[3px] px-2 text-base transition-colors lg:flex-none ${
                   active
                     ? "border-[var(--jp-copper)] text-[var(--jp-ink)]"
                     : "border-transparent text-[var(--jp-muted)] hover:text-[var(--jp-ink)]"
@@ -259,9 +267,31 @@ export function CourseDashboardClient({ initialData: data }: { initialData: Dash
               </button>
             );
           })}
+          {hasMantras && (
+            <button
+              type="button"
+              onClick={() => setModuleId(MANTRAS_TAB)}
+              aria-pressed={showMantras}
+              aria-label="Essential Mantras"
+              className={`-mb-px flex min-h-11 min-w-11 flex-1 shrink-0 cursor-pointer items-center justify-center gap-2 border-b-[3px] px-2 text-base transition-colors lg:flex-none ${
+                showMantras
+                  ? "border-[var(--jp-copper)] text-[var(--jp-ink)]"
+                  : "border-transparent text-[var(--jp-muted)] hover:text-[var(--jp-ink)]"
+              }`}
+            >
+              <BookOpen aria-hidden="true" className="h-5 w-5 text-[var(--jp-copper-ink)]" />
+              <span className="hidden whitespace-nowrap lg:block">Essential Mantras</span>
+            </button>
+          )}
         </nav>
 
-        {current && (
+        {showMantras && (
+          <section aria-label="Essential Mantras" className="min-w-0">
+            <EssentialMantras onOpen={() => setMantrasOpen(true)} />
+          </section>
+        )}
+
+        {current && !showMantras && (
           <section id="course-curriculum" aria-label={moduleTitle(current)} className="min-w-0">
             <div className="flex flex-wrap items-center gap-x-5 gap-y-1 pb-2">
               <h2 className="font-serif text-xl text-[var(--jp-ink)] lg:hidden">{moduleTitle(current)}</h2>
@@ -375,11 +405,13 @@ export function CourseDashboardClient({ initialData: data }: { initialData: Dash
                 );
               })}
             </ul>
+            {hasMantras && current.id === KIRTANS_MODULE && <EssentialMantras onOpen={() => setMantrasOpen(true)} className="mt-6 lg:mt-3" />}
           </section>
         )}
         {LIVE_LESSONS_ENABLED && data.enrolled && <LiveLessonsCard included={withLessons} />}
         {data.enrolled && !hasLevel2 && <Level2Invitation className="mt-4 shrink-0" />}
         {pdfOpen && modulePdf && <PdfDialog pdf={modulePdf} languages={pdfLanguages[modulePdf.key]} onClose={() => setPdfOpen(false)} />}
+        {mantrasOpen && <PdfDialog pdf={ESSENTIAL_MANTRAS} onClose={() => setMantrasOpen(false)} />}
       </div>
       )}
     </StudentShell>
