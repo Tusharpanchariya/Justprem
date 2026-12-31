@@ -23,8 +23,9 @@ export const isLanguage = (value: unknown): value is LanguageId => OFFERED.some(
 export const languageTag = (id: LanguageId) => (id === "zh" ? "zh-Hans" : id);
 
 /**
- * Who sees the languages. "on": everyone. "some": only the accounts in COURSE_LANGUAGES_FOR, which the server checks (see access.ts).
- * Anything else: nobody. For everyone else there is no menu, no language is loaded and the pages stay as they were.
+ * Who sees the languages. "some": only the accounts that were given a spoken language, which the server checks (see access.ts).
+ * "on": everyone. "off": nobody. For everyone else there is no menu, no language is loaded and the pages stay as they were.
  */
-export const LANGUAGES_FOR_ALL = process.env.NEXT_PUBLIC_COURSE_LANGUAGES === "on";
-export const LANGUAGES_FOR_SOME = process.env.NEXT_PUBLIC_COURSE_LANGUAGES === "some";
+const FOR = process.env.NEXT_PUBLIC_COURSE_LANGUAGES || "some";
+export const LANGUAGES_FOR_ALL = FOR === "on";
+export const LANGUAGES_FOR_SOME = FOR === "some";

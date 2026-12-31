@@ -16,7 +16,7 @@ export async function GET(request: Request) {
 
   const [files, languages, level2] = await Promise.all([
     enrolled || ownsBook ? getAvailableLevel1Pdfs() : [],
-    enrolled && languagesOpenFor(ctx.userId) ? getLevel1PdfLanguages() : {},
+    enrolled && languagesOpenFor(ctx.enrolledCourseIds) ? getLevel1PdfLanguages() : {},
     hasLevel2 ? getCachedCourseCatalog(LEVEL_2_ID) : null,
   ]);
   return jsonWithDeviceCookie(ctx, {

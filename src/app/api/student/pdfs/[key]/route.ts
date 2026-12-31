@@ -23,7 +23,7 @@ export async function GET(request: Request, context: { params: Promise<{ key: st
   }
   const pdf = LEVEL_1_PDFS.find((item) => item.key === key);
   const asked = query.get("lang");
-  const language = asked && languagesOpenFor(auth.ctx.userId) && TRANSLATED_PDF_KEYS.includes(key) ? PDF_LANGUAGES.find((item) => item.id === asked) : undefined;
+  const language = asked && languagesOpenFor(auth.ctx.enrolledCourseIds) && TRANSLATED_PDF_KEYS.includes(key) ? PDF_LANGUAGES.find((item) => item.id === asked) : undefined;
   if (asked && !language) return Response.json({ error: "This PDF is not available in this language." }, { status: 404 });
   const weekly = pdf && (await readWeeklyPdf(pdf.key));
   if (weekly) {

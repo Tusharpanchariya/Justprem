@@ -64,7 +64,7 @@ export async function getStudentLessonLink(request: Request, lessonId: string, l
   const file = lessonVideoFile(lesson.id);
   // Other languages are stored beside the English file, as 01.02.es.mp4, and are bought apart from the course.
   // Without them the lesson plays in English, with subtitles. The storage function checks the purchase again.
-  const voice = isReadyIn(lesson.id, language) && voicesOpenFor(auth.ctx.userId) ? voiceFor(language) : null;
+  const voice = isReadyIn(lesson.id, language) && voicesOpenFor(auth.ctx.enrolledCourseIds) ? voiceFor(language) : null;
   const mayHear = voice && (lesson.id === FREE_LESSON || auth.ctx.isEnrolledInCourse(voiceId(voice)));
   let link = mayHear ? await getLessonLink(`${file}.${voice}`, token) : failed(404);
   if (typeof link !== "string") link = await getLessonLink(file, token);
