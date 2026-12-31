@@ -6,10 +6,10 @@ import type { LanguageId } from "@/lib/i18n/languages";
  */
 export const VOICES_ENABLED = process.env.NEXT_PUBLIC_COURSE_VOICES === "on";
 export const VOICE_PRICE_EUR = 20;
-export const VOICE_LANGUAGES = ["es", "fr", "ru", "zh"] as const;
+export const VOICE_LANGUAGES = ["es", "fr", "it", "ru", "zh"] as const;
 export type VoiceLanguage = (typeof VOICE_LANGUAGES)[number];
 
-export const VOICE_NAMES: Record<VoiceLanguage, string> = { es: "Spanish", fr: "French", ru: "Russian", zh: "Chinese" };
+export const VOICE_NAMES: Record<VoiceLanguage, string> = { es: "Spanish", fr: "French", it: "Italian", ru: "Russian", zh: "Chinese" };
 
 const LEVEL_1_PREFIX = "level-1-voice-";
 /** The id of a language in the cart, on an order and in the enrolments. The storage function uses the same words. */

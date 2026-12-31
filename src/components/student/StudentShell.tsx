@@ -774,6 +774,7 @@ function StudentShellFrame({
 
                 <LanguageMenu
                   icon
+                  request
                   className="flex h-10 w-10 cursor-pointer items-center justify-center gap-2 rounded-full border border-[var(--jp-border)] bg-[var(--jp-bg)] text-[var(--jp-ink)] transition hover:border-[var(--jp-accent)] sm:h-9 sm:w-auto sm:px-3"
                 />
 
