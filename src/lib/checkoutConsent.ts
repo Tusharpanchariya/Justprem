@@ -7,7 +7,7 @@ import { mockHarmoniums } from "@/lib/data/mockProducts";
 import { isCourseComingSoon } from "@/lib/courseAvailability";
 import { lookupAuthUserStatusByEmail } from "@/lib/auth/accountGuards";
 import { isVoice, VOICES_ENABLED } from "@/lib/i18n/voices";
-import { BOOK_ID, COURSES, isCourseProduct, LEVEL_1_ID } from "@/lib/coursePricing";
+import { BOOK_ID, COURSES, isCourseProduct, isLevel2, LEVEL_1_ID } from "@/lib/coursePricing";
 import { getCoursePrice, type LivePrices } from "@/lib/livePrices";
 import { getLivePrices } from "@/lib/livePricesServer";
 import { INSTALLMENT_COURSE_ID, installmentName, installmentsOf, installmentTerms, rupeeInstallmentsOf, type InstallmentMark } from "@/lib/installments";
@@ -104,6 +104,9 @@ export function priceLines(items: Array<{ id: string; quantity: number; name?: s
 async function refuseOwnedCourses(courseIds: string[], userId: string) {
   const { data } = await database().from("course_enrollments").select("course_id").eq("user_id", userId).eq("status", "active");
   const owned = (data ?? []).map((row) => row.course_id as string);
+  if (courseIds.some(isLevel2) && owned.some(isLevel2)) {
+    throw new Error("This email already has Level 2. Sign in and you find it in My Courses. Would you like to add live lessons? Write to connect@justprem.in.");
+  }
   if (courseIds.some((id) => owned.includes(id) || (id === BOOK_ID && owned.includes(LEVEL_1_ID)))) {
     throw new Error("This email already has this course. Sign in, or use “Forgot password?” on the sign-in page, and you find it in My Courses.");
   }
@@ -130,6 +133,7 @@ export async function recordCheckoutConsent(input: CheckoutConsentInput, { inInd
   const prices = await getLivePrices();
   const lines = priceLines(input.items, prices);
   const courseIds = lines.map((line) => line.id).filter(isCourseProduct);
+  if (courseIds.filter(isLevel2).length > 1) throw new Error("Please choose one of the two options of Level 2, with or without live lessons.");
   const digital = courseIds.length===lines.length;
   const foundation = digital && lines.length===1 && courseIds[0]===LEVEL_1_ID;
   const version=digital?DIGITAL_POLICY_VERSION:HARMONIUM_POLICY_VERSION;
@@ -154,7 +158,7 @@ export async function recordCheckoutConsent(input: CheckoutConsentInput, { inInd
 
   let installment: InstallmentMark | undefined;
   if (input.installments) {
-    if (lines.length !== 1 || courseIds[0] !== INSTALLMENT_COURSE_ID) throw new Error("Only Level 2 can be paid in installments.");
+    if (lines.length !== 1 || courseIds[0] !== INSTALLMENT_COURSE_ID) throw new Error("Only Level 2 with live lessons can be paid in installments.");
     if (input.couponCode || wantsLoves) throw new Error("A code or loves can only be used when you pay at once.");
     const price = getCoursePrice(INSTALLMENT_COURSE_ID, prices);
     const inEuros = installmentsOf(price);

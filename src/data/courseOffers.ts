@@ -1,5 +1,26 @@
 import { COURSES, LEVEL_1_ID, LEVEL_2_ID, SIX_MONTH_ID } from "@/lib/coursePricing";
 
+/** The two ways to take Level 2. The names of the two cards on its page, and what is inside each. */
+export const LEVEL_2_OPTIONS = {
+  recorded: {
+    title: "Learn on your own",
+    description: "The whole recorded course and all its PDFs, in your own time.",
+    details: ["All modules of the recorded course", "All PDFs and the digital practice manual", "At your own pace", "Without live lessons"],
+  },
+  lessons: {
+    title: "Learn with your teacher",
+    description: "The same course and PDFs, and your teacher beside you after each module.",
+    details: [
+      "All modules of the recorded course",
+      "All PDFs and the digital practice manual",
+      "4 private live lessons, 90 minutes each",
+      "One lesson after each module, at your own pace",
+      "Personal corrections for your voice and harmonium",
+      "Approximately 2 months",
+    ],
+  },
+};
+
 /** The three course cards. Level 2 uses the same words on its own page. */
 export const COURSE_OFFERS = {
   [LEVEL_1_ID]: {

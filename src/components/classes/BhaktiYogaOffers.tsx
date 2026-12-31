@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { CourseOfferNote, CoursePrice, IndiaNote, InstallmentNote, LevelThreePrice } from "@/components/course/CoursePrice";
+import { CourseOfferNote, CourseAmount, CoursePrice, IndiaNote, InstallmentNote, LevelThreePrice } from "@/components/course/CoursePrice";
 import { COURSE_OFFERS } from "@/data/courseOffers";
 import { COURSE_INTEREST_DETAILS } from "@/lib/courseAvailability";
-import { COURSES, LEVEL_1_ID, LEVEL_2_ID, SIX_MONTH_ID } from "@/lib/coursePricing";
+import { COURSES, LEVEL_1_ID, LEVEL_2_ID, LEVEL_2_RECORDED_ID, SIX_MONTH_ID } from "@/lib/coursePricing";
 
 const differences = [
   ["You know what you are singing", "Every kirtan comes with its meaning, word by word, and the prayer behind it."],
@@ -75,10 +75,11 @@ export function BhaktiYogaOffers() {
           <CourseOfferNote courseId={LEVEL_2_ID} className="mt-3 text-sm text-[#efd09a]" />
           <InstallmentNote className="mt-2 text-sm text-ivory/85" />
           <IndiaNote courseId={LEVEL_2_ID} className="mt-2 text-sm text-ivory/85" />
+          <p className="mt-2 text-sm text-ivory/85">or <CourseAmount courseId={LEVEL_2_RECORDED_ID} /> without live lessons</p>
           <p className={`${STATUS} border-[#efd09a]/40 bg-white/10 text-[#efd09a]`}>{level2.status}</p>
           <ul className={`${DETAILS} border-white/20 text-ivory/85`}>{items(level2.details)}</ul>
           <div className="mt-auto pt-12">
-            <Link href={COURSES[LEVEL_2_ID].route} className="inline-flex min-h-12 items-center justify-center bg-[#efd09a] px-6 text-xs uppercase tracking-widest text-forest transition-colors hover:bg-ivory">Register now ↗</Link>
+            <Link href={COURSES[LEVEL_2_ID].route} className="inline-flex min-h-12 items-center justify-center bg-[#efd09a] px-6 text-xs uppercase tracking-widest text-forest transition-colors hover:bg-ivory">See both options ↗</Link>
           </div>
         </article>
 

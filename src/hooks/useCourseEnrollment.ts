@@ -8,7 +8,7 @@ import { getCoursePrice } from "@/lib/livePrices";
 import { getHarmoniumImageUrl } from "@/lib/media/harmoniumImages";
 
 /** Enrol button: straight on to payment. The account is made afterwards, with the email of the payment. */
-export function useCourseEnrollment(courseId: string) {
+export function useCourseEnrollment(courseId: string, { fromAddress = true } = {}) {
   const router = useRouter();
   const { addItem, setIsCartOpen } = useCart();
   const [checking, setChecking] = useState(false);
@@ -55,13 +55,14 @@ export function useCourseEnrollment(courseId: string) {
 
   // A link with ?enroll=1, or back from sign-in: carry on to payment without another tap.
   useEffect(() => {
+    if (!fromAddress) return;
     const params = new URLSearchParams(window.location.search);
     if (params.get("enroll") !== "1") return;
     params.delete("enroll");
     const query = params.toString();
     window.history.replaceState({}, "", `${window.location.pathname}${query ? `?${query}` : ""}`);
     queueMicrotask(() => void enroll());
-  }, [enroll]);
+  }, [enroll, fromAddress]);
 
   return { enroll, checking, notice, clearNotice: () => setNotice("") };
 }

@@ -5,6 +5,7 @@ import { isCourseComingSoon } from "@/lib/courseAvailability";
 const KNOWN_COURSE_ROUTES: Record<string, string> = {
   "recorded-bhakti-foundation": "/sound-of-devotion/recorded-foundation",
   "2-months-bhakti-foundation": "/sound-of-devotion/level-2",
+  "level-2-recorded": "/sound-of-devotion/level-2",
 };
 
 export async function GET(

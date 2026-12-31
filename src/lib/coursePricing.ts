@@ -8,6 +8,8 @@ export const LEVEL_1_ID = "recorded-bhakti-foundation";
 /** The Level 1 page with the payment step open. */
 export const ENROLL_URL = "/sound-of-devotion/recorded-foundation?enroll=1";
 export const LEVEL_2_ID = "2-months-bhakti-foundation";
+/** Level 2 without the live lessons: the same recorded course and PDFs. It is a product of its own, with its own price in the panel. */
+export const LEVEL_2_RECORDED_ID = "level-2-recorded";
 /** The digital book, sold on its own. Its owners open only the book, no lessons. */
 export const BOOK_ID = "level-1-book";
 /** Sold out: it is not in COURSES below, so the checkout refuses it. */
@@ -61,6 +63,17 @@ export const COURSES: Record<string, CourseProduct> = {
     mainPriceEUR: 850,
     offerPriceEUR: 450,
   },
+  [LEVEL_2_RECORDED_ID]: {
+    id: LEVEL_2_RECORDED_ID,
+    level: "Level 2, recorded course",
+    name: "Bhāva",
+    orderName: "Bhāva – Sound of Devotion, Level 2, without live lessons",
+    slug: "sound-of-devotion-level-2-recorded",
+    route: "/sound-of-devotion/level-2",
+    // No later price is decided yet, so there is no offer here. The price stays until it is changed in the panel.
+    mainPriceEUR: 300,
+    offerPriceEUR: 300,
+  },
   [BOOK_ID]: {
     id: BOOK_ID,
     level: "Digital book",
@@ -88,6 +101,13 @@ export const COURSES: Record<string, CourseProduct> = {
     ]),
   ),
 };
+
+/** Both ways to buy Level 2 open the same recorded course. */
+export const isLevel2 = (id: string) => id === LEVEL_2_ID || id === LEVEL_2_RECORDED_ID;
+/** Does someone with these courses have this one? */
+export const opensCourse = (ownedIds: string[], courseId: string) => ownedIds.includes(courseId) || (courseId === LEVEL_2_ID && ownedIds.some(isLevel2));
+/** The private lessons belong only to the option that includes them. */
+export const hasIncludedLessons = (ownedIds: string[]) => ownedIds.includes(LEVEL_2_ID);
 
 export const isCourseProduct = (id: string) => Object.hasOwn(COURSES, id);
 

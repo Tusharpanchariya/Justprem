@@ -1,4 +1,4 @@
-import { LEVEL_1_ID, LEVEL_2_ID, SIX_MONTH_ID } from "@/lib/coursePricing";
+import { LEVEL_1_ID, LEVEL_2_ID, LEVEL_2_RECORDED_ID, SIX_MONTH_ID } from "@/lib/coursePricing";
 
 /** "interest_only": the course cannot be bought, and its page shows the interest form. */
 export type CourseAvailability = "coming_soon" | "published" | "interest_only";
@@ -10,6 +10,7 @@ export type CourseAvailability = "coming_soon" | "published" | "interest_only";
 export const COURSE_AVAILABILITY: Record<string, CourseAvailability> = {
   [LEVEL_1_ID]: "published",
   [LEVEL_2_ID]: "published",
+  [LEVEL_2_RECORDED_ID]: "published",
   [SIX_MONTH_ID]: "interest_only",
 };
 
