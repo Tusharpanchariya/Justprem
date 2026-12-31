@@ -6,6 +6,7 @@ import { notFound, useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { useHarmoniums } from "@/hooks/useLivePrices";
 import { HarmoniumPriceNote } from "@/components/commerce/HarmoniumPrices";
+import { HarmoniumGift } from "@/components/commerce/BundleGifts";
 import { SHIPPING_DAYS } from "@/lib/shippingTime";
 import { useCart } from "@/lib/context/CartContext";
 import { OnDemandBadge } from "@/components/harmoniums/OnDemandBadge";
@@ -227,6 +228,8 @@ export default function HarmoniumDetailPage({ params }: { params: Promise<{ slug
               </>
             </div>
           )}
+
+          {!isSoldOut && <HarmoniumGift />}
 
           {/* Specifications */}
           <div className="border-t border-charcoal/10 pt-10">

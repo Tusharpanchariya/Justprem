@@ -5,7 +5,9 @@ import { courseHome } from "@/lib/academy/courseHome";
 
 import { shippingLine } from "@/lib/shippingTime";
 import { useCart } from "@/lib/context/CartContext";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { GiftRow } from "@/components/commerce/BundleGifts";
+import { level1Gift, linesToPay } from "@/lib/bundles";
 
 import Script from "next/script";
 import { useRouter } from "next/navigation";
@@ -45,7 +47,13 @@ declare global {
 
 export default function CheckoutPage() {
   const { open: languages } = useLanguage();
-  const { items, cartTotal, clearCart, removeItem } = useCart();
+  const { plainItems, clearCart, removeItem } = useCart();
+  const [appliedCoupon, setAppliedCoupon] = useState<OrderDiscount | null>(null);
+  // A code or loves take the place of the gift that comes with a harmonium.
+  const reduced = Boolean(appliedCoupon);
+  const items = useMemo(() => linesToPay(plainItems, reduced), [plainItems, reduced]);
+  const cartTotal = items.reduce((total, item) => total + item.priceEUR * item.quantity, 0);
+  const gift = level1Gift(items, reduced);
   const [isProcessing, setIsProcessing] = useState(false);
   const [chosenMethod,setPaymentMethod]=useState<CourseMethod>();
   const [settings,configure]=useState(paymentDefaults);
@@ -62,6 +70,7 @@ export default function CheckoutPage() {
   const hasCourse = courseIds.length > 0;
   const courseOnly = hasCourse && courseIds.length === items.length;
   const courseFlag = hasCourse ? `&course=${encodeURIComponent(courseIds[0])}${courseOnly ? "" : "&more=1"}` : "";
+  const giftFlag = gift ? `&gift=${gift}` : "";
 
   // Form States
   const [email, setEmail] = useState("");
@@ -76,7 +85,6 @@ export default function CheckoutPage() {
   const [postalCode, setPostalCode] = useState("");
   const [typedReferral, setReferralCode] = useState("");
   const [couponInput, setCouponInput] = useState("");
-  const [appliedCoupon, setAppliedCoupon] = useState<OrderDiscount | null>(null);
   const collaboration = Boolean(appliedCoupon?.collaboration);
   const referralCode = collaboration ? COLLABORATION_REFERRAL : typedReferral;
   const [signedIn, setSignedIn] = useState(false);
@@ -152,7 +160,7 @@ export default function CheckoutPage() {
   const applyCoupon = async (typed = couponInput) => {
     setCouponError("");
     try {
-      const response = await fetch("/api/coupon", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: typed, email, items: items.map(({ id, quantity }) => ({ id, quantity })) }) });
+      const response = await fetch("/api/coupon", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: typed, email, items: plainItems.map(({ id, quantity }) => ({ id, quantity })) }) });
       const result = (await response.json()) as { coupon?: OrderDiscount; error?: string };
       if (!response.ok || !result.coupon) { setAppliedCoupon(null); setCouponError(result.error || "That coupon code is not valid."); return; }
       setAppliedCoupon(result.coupon); setCouponInput(result.coupon.code ?? "");
@@ -197,7 +205,7 @@ export default function CheckoutPage() {
     clearCart();
     if (courseOnly && opened.next && emailSent) { window.location.assign(opened.next); return; }
     const course = opened.courseId ? `&course=${encodeURIComponent(opened.courseId)}${courseOnly ? "" : "&more=1"}${opened.next ? "" : "&by_email=1"}` : courseFlag;
-    router.push(`/checkout/success?payment_id=${encodeURIComponent(paymentId)}&consent_id=${encodeURIComponent(consentId)}&method=${method}&email_sent=${emailSent ? "1" : "0"}${course}`);
+    router.push(`/checkout/success?payment_id=${encodeURIComponent(paymentId)}&consent_id=${encodeURIComponent(consentId)}&method=${method}&email_sent=${emailSent ? "1" : "0"}${course}${giftFlag}`);
   };
   const openWithCode = async () => {
     const response = await fetch("/api/access/code", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: appliedCoupon?.code, name, email }) });
@@ -278,7 +286,7 @@ export default function CheckoutPage() {
         if (!reservation.ok) { setCheckoutError(reservationData.error || "Unable to reserve your order."); return; }
         const emailFlag = reservationData.emailSent ? "1" : "0";
         clearCart();
-        router.push(`/checkout/success?payment_id=${encodeURIComponent(result.consentId)}&consent_id=${encodeURIComponent(result.consentId)}&method=wise&order=${encodeURIComponent(reservationData.code ?? "")}&email_sent=${emailFlag}${reservationData.payLater ? "&later=1" : ""}${courseFlag}${languages || wiseLinkFor(items, orderTotal) ? `&total=${orderTotal}` : ""}`);
+        router.push(`/checkout/success?payment_id=${encodeURIComponent(result.consentId)}&consent_id=${encodeURIComponent(result.consentId)}&method=wise&order=${encodeURIComponent(reservationData.code ?? "")}&email_sent=${emailFlag}${reservationData.payLater ? "&later=1" : ""}${courseFlag}${giftFlag}${languages || wiseLinkFor(items, orderTotal) ? `&total=${orderTotal}` : ""}`);
       } catch (error) { setCheckoutError(error instanceof Error ? error.message : "Unable to continue."); }
       finally { setIsProcessing(false); }
       return;
@@ -675,6 +683,7 @@ export default function CheckoutPage() {
                   </div>
                 </div>
               ))}
+              <GiftRow gift={gift} />
             </div>
             
             {!indian && <CheckoutVoices />}
@@ -685,6 +694,7 @@ export default function CheckoutPage() {
                 <button type="button" disabled={!couponInput.trim()} onClick={() => void applyCoupon()} className="border border-forest px-4 py-2 text-xs uppercase tracking-widest text-forest hover:bg-forest hover:text-ivory">Apply</button>
               </div>
               {appliedCoupon && <p role="status" className="mt-2 text-sm text-forest">{appliedCoupon.description}{appliedCoupon.kind === "coupon" ? " applied" : ""}. <button type="button" onClick={() => { setAppliedCoupon(null); setCouponInput(""); }} className="cursor-pointer underline underline-offset-4">Take it off</button></p>}
+              {appliedCoupon && level1Gift(plainItems, false) === "harmonium" && <p className="mt-2 text-sm leading-6 text-charcoal/75">It takes the place of the free Level 1 course that comes with a harmonium. Take it off to have the course back.</p>}
               {couponError && <p className="mt-2 text-sm text-red-700" role="alert">{couponError}</p>}
               <LovesLine items={items} applied={appliedCoupon} onApply={(gift) => { setCouponError(""); setCouponInput(""); setAppliedCoupon(gift); }} />
             </div>

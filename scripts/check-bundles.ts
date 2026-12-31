@@ -1,0 +1,64 @@
+/**
+ * Level 1 free with Level 2, or with a harmonium at its full price.
+ * The real checkout code runs against a pretend database. Run: npx tsx scripts/check-bundles.ts
+ */
+import assert from "node:assert/strict";
+import { createServer } from "node:http";
+
+const saved: Record<string, unknown>[] = [];
+const server = createServer((request, response) => {
+  const url = new URL(request.url!, "http://x");
+  let body = "";
+  request.on("data", (part) => (body += part));
+  request.on("end", () => {
+    const send = (value: unknown) => { response.writeHead(200, { "content-type": "application/json" }); response.end(JSON.stringify(value)); };
+    if (url.pathname.endsWith("/rpc/create_checkout_consent")) { saved.push(JSON.parse(body)); return send("consent"); }
+    if (url.pathname.endsWith("/coupons") && url.searchParams.get("code") === "eq.SAVE150") {
+      return send({ code: "SAVE150", description: "150 off", percent_off: null, fixed_discount_eur: 150, is_active: true, expires_at: null, max_uses: null, product_id: null, collaboration: false });
+    }
+    send(url.pathname.includes("/auth/") ? { users: [] } : request.headers.accept?.includes("vnd.pgrst.object") ? null : []);
+  });
+});
+
+async function main() {
+  await new Promise<void>((done) => server.listen(0, done));
+  Object.assign(process.env, { NEXT_PUBLIC_SUPABASE_URL: `http://localhost:${(server.address() as { port: number }).port}`, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "pretend", SUPABASE_SECRET_KEY: "pretend" });
+  const { recordCheckoutConsent } = await import("../src/lib/checkoutConsent");
+  const { coursesOfOrder } = await import("../src/lib/academy/orders");
+  const { DIGITAL_POLICY_VERSION } = await import("../src/lib/academy/courseCheckout");
+  const { HARMONIUM_POLICY_VERSION } = await import("../src/lib/harmoniumPurchasePolicies");
+  const { level1Gift } = await import("../src/lib/bundles");
+  const { voiceId } = await import("../src/lib/i18n/voices");
+  const { getCoursePrice } = await import("../src/lib/livePrices");
+  const L1 = "recorded-bhakti-foundation", LEVEL_2 = "2-months-bhakti-foundation", BOOK = "level-1-book", VOICE = voiceId("fr"), LALITA = "4", SAFFRON = "8";
+  const price = (id: string) => getCoursePrice(id).priceEUR;
+
+  const order = async (ids: string[], more: Record<string, unknown> = {}) => {
+    const digital = !ids.some((id) => [LALITA, SAFFRON].includes(id));
+    await recordCheckoutConsent({ accepted: true, policyVersion: digital ? DIGITAL_POLICY_VERSION : HARMONIUM_POLICY_VERSION, countryCode: "FR", country: "France", email: "a@example.com", name: "Anna Test", paymentMethod: "wise", items: ids.map((id) => ({ id, quantity: 1 })), ...more });
+    const row = saved.at(-1) as { p_order_total: number; p_order_snapshot: { items: { id: string }[]; level1Gift: string | null } };
+    const snapshot = row.p_order_snapshot;
+    return { total: row.p_order_total, gift: snapshot.level1Gift, opens: [...coursesOfOrder(snapshot.items, snapshot.level1Gift !== null).keys()].sort() };
+  };
+  const both = [LEVEL_2, L1].sort();
+
+  assert.deepEqual(await order([LEVEL_2]), { total: price(LEVEL_2), gift: "level2", opens: both });
+  assert.deepEqual(await order([LEVEL_2, L1]), { total: price(LEVEL_2), gift: "level2", opens: both }, "Level 1 in the cart is not charged");
+  assert.deepEqual(await order([LEVEL_2, BOOK]), { total: price(LEVEL_2), gift: "level2", opens: both }, "the book is part of Level 1");
+  assert.deepEqual(await order([LALITA]), { total: 850, gift: "harmonium", opens: [L1] });
+  assert.deepEqual(await order([LALITA, L1]), { total: 850, gift: "harmonium", opens: [L1] });
+  assert.deepEqual(await order([SAFFRON, LEVEL_2]), { total: 850 + price(LEVEL_2), gift: "level2", opens: both }, "Level 2 keeps its price beside a harmonium");
+  assert.deepEqual(await order([LALITA], { couponCode: "SAVE150" }), { total: 700, gift: null, opens: [] }, "a code takes the place of the gift");
+  assert.deepEqual(await order([LALITA, LEVEL_2], { couponCode: "SAVE150" }), { total: 700 + price(LEVEL_2), gift: "level2", opens: both });
+  assert.deepEqual(await order([LALITA, L1], { couponCode: "SAVE150" }), { total: 700 + price(L1), gift: null, opens: [L1] });
+  assert.deepEqual(await order([L1, BOOK]), { total: price(L1) + price(BOOK), gift: null, opens: [BOOK, L1].sort() }, "without a gift nothing changes");
+  assert.deepEqual(await order([LEVEL_2, VOICE]), { total: price(LEVEL_2) + price(VOICE), gift: "level2", opens: [...both, VOICE].sort() }, "a spoken language fits the gift");
+  await assert.rejects(order([LALITA, VOICE], { couponCode: "SAVE150" }), /addition to Level 1/, "without the gift the language would open nothing");
+  await assert.rejects(order([LALITA, LEVEL_2], { shownTotal: 1165 }), /price has changed/);
+  assert.deepEqual([...coursesOfOrder([{ id: LALITA }]).keys()], [L1], "an order from before the bundles keeps its gift");
+  assert.equal(level1Gift([{ id: "level-2-recorded" }], true), "level2", "the option without lessons brings it too");
+  assert.equal(level1Gift([{ id: "live-lesson" }], false), null);
+  console.log("All good");
+  server.close();
+}
+main().catch((error) => { console.error(error); process.exit(1); });

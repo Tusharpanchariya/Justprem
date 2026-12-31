@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { addLevel1OfLevel2 } from "@/lib/bundles";
 import { closeCourse, grantCourse, type AccessSource } from "@/lib/academy/access";
 import { updateCheckoutPayment, type OrderSnapshot } from "@/lib/checkoutConsent";
 import { isCourseProduct, LEVEL_1_ID } from "@/lib/coursePricing";
@@ -16,10 +17,11 @@ type OrderRow = {
 };
 const ORDER = "id,customer_email,customer_name,order_snapshot,payment_status,payment_reference,opened_at";
 
-/** Which courses an order opens. Level 1 is our gift with every harmonium. */
+/** Which courses an order opens. Level 1 is part of Level 2, and a gift with a harmonium at its full price. */
 export function coursesOfOrder(items: { id: string }[], giftWithHarmonium = true) {
   const courses = new Map<string, AccessSource>();
   for (const { id } of items) if (isCourseProduct(id)) courses.set(id, "paid");
+  addLevel1OfLevel2(courses);
   if (giftWithHarmonium && items.some(({ id }) => !isCourseProduct(id)) && !courses.has(LEVEL_1_ID)) courses.set(LEVEL_1_ID, "harmonium");
   return courses;
 }
@@ -34,7 +36,7 @@ export async function openOrder(admin: SupabaseClient, orderId: string, giftWith
   const snapshot = order.order_snapshot;
 
   const opened: OpenedCourse[] = [];
-  for (const [courseId, source] of coursesOfOrder(snapshot?.items ?? [], giftWithHarmonium)) {
+  for (const [courseId, source] of coursesOfOrder(snapshot?.items ?? [], giftWithHarmonium && snapshot?.level1Gift !== null)) {
     const granted = await grantCourse(admin, {
       email: order.customer_email,
       name: order.customer_name,

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { Level1Included } from "@/components/commerce/BundleGifts";
 import { CourseInterestRegistration } from "@/components/course/CourseInterestRegistration";
 import { CourseOfferNote, CoursePrice, IndiaNote, InstallmentNote } from "@/components/course/CoursePrice";
 import { Level2Enroll } from "@/components/course/Level2Enroll";
@@ -37,6 +38,7 @@ export default function SoundOfDevotionLevel2Page() {
             <CourseOfferNote courseId={LEVEL_2_ID} className="mt-3 text-sm text-[#efd09a]" />
             <InstallmentNote className="mt-2 text-sm text-ivory/85" />
             <IndiaNote courseId={LEVEL_2_ID} className="mt-2 text-sm text-ivory/85" />
+            <Level1Included dark />
             <p className="mt-5 inline-flex w-fit items-center border border-[#efd09a]/40 bg-white/10 px-4 py-3 text-[11px] font-bold uppercase tracking-[.16em] text-[#efd09a]">{course.status}</p>
             <ul className="my-8 space-y-3 border-t border-white/20 pt-8 text-base leading-7 text-ivory/90">
               {course.details.map((detail) => <li key={detail}>{detail}</li>)}

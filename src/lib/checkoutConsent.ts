@@ -1,3 +1,4 @@
+import { level1Gift, linesToPay, type Level1Gift } from "@/lib/bundles";
 import { AURA_MINI_FINISHES } from "@/lib/data/auraFinishes";
 import { cleanSource, type VisitSource } from "@/lib/visitSource";
 import { getAcademySettings } from "@/lib/academySettings";
@@ -47,6 +48,8 @@ export type OrderSnapshot = {
   /** Set when this order pays one part of a course. */
   installment?: InstallmentMark;
   collaboration?: true;
+  /** Why Level 1 comes as a gift. Missing on older orders: there every harmonium brought it. */
+  level1Gift?: Level1Gift;
 };
 
 export type CheckoutConsentInput = {
@@ -112,9 +115,9 @@ async function refuseOwnedCourses(courseIds: string[], userId: string) {
 }
 
 /** A spoken language belongs to the course: without the course it would open nothing. */
-async function refuseVoiceAlone(lines: OrderLine[], userId: string | undefined) {
-  // Level 1 is in this order, or it comes as a gift with a harmonium.
-  if (!lines.some(({ id }) => isVoice(id)) || lines.some(({ id }) => id === LEVEL_1_ID || !isCourseProduct(id))) return;
+async function refuseVoiceAlone(lines: OrderLine[], gift: Level1Gift, userId: string | undefined) {
+  // Level 1 is in this order, or it comes as a gift.
+  if (!lines.some(({ id }) => isVoice(id)) || gift || lines.some(({ id }) => id === LEVEL_1_ID)) return;
   if (userId) {
     const { data } = await database().from("course_enrollments").select("id").eq("user_id", userId).eq("course_id", LEVEL_1_ID).eq("status", "active").limit(1);
     if (data?.length) return;
@@ -130,7 +133,11 @@ export async function recordCheckoutConsent(input: CheckoutConsentInput, { inInd
   if (!input.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.email) || !input.name || !Array.isArray(input.items) || !input.items.length) throw new Error("Complete your contact and cart details before continuing.");
 
   const prices = await getLivePrices();
-  const lines = await priceLines(input.items, prices);
+  const cart = await priceLines(input.items, prices);
+  // A code or loves take the place of the gift that comes with a harmonium.
+  const reduced = Boolean(input.couponCode) || Number(input.loves) > 0;
+  const gift = level1Gift(cart, reduced);
+  const lines = linesToPay(cart, reduced);
   const courseIds = lines.map((line) => line.id).filter(isCourseProduct);
   const digital = courseIds.length===lines.length;
   const foundation = digital && lines.length===1 && courseIds[0]===LEVEL_1_ID;
@@ -152,7 +159,7 @@ export async function recordCheckoutConsent(input: CheckoutConsentInput, { inInd
   if (courseIds.length) {
     const owner = student?.id ?? (await lookupAuthUserStatusByEmail(email))?.userId;
     if (owner) await refuseOwnedCourses(courseIds, owner);
-    await refuseVoiceAlone(lines, owner);
+    await refuseVoiceAlone(lines, gift, owner);
   }
 
   let installment: InstallmentMark | undefined;
@@ -172,9 +179,9 @@ export async function recordCheckoutConsent(input: CheckoutConsentInput, { inInd
   if (wantsLoves) {
     if (input.couponCode) throw new Error("Loves and a discount code cannot be used together.");
     if (!student || !admin) throw new Error("Please sign in to use your loves.");
-    const gift = await giftDiscount(admin, student.id, Number(input.loves), lines);
-    if ("error" in gift) throw new Error(gift.error);
-    applied = gift;
+    const fromLoves = await giftDiscount(admin, student.id, Number(input.loves), lines);
+    if ("error" in fromLoves) throw new Error(fromLoves.error);
+    applied = fromLoves;
   } else if (input.couponCode) {
     const code = await codeDiscount(admin, input.couponCode, lines, email);
     if ("error" in code) throw new Error(code.error);
@@ -193,7 +200,7 @@ export async function recordCheckoutConsent(input: CheckoutConsentInput, { inInd
   const { data, error } = await database().rpc("create_checkout_consent", {
     p_email: email, p_country_code: countryCode,
     p_currency: currency, p_order_total: pricing.total,
-    p_order_snapshot: { method, ...(quote ? {currency} : {}), items: lines, subtotal: pricing.subtotal, deliveryFee: pricing.deliveryFee, discount: pricing.discount, paypalFee: pricing.paypalFee, couponCode: applied?.code ?? null, codeCourseId: applied?.courseId ?? null, loves: applied?.loves ?? 0, referralCode, studentId: student?.id ?? null, ...(utm ? { utm } : {}), ...(installment ? { installment } : {}), ...(applied?.collaboration ? { collaboration: true } : {}) },
+    p_order_snapshot: { method, ...(quote ? {currency} : {}), items: lines, subtotal: pricing.subtotal, deliveryFee: pricing.deliveryFee, discount: pricing.discount, paypalFee: pricing.paypalFee, couponCode: applied?.code ?? null, codeCourseId: applied?.courseId ?? null, loves: applied?.loves ?? 0, referralCode, studentId: student?.id ?? null, ...(utm ? { utm } : {}), ...(installment ? { installment } : {}), ...(applied?.collaboration ? { collaboration: true } : {}), level1Gift: gift },
     p_customer_snapshot: { name: input.name, phone: input.phone ?? "", address: input.address ?? "", city: input.city ?? "", region: input.region ?? "", country: input.country ?? "", postalCode: input.postalCode ?? "" },
     p_policy_version: version, p_policy_snapshot: digital ? {version, terms:installment ? `${digitalTerms(courseIds)} ${installmentTerms(installment.amounts, installment.startedAt, installment.currency)}` : digitalTerms(courseIds)} : { ...buildPurchasePolicySnapshot(countryCode), ...(courseIds.length ? { terms: digitalTerms(courseIds) } : {}) },
   });

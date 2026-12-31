@@ -57,6 +57,7 @@ function CheckoutSuccessContent() {
   // The email belongs to an account from before, so its link goes to the inbox.
   const byEmail = searchParams.get("by_email") === "1";
   const courseOnly = Boolean(paidCourse) && searchParams.get("more") !== "1";
+  const gift = searchParams.get("gift");
   /** A course that waits for a bank transfer: there is nothing to ship. */
   const reservedCourse = languages && paymentMethod === "wise" && !payLater && courseId && isCourseProduct(courseId) && searchParams.get("more") !== "1";
 
@@ -167,7 +168,8 @@ function CheckoutSuccessContent() {
 
           {paidCourse && (
             <p className="mb-6 max-w-lg text-base leading-7 text-charcoal">
-              {!courseOnly && "Level 1 of Sound of Devotion is our gift with your harmonium. "}
+              {gift === "harmonium" && "Level 1 of Sound of Devotion is our gift with your harmonium. "}
+              {gift === "level2" && "Level 1 of Sound of Devotion is our gift with Level 2. "}
               {byEmail && "We have sent you an email with a link that opens it with one tap. You can also sign in with the email of this order."}
             </p>
           )}
