@@ -10,7 +10,7 @@ function FreeInsteadOf({ priceEUR, large = false }: { priceEUR: number; large?: 
   return (
     <p className="shrink-0 text-right">
       <s className="block text-sm text-charcoal/70">{formatEUR(priceEUR)}</s>
-      <span className={large ? "font-serif text-2xl text-[#3f604b]" : "text-base font-medium text-[#3f604b]"}>Free</span>
+      <span className={large ? "font-serif text-2xl text-[#35492f]" : "text-base font-medium text-[#35492f]"}>Free</span>
     </p>
   );
 }
@@ -36,8 +36,8 @@ export function HarmoniumGift() {
 export function Level1Included({ dark = false }: { dark?: boolean }) {
   const { priceEUR } = useCoursePrice(LEVEL_1_ID);
   return (
-    <div className={`mt-7 border-l-[3px] py-1 pl-4 ${dark ? "border-[#d59a6c]" : "border-[#ad684d]"}`}>
-      <p className={`text-base font-medium leading-7 ${dark ? "text-[#d59a6c]" : "text-[#a35e44]"}`}>
+    <div className={`mt-7 border-l-[3px] py-1 pl-4 ${dark ? "border-[#efd09a]" : "border-[#ad684d]"}`}>
+      <p className={`text-base font-medium leading-7 ${dark ? "text-[#efd09a]" : "text-[#a35e44]"}`}>
         <span>Level 1 is our gift</span> <s className="ml-1 font-normal opacity-80">{formatEUR(priceEUR)}</s>
       </p>
       <p className="text-base leading-7">Awakening comes free with Level 2. Start with it today.</p>
