@@ -66,7 +66,7 @@ export function SongSheet({ song, busy, onKeep, onEdit }: { song: LibrarySong; b
         <p className="text-[var(--jp-muted)]">There are no words yet.</p>
       )}
 
-      {song.chord_cues.length > 0 && <ChordKeyboard root={root} chord={activeChord} plays={plays} />}
+      {song.chord_cues.length > 0 && <ChordKeyboard root={root} chord={activeChord} plays={plays} minor={quality === "Minor"} />}
       {song.melody_notes && <p className="jp-notation whitespace-pre-line border-t border-[var(--jp-border)] pt-4 text-sm">{song.melody_notes}</p>}
       {song.notes && <p className="whitespace-pre-line border-t border-[var(--jp-border)] pt-4 text-sm text-[var(--jp-muted)]">{song.notes}</p>}
 

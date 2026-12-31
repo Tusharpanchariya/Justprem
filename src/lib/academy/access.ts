@@ -151,9 +151,15 @@ export async function signInStudent(admin: SupabaseClient, userId: string, cours
   const status = await lookupAuthUserStatusByEmail(email);
   const home = courseHome(courseId);
   const next = status?.hasPassword ? home : `${home}?welcome=1`;
-  const device = await registerOrValidateDeviceForUser({ userId, request, createIfMissing: true, rotateIfRevoked: true });
+  const signedIn = await signInDevice(userId, next, request);
+  if (signedIn.next === next) await admin.from("course_enrollments").update({ signed_in_at: new Date().toISOString() }).eq("user_id", userId).is("signed_in_at", null);
+  return signedIn;
+}
+
+/** Gives this device its place, also when the student is still signed in here but another device had replaced it. */
+export async function signInDevice(userId: string, next: string, request: Request): Promise<SignedIn> {
+  const device = await registerOrValidateDeviceForUser({ userId, request, createIfMissing: true, rotateIfRevoked: true, signingIn: true });
   if (!device.allowed) return { next: `/student/settings?tab=devices&limit=1&next=${encodeURIComponent(next)}` };
-  await admin.from("course_enrollments").update({ signed_in_at: new Date().toISOString() }).eq("user_id", userId).is("signed_in_at", null);
   return { next, cookie: device.newCookieValue };
 }
 

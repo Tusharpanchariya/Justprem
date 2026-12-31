@@ -8,7 +8,9 @@ import {
   syncHarmoniumOrderById,
 } from "@/lib/googleSheetsOrders";
 import { confirmBankTransfer, openOrder } from "@/lib/academy/orders";
-import { sendOrderConfirmationOnce } from "@/lib/orderConfirmation";
+import { displayPrice, transferCode } from "@/lib/academy/courseCheckout";
+import { transferArrivedEmail } from "@/lib/academy/transferEmail";
+import { sendTransactionalEmails } from "@/lib/mailer";
 
 export const runtime = "nodejs";
 
@@ -85,7 +87,7 @@ export async function POST(request: Request) {
 
       const { data: orderRow, error: orderErr } = await db
         .from("checkout_orders")
-        .select("id, payment_provider, payment_status, payment_reference")
+        .select("id, payment_provider, payment_status, payment_reference, customer_email, customer_snapshot, order_snapshot, order_total, currency")
         .eq("id", body.orderId)
         .maybeSingle();
 
@@ -113,25 +115,19 @@ export async function POST(request: Request) {
         await openOrder(db, orderRow.id);
       }
 
-      // Trigger paid confirmation email if consentId is available
-      const { data: consent } = await db
-        .from("checkout_policy_acceptances")
-        .select("id")
-        .eq("order_id", orderRow.id)
-        .maybeSingle();
-
-      const emailSent = false;
-      if (consent?.id && orderRow.payment_reference) {
-        try {
-          await sendOrderConfirmationOnce({
-            consentId: consent.id,
-            paymentId: orderRow.payment_reference,
-            paymentMethod: "razorpay", // skipped below unless provider matched; handled cleanly
-          });
-        } catch {
-          // Wise orders match payment_provider='wise' rather than paid provider check; invoice was already sent on reservation.
-        }
-      }
+      // The buyer hears that the money has come.
+      const customer = orderRow.customer_snapshot as { name?: string } | null;
+      const sent = await sendTransactionalEmails([
+        transferArrivedEmail({
+          to: orderRow.customer_email,
+          name: customer?.name,
+          items: ((orderRow.order_snapshot as { items?: { name: string; quantity: number }[] })?.items ?? []).map((item) => `${item.name} x${item.quantity}`).join(", "),
+          amount: displayPrice(Number(orderRow.order_total), orderRow.currency),
+          code: transferCode(orderRow.id),
+        }),
+      ]);
+      const emailSent = sent.ok;
+      if (!sent.ok) console.error("Payment arrived email:", sent.errors);
 
       await syncHarmoniumOrderById(orderRow.id);
       return NextResponse.json({ ok: true, emailSent });

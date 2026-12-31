@@ -1,14 +1,15 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { useCoursePrice } from "@/hooks/useLivePrices";
 import { useCart } from "@/lib/context/CartContext";
-import { BOOK_ID, COURSES, formatEUR, getCoursePrice } from "@/lib/coursePricing";
+import { BOOK_ID, COURSES, formatEUR } from "@/lib/coursePricing";
 
 /** The Level One book for people without the course. It opens only the book, not the lessons. */
 export function BookOffer({ className = "" }: { className?: string }) {
   const router = useRouter();
   const { addItem, setIsCartOpen } = useCart();
-  const { priceEUR } = getCoursePrice(BOOK_ID);
+  const { priceEUR } = useCoursePrice(BOOK_ID);
 
   const buy = () => {
     const { id, orderName, slug } = COURSES[BOOK_ID];

@@ -44,7 +44,7 @@ export function createInvoicePdf(details: OrderDetails) {
   text("INVOICE", 42, 712, 18, true);
   text(`Invoice no. ${number}`, 42, 690, 9);
   text(`Issued ${issuedOn}`, 416, 712, 9);
-  text(paymentPending ? "PAYMENT PENDING" : "PAID", 455, 690, 9, true, paymentPending ? "0.55 0.27 0.10" : "0.08 0.35 0.20");
+  text(paymentPending ? (details.collaboration ? "PAY LATER" : "PAYMENT PENDING") : "PAID", 455, 690, 9, true, paymentPending ? "0.55 0.27 0.10" : "0.08 0.35 0.20");
   rule(675);
 
   text("BILL TO", 42, 640, 9, true, "0.36 0.25 0.15");
@@ -56,37 +56,40 @@ export function createInvoicePdf(details: OrderDetails) {
   text("Order reference", 318, 602, 9);
   wrapText(details.paymentId, 26).slice(0, 2).forEach((line, index) => text(line, 430, 602 - index * 14, 8));
 
+  const currency = details.currency ?? "EUR";
   let y = 520;
   rule(y + 18);
   text("ITEM", 42, y, 9, true, "0.36 0.25 0.15"); text("QTY", 385, y, 9, true, "0.36 0.25 0.15"); text("AMOUNT", 475, y, 9, true, "0.36 0.25 0.15"); rule(y - 8); y -= 28;
   for (const item of details.items.slice(0, 8)) {
     const itemLines = wrapText(item.name, 50);
     itemLines.slice(0, 2).forEach((line, index) => text(line, 42, y - index * 13, 10, index === 0));
-    text(String(item.quantity), 390, y, 10); text(`EUR ${(item.priceEUR * item.quantity).toFixed(2)}`, 469, y, 10);
+    text(String(item.quantity), 390, y, 10); text(`${currency} ${(item.priceEUR * item.quantity).toFixed(2)}`, 469, y, 10);
     y -= Math.max(28, itemLines.slice(0, 2).length * 13 + 15); rule(y + 8);
   }
   if (details.discount) {
     y -= 4;
-    text(`Discount (${details.couponCode || "COUPON"})`, 363, y, 10);
-    text(`-EUR ${details.discount.toFixed(2)}`, 457, y, 10, false, "0.08 0.35 0.20");
+    // A long code starts further left, so it never runs into the amount.
+    const discountLabel = `Discount (${details.couponCode || "COUPON"})`;
+    text(discountLabel, Math.min(363, 447 - discountLabel.length * 6.2), y, 10);
+    text(`-${currency} ${details.discount.toFixed(2)}`, 457, y, 10, false, "0.08 0.35 0.20");
     y -= 20;
   }
   if (details.deliveryFee) {
     y -= 4;
     text("Delivery", 363, y, 10);
-    text(`EUR ${details.deliveryFee.toFixed(2)}`, 457, y, 10);
+    text(`${currency} ${details.deliveryFee.toFixed(2)}`, 457, y, 10);
     y -= 20;
   }
   if (details.paypalFee) {
     y -= 4;
     text("PayPal fee", 363, y, 10);
-    text(`EUR ${details.paypalFee.toFixed(2)}`, 457, y, 10);
+    text(`${currency} ${details.paypalFee.toFixed(2)}`, 457, y, 10);
     y -= 20;
   }
   y -= 12;
-  text(paymentPending ? "TOTAL DUE" : "TOTAL PAID", 363, y, 11, true); text(`EUR ${details.cartTotal.toFixed(2)}`, 457, y, 13, true, "0.36 0.25 0.15"); rule(y - 13, 350, 203, "0.36 0.25 0.15");
+  text(paymentPending ? (details.collaboration ? "TOTAL" : "TOTAL DUE") : "TOTAL PAID", 363, y, 11, true); text(`${currency} ${details.cartTotal.toFixed(2)}`, 457, y, 13, true, "0.36 0.25 0.15"); rule(y - 13, 350, 203, "0.36 0.25 0.15");
   const supportEmail = (process.env.SMTP_ADMIN_EMAIL || process.env.RESEND_ADMIN_EMAIL || TEAM_EMAIL).trim();
-  text(paymentPending ? "Your order will be prepared once the transfer has cleared." : "Thank you for choosing JustPrem Harmoniums.", 42, Math.max(94, y - 56), 9, false, "0.35 0.32 0.28");
+  text(paymentPending ? (details.collaboration ? "Nothing to pay now. Please pay after your harmonium has arrived." : "Your order will be prepared once the transfer has cleared.") : "Thank you for choosing JustPrem Harmoniums.", 42, Math.max(94, y - 56), 9, false, "0.35 0.32 0.28");
   text(`Questions? ${supportEmail}`, 42, Math.max(76, y - 74), 9, false, "0.35 0.32 0.28");
 
   const stream = commands.join("\n");

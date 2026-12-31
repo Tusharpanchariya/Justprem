@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { CourseInterestRegistration } from "@/components/course/CourseInterestRegistration";
-import { CourseOfferNote, CoursePrice } from "@/components/course/CoursePrice";
+import { CourseOfferNote, CoursePrice, IndiaNote, InstallmentNote } from "@/components/course/CoursePrice";
 import { LiveLessons } from "@/components/course/LiveLessons";
 import { Level2Enroll } from "@/components/course/Level2Enroll";
 import { COURSE_OFFERS } from "@/data/courseOffers";
@@ -35,12 +35,15 @@ export default function SoundOfDevotionLevel2Page() {
 
           <div className="bg-[#567262] p-8 text-ivory shadow-[12px_12px_0_#e4ddce] md:p-12">
             <p className="font-serif text-5xl text-[#efd09a] md:text-6xl"><CoursePrice courseId={LEVEL_2_ID} oldClassName="text-3xl text-ivory/70" /></p>
-            <CourseOfferNote className="mt-3 text-sm text-[#efd09a]" />
+            <CourseOfferNote courseId={LEVEL_2_ID} className="mt-3 text-sm text-[#efd09a]" />
+            <InstallmentNote className="mt-2 text-sm text-ivory/85" />
+            <IndiaNote courseId={LEVEL_2_ID} className="mt-2 text-sm text-ivory/85" />
             <p className="mt-5 inline-flex w-fit items-center border border-[#efd09a]/40 bg-white/10 px-4 py-3 text-[11px] font-bold uppercase tracking-[.16em] text-[#efd09a]">{course.status}</p>
             <ul className="my-8 space-y-3 border-t border-white/20 pt-8 text-base leading-7 text-ivory/90">
               {course.details.map((detail) => <li key={detail}>{detail}</li>)}
             </ul>
             <Level2Enroll />
+            <p className="mt-6 text-sm leading-6 text-ivory/85">Is now not your moment? <Link href="/sound-of-devotion/level-2/next-circle" className="underline underline-offset-4 hover:text-[#efd09a]">Let us call you when the next circle begins</Link></p>
           </div>
         </div>
 

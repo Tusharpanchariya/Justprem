@@ -1,7 +1,7 @@
 "use client";
 
 import { LogoHeart } from "@/components/layout/Logo";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu, X, ShoppingBag, User } from "lucide-react";
@@ -13,16 +13,22 @@ const navLinks = [
   { name: "Collection", href: "/harmoniums" },
   { name: "Course", href: "/sound-of-devotion" },
   ...(PRACTICE_STUDIO_ENABLED ? [{ name: "Practice Studio", href: "/practice-studio" }] : []),
+  { name: "Retreats", href: "/#retreats" },
   { name: "Our Story", href: "/our-story" },
   { name: "Reviews", href: "/reviews" },
 ];
+
+const noSubscription = () => () => {};
 
 export function Header() {
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { itemCount, setIsCartOpen } = useCart();
   const pathname = usePathname();
-  const useLightHeader = pathname === "/" && !isScrolled;
+  // When Vercel draws the home page again after a release, its path there may be "/index".
+  const useLightHeader = (pathname === "/" || pathname === "/index") && !isScrolled;
+  // React keeps the server's class when it differs from the browser's. The class changes once here, so the right one is always set.
+  const hydrated = useSyncExternalStore(noSubscription, () => true, () => false);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -34,11 +40,11 @@ export function Header() {
 
   return (
     <header
-      className={`fixed top-0 left-0 right-0 z-40 transition-all duration-500 ${
+      className={`fixed top-0 left-0 right-0 z-40 ${hydrated ? "transition-all duration-500" : ""} ${
         useLightHeader
           ? "bg-transparent py-6 text-ivory"
           : "bg-ivory/90 backdrop-blur-md shadow-sm py-4 text-charcoal"
-      }`}
+      } ${mobileMenuOpen ? "max-md:!text-ivory" : ""}`}
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-12 flex items-center justify-between">
         {/* Logo */}
@@ -51,7 +57,7 @@ export function Header() {
         </Link>
 
         {/* Desktop Navigation */}
-        <nav className="hidden md:flex items-center space-x-8 text-sm tracking-wide">
+        <nav className="hidden md:flex items-center space-x-4 whitespace-nowrap text-sm tracking-wide lg:space-x-8">
           {navLinks.map((link) => (
             <Link
               key={link.name}
@@ -64,7 +70,7 @@ export function Header() {
         </nav>
 
         {/* Icons */}
-        <div className="hidden md:flex items-center space-x-6 relative z-50">
+        <div className="hidden md:flex items-center space-x-4 lg:space-x-6 relative z-50">
           <button className="text-sm tracking-wider uppercase hover:opacity-70 transition-opacity">
             EN
           </button>
@@ -116,7 +122,7 @@ export function Header() {
         </div>
       </div>
 
-      {/* Mobile Menu Overlay */}
+      {/* Mobile Menu Overlay. Its height comes from the screen: the blur of the header makes "fixed" measure from the header. */}
       <AnimatePresence>
         {mobileMenuOpen && (
           <motion.div
@@ -124,7 +130,7 @@ export function Header() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -20 }}
             transition={{ duration: 0.4, ease: "easeInOut" }}
-            className="fixed inset-0 z-40 flex flex-col bg-forest px-6 pt-28 text-ivory"
+            className="absolute inset-x-0 top-0 z-40 flex h-dvh flex-col overflow-y-auto bg-forest px-6 pt-28 text-ivory md:hidden"
           >
             <nav className="flex flex-col space-y-6 text-3xl font-serif">
               {navLinks.map((link) => (

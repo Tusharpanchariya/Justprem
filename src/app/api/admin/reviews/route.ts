@@ -1,3 +1,4 @@
+import { revalidatePath } from "next/cache";
 import { requireAdminApi } from "@/lib/auth/adminGuard";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import { z } from "zod";
@@ -34,6 +35,7 @@ export async function POST(request: Request) {
       decided_at: new Date().toISOString(),
     })
     .eq("id", id);
+  if (result && !result.error) revalidatePath("/sound-of-devotion/recorded-foundation");
   return result && !result.error
     ? Response.json({ ok: true })
     : Response.json({ error: "Could not save. Check that the featured position is free." }, { status: 409 });

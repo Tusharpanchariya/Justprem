@@ -20,6 +20,7 @@ type LessonVideoProps = {
   ref?: Ref<HTMLVideoElement>;
   onPlayingChange?: (playing: boolean) => void;
   onLoadedMetadata?: () => void;
+  onTimeUpdate?: () => void;
   onPause?: () => void;
   onEnded?: () => void;
   /** Shown beside "Watch again" when the video ends. */
@@ -35,6 +36,7 @@ export function LessonVideo({
   ref,
   onPlayingChange,
   onLoadedMetadata,
+  onTimeUpdate,
   onPause,
   onEnded,
   endAction,
@@ -230,6 +232,7 @@ export function LessonVideo({
             setTime(currentTime);
             // Reloading a broken video reports 0; that is not where the student was.
             if (currentTime > 0) lastTime.current = currentTime;
+            onTimeUpdate?.();
           }}
           onProgress={({ currentTarget: { buffered: ranges } }) =>
             setBuffered(ranges.length ? ranges.end(ranges.length - 1) : 0)

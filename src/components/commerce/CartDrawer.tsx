@@ -5,12 +5,15 @@ import { X, Plus, Minus, ShoppingBag } from "lucide-react";
 import { useCart } from "@/lib/context/CartContext";
 import Link from "next/link";
 import Image from "next/image";
+import { shippingLine } from "@/lib/shippingTime";
+import { useLivePrices } from "@/hooks/useLivePrices";
 import { getDeliveryFee } from "@/lib/pricing";
 import { CourseOfferNote, CoursePrice } from "@/components/course/CoursePrice";
 import { isCourseProduct } from "@/lib/coursePricing";
 
 export function CartDrawer() {
   const { isCartOpen, setIsCartOpen, items, removeItem, updateQuantity, cartTotal } = useCart();
+  const { inStock } = useLivePrices().prices;
   const deliveryFee = getDeliveryFee(items);
 
   return (
@@ -83,10 +86,13 @@ export function CartDrawer() {
                           {isCourseProduct(item.id) ? (
                             <div className="mb-2 text-xs tracking-widest text-charcoal/60">
                               <CoursePrice courseId={item.id} className="text-base text-charcoal" />
-                              <CourseOfferNote className="mt-1 tracking-normal text-[#567262]" />
+                              <CourseOfferNote courseId={item.id} className="mt-1 tracking-normal text-[#567262]" />
                             </div>
                           ) : (
-                            <p className="text-xs tracking-widest uppercase text-charcoal/60 mb-2">€{item.priceEUR.toLocaleString()}</p>
+                            <>
+                              <p className="text-xs tracking-widest uppercase text-charcoal/60 mb-2">€{item.priceEUR.toLocaleString()}</p>
+                              <p className="mb-2 text-xs leading-relaxed text-charcoal/70">{shippingLine(!inStock.includes(item.id))}</p>
+                            </>
                           )}
                         </div>
                         
@@ -122,7 +128,7 @@ export function CartDrawer() {
                   <span className="font-serif text-2xl text-charcoal">€{cartTotal.toLocaleString()}</span>
                 </div>
                 {deliveryFee > 0 && <div className="flex justify-between items-center mb-6"><span className="text-sm tracking-widest uppercase text-charcoal/60">Delivery</span><span className="font-serif text-2xl text-charcoal">€{deliveryFee.toLocaleString()}</span></div>}
-                <p className="text-xs text-charcoal/50 mb-6 text-center italic">{deliveryFee > 0 ? `Total before any coupon: €${(cartTotal + deliveryFee).toLocaleString()}.` : "Shipping and taxes calculated at checkout."}</p>
+                <p className="text-xs text-charcoal/50 mb-6 text-center italic">{deliveryFee > 0 ? `Total before any coupon: €${(cartTotal + deliveryFee).toLocaleString()}. Customs duty and VAT in your country are not included.` : "You see the full total at checkout. For a harmonium, customs duty and VAT in your country are not included."}</p>
                 <div className="flex flex-col gap-3">
                   <Link 
                     href="/checkout" 

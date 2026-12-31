@@ -1,5 +1,5 @@
 import { getCourseCurriculumData } from "@/lib/student/studentRepository";
-import { addPlayed, isPlayedToTheEnd, mergeRanges, playedSeconds, WAITING_TEXT, type PlayedRanges } from "@/lib/student/lessonOrder";
+import { addPlayed, firstMissingSecond, isPlayedToTheEnd, mergeRanges, playedSeconds, WAITING_TEXT, type PlayedRanges } from "@/lib/student/lessonOrder";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
@@ -70,6 +70,7 @@ export async function POST(
       mode: "local_preview",
       progress: { lesson_id: lessonId, status, last_position_seconds: lastPositionSeconds, watch_seconds: 0 },
       justFinished: status === "completed",
+      nextOpen: status === "completed",
     });
   }
 
@@ -95,7 +96,8 @@ export async function POST(
   }
 
   const now = new Date();
-  const sinceLast = existing?.played_at ? (now.getTime() - Date.parse(existing.played_at)) / 1000 : 0;
+  // Without an earlier report there is nothing to measure from. The first ones may have been lost with the connection.
+  const sinceLast = existing?.played_at ? (now.getTime() - Date.parse(existing.played_at)) / 1000 : Infinity;
   const ranges = addPlayed((existing?.played_ranges as PlayedRanges | null) ?? [], played, sinceLast);
   const wasFinished = existing?.status === "completed";
   const finished = wasFinished || isPlayedToTheEnd(ranges, lesson.duration_seconds, durationSeconds);
@@ -131,5 +133,5 @@ export async function POST(
     ? await admin.from("student_loves").select("loves").eq("user_id", ctx.userId)
         .eq("course_id", courseId).eq("kind", "lesson").eq("ref", lessonId).maybeSingle()
     : null;
-  return jsonWithDeviceCookie(ctx, { success: true, progress: data, justFinished, loves: award?.data?.loves });
+  return jsonWithDeviceCookie(ctx, { success: true, progress: data, justFinished, nextOpen: finished && !curriculum.quizToDo.has(lessonId), missingFrom: finished ? null : firstMissingSecond(ranges, lesson.duration_seconds, durationSeconds), loves: award?.data?.loves });
 }

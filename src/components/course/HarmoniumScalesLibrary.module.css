@@ -396,6 +396,15 @@
 }
 
 /* Mobile Scroll Helpers */
+/* The swara colours again, for keyboards outside the sound room. Without them the swara names are white on white. */
+.jp-keyboard-wrapper {
+  --jp-sa: var(--jp-copper, #B98559);
+  --jp-shuddha: #31594D;
+  --jp-komal: #A9634C;
+  --jp-tivra: #B98559;
+  --jp-playing: #E9C46A;
+}
+
 .jp-keyboard-nav-mobile {
   display: none;
   justify-content: space-between;
@@ -467,7 +476,10 @@
   border-radius: 0 0 5px 5px;
   overflow: hidden;
   background: #111111;
-  touch-action: pan-x manipulation;
+  /* Fingers on the keys play, several at once. Swiping the wood around them, or Lower and Higher, moves the keyboard. */
+  touch-action: none;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
   user-select: none;
 }
 
@@ -566,6 +578,103 @@
   gap: 3px;
   width: 100%;
   pointer-events: none;
+}
+
+/* Computer keyboard letters: with a mouse or trackpad, or once a connected keyboard has been used */
+.jp-key-letter {
+  display: none;
+  min-width: 18px;
+  padding: 2px 4px;
+  border: 1px solid #cdbfa8;
+  border-radius: 4px;
+  background: #fffdf8;
+  color: #4a4034;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.1;
+  text-align: center;
+}
+
+.jp-key-chords {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.jp-key-chord {
+  min-height: 48px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid var(--jp-border, #E5E8E2);
+  border-radius: 8px;
+  background: var(--jp-surface-soft, #F0F1EC);
+  color: var(--jp-ink, #252B28);
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: none;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+@media (max-width: 640px) {
+  .jp-key-chords {
+    gap: 6px;
+  }
+  .jp-key-chord {
+    flex-direction: column;
+    gap: 3px;
+    padding: 6px 0;
+  }
+}
+
+.jp-key-chord:active {
+  background: #fdf2d2;
+  color: #252B28;
+}
+
+.jp-typing-tip,
+.jp-touch-tip {
+  margin: 10px 0 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--jp-muted, #66706A);
+}
+
+.jp-typing-tip {
+  display: none;
+}
+
+.jp-typing-tip kbd {
+  font-family: inherit;
+  font-weight: 700;
+  color: var(--jp-ink, #252B28);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .jp-key-letter {
+    display: block;
+  }
+  .jp-typing-tip {
+    display: block;
+  }
+  .jp-touch-tip {
+    display: none;
+  }
+}
+
+.has-keys .jp-key-letter,
+.has-keys .jp-typing-tip {
+  display: block;
+}
+
+.has-keys .jp-touch-tip {
+  display: none;
 }
 
 .jp-swara-badge {
@@ -2093,6 +2202,9 @@
    ========================================================================== */
 
 @media (max-width: 900px) {
+  .jp-keyboard-nav-mobile {
+    display: flex;
+  }
   .jp-setup-grid {
     grid-template-columns: 1fr 1fr;
   }

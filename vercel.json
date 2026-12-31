@@ -1,5 +1,5 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "crons": [{ "path": "/api/cron/academy", "schedule": "0 7 * * *" }],
+  "crons": [{ "path": "/api/cron/academy", "schedule": "0 7 * * *" }, { "path": "/api/cron/weekly-letter", "schedule": "15 4 4 1 *" }],
   "regions": ["sin1"]
 }

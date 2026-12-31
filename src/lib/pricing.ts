@@ -1,3 +1,4 @@
+import { mockHarmoniums } from "@/lib/data/mockProducts";
 import { isCourseProduct, PAYPAL_COURSE_FEE_ENABLED, PAYPAL_COURSE_FEE_PERCENT } from "@/lib/coursePricing";
 
 export type PricedCartItem = {
@@ -15,13 +16,18 @@ export type OrderDiscount = {
   /** A course code belongs to one course, everything else to the whole order. */
   courseId?: string;
   loves?: number;
+  /** Someone who shares the harmonium with others: pays after it has arrived and gets an email of their own. */
+  collaboration?: true;
 };
 
 export const DELIVERY_FEE_EUR = 200;
 
-/** A single EUR 200 delivery fee applies when the order contains a EUR 650 harmonium. */
+/** The EUR 650 harmoniums of the shop. Delivery stays with the instrument, also when the owner changes its price. */
+const DELIVERY_IDS = new Set<string>(mockHarmoniums.filter(({ priceEUR }) => priceEUR === 650).map(({ id }) => id));
+
+/** One EUR 200 delivery fee for an order with one of them. */
 export function getDeliveryFee(items: PricedCartItem[]) {
-  return items.some((item) => item.priceEUR === 650 && item.quantity > 0) ? DELIVERY_FEE_EUR : 0;
+  return items.some((item) => item.id && DELIVERY_IDS.has(item.id) && item.quantity > 0) ? DELIVERY_FEE_EUR : 0;
 }
 
 const toCents = (amount: number) => Math.round(amount * 100) / 100;
@@ -51,3 +57,6 @@ export function calculateOrderPricing(items: PricedCartItem[], applied: OrderDis
 
   return { subtotal, discount: applied?.discount ?? 0, deliveryFee, paypalFee, total };
 }
+
+/** An order with a collaboration code always counts for this person. */
+export const COLLABORATION_REFERRAL = "Shoorasena Das";

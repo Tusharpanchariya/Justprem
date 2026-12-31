@@ -1,14 +1,19 @@
+import { AURA_MINI_FINISHES } from "@/lib/data/auraFinishes";
+import { cleanSource, type VisitSource } from "@/lib/visitSource";
 import { getAcademySettings } from "@/lib/academySettings";
-import { courseQuote, DIGITAL_POLICY_VERSION, DIGITAL_TERMS } from "@/lib/academy/courseCheckout";
+import { CARD_PAYMENTS_ENABLED, courseQuote, hasRupeePrice, DIGITAL_POLICY_VERSION, digitalTerms, PREVIOUS_DIGITAL_POLICY_VERSION } from "@/lib/academy/courseCheckout";
 import { createClient } from "@supabase/supabase-js";
 import { mockHarmoniums } from "@/lib/data/mockProducts";
 import { isCourseComingSoon } from "@/lib/courseAvailability";
 import { lookupAuthUserStatusByEmail } from "@/lib/auth/accountGuards";
-import { BOOK_ID, COURSES, getCoursePrice, isCourseProduct, LEVEL_1_ID } from "@/lib/coursePricing";
-import { codeDiscount, giftDiscount } from "@/lib/orderDiscount";
-import { calculateOrderPricing, getPayPalFee, type OrderDiscount } from "@/lib/pricing";
+import { BOOK_ID, COURSES, isCourseProduct, LEVEL_1_ID } from "@/lib/coursePricing";
+import { getCoursePrice, type LivePrices } from "@/lib/livePrices";
+import { getLivePrices } from "@/lib/livePricesServer";
+import { INSTALLMENT_COURSE_ID, installmentName, installmentsOf, installmentTerms, rupeeInstallmentsOf, type InstallmentMark } from "@/lib/installments";
+import { codeDiscount, giftDiscount, refuseUsedCoupon } from "@/lib/orderDiscount";
+import { COLLABORATION_REFERRAL, calculateOrderPricing, getPayPalFee, type OrderDiscount } from "@/lib/pricing";
 import { createSupabaseAdminClient, getAuthenticatedStudent } from "@/lib/supabase/server";
-import { buildPurchasePolicySnapshot, HARMONIUM_POLICY_VERSION } from "@/lib/harmoniumPurchasePolicies";
+import { buildPurchasePolicySnapshot, HARMONIUM_POLICY_VERSION, PREVIOUS_HARMONIUM_POLICY_VERSIONS } from "@/lib/harmoniumPurchasePolicies";
 
 export type OrderLine = {
   id: string;
@@ -17,6 +22,8 @@ export type OrderLine = {
   priceEUR: number;
   /** The crossed-out price, when a course is bought at the offer price. */
   mainPriceEUR?: number;
+  /** Only for a harmonium: whether it was made on demand or in stock when it was ordered. */
+  onDemand?: boolean;
 };
 
 /** What the server worked out and saved when the customer accepted the terms. */
@@ -33,6 +40,11 @@ export type OrderSnapshot = {
   loves?: number;
   paypalFee?: number;
   studentId?: string | null;
+  /** Where the buyer came from, such as Instagram, from the tags of the link. */
+  utm?: VisitSource;
+  /** Set when this order pays one part of a course. */
+  installment?: InstallmentMark;
+  collaboration?: true;
 };
 
 export type CheckoutConsentInput = {
@@ -47,7 +59,7 @@ export type CheckoutConsentInput = {
   city?: string;
   region?: string;
   postalCode?: string;
-  items?: Array<{ id: string; quantity: number }>;
+  items?: Array<{ id: string; quantity: number; name?: string }>;
   couponCode?: string;
   /** How many loves the student wants to use. */
   loves?: number;
@@ -56,6 +68,9 @@ export type CheckoutConsentInput = {
   /** The total on the customer's screen. A different price is never charged without showing it first. */
   shownTotal?: number;
   shownCurrency?: string;
+  utm?: unknown;
+  /** The number of parts on the screen, when the course is paid in installments. */
+  installments?: number;
 };
 
 function database() {
@@ -66,19 +81,21 @@ function database() {
   return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
 }
 
-/** The names and prices of a cart, from the server's own lists. */
-export function priceLines(items: Array<{ id: string; quantity: number }>): OrderLine[] {
-  return items.map(({ id, quantity }) => {
+/** The names and prices of a cart, never from the browser. */
+export function priceLines(items: Array<{ id: string; quantity: number; name?: string }>, prices: LivePrices): OrderLine[] {
+  return items.map(({ id, quantity, name }) => {
     if (isCourseProduct(id)) {
       if (isCourseComingSoon(id) || quantity !== 1) {
         throw new Error("This course is not available for that quantity right now.");
       }
-      const { priceEUR, mainPriceEUR, offerActive } = getCoursePrice(id);
+      const { priceEUR, mainPriceEUR, offerActive } = getCoursePrice(id, prices);
       return { id, name: COURSES[id].orderName, quantity: 1, priceEUR, ...(offerActive ? { mainPriceEUR } : {}) };
     }
     const product = mockHarmoniums.find((entry) => entry.id === id);
     if (!product || !Number.isInteger(quantity) || quantity < 1 || quantity > 10 || product.availability === "SOLD_OUT") throw new Error("Your cart contains an invalid or unavailable product.");
-    return { id: product.id, name: product.name, quantity, priceEUR: product.priceEUR };
+    // The colour chosen for an Aura Mini belongs on the order. Nothing else of the name comes from the browser.
+    const finish = product.slug === "aura-mini" ? AURA_MINI_FINISHES.find((colour) => [colour.name, colour.hex].some((word) => String(name ?? "").endsWith(` · ${word} finish`)))?.name : undefined;
+    return { id: product.id, name: product.name + (finish ? ` · ${finish} finish` : ""), quantity, priceEUR: prices.harmoniums[product.id] ?? product.priceEUR, onDemand: !prices.inStock.includes(product.id) };
   });
 }
 
@@ -91,22 +108,26 @@ async function refuseOwnedCourses(courseIds: string[], userId: string) {
   }
 }
 
-export async function recordCheckoutConsent(input: CheckoutConsentInput) {
+export async function recordCheckoutConsent(input: CheckoutConsentInput, { inIndia = false } = {}) {
   if (input.accepted !== true) throw new Error("Please review and accept the applicable terms and conditions before proceeding.");
 
   const countryCode = input.countryCode?.trim().toUpperCase() ?? "";
   if (!/^[A-Z]{2}$/.test(countryCode)) throw new Error("Select a valid country before continuing.");
   if (!input.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.email) || !input.name || !Array.isArray(input.items) || !input.items.length) throw new Error("Complete your contact and cart details before continuing.");
 
-  const lines = priceLines(input.items);
+  const prices = await getLivePrices();
+  const lines = priceLines(input.items, prices);
   const courseIds = lines.map((line) => line.id).filter(isCourseProduct);
   const digital = courseIds.length===lines.length;
   const foundation = digital && lines.length===1 && courseIds[0]===LEVEL_1_ID;
   const version=digital?DIGITAL_POLICY_VERSION:HARMONIUM_POLICY_VERSION;
   if(input.policyVersion!==version)throw new Error("Please review the current terms and try again.");
   const method=input.paymentMethod;
-  if(method==="upi"&&(!foundation||countryCode!=="IN"))throw new Error("UPI is available for Level 1 in India.");
+  const byUpi=method==="upi";
+  // The price in rupees is for people in India. The country on the form alone is not enough.
+  if(byUpi&&(!digital||lines.length!==1||!hasRupeePrice(courseIds[0])||countryCode!=="IN"||!inIndia))throw new Error("The price in rupees is for Level 1 and Level 2, paid by UPI from India. Please choose another way to pay.");
   if(foundation&&!["razorpay","upi","paypal","wise","loves"].includes(method??""))throw new Error("Select a payment method.");
+  if(method==="razorpay"&&!CARD_PAYMENTS_ENABLED)throw new Error("Card payment is not available at the moment. Please choose Wise or PayPal.");
   // Paying needs no account. A signed-in student buys courses for their own email, whatever was typed.
   const wantsLoves = Number(input.loves) > 0;
   const signedIn = (await getAuthenticatedStudent().catch(() => null))?.user ?? null;
@@ -116,6 +137,18 @@ export async function recordCheckoutConsent(input: CheckoutConsentInput) {
   if (courseIds.length) {
     const owner = student?.id ?? (await lookupAuthUserStatusByEmail(email))?.userId;
     if (owner) await refuseOwnedCourses(courseIds, owner);
+  }
+
+  let installment: InstallmentMark | undefined;
+  if (input.installments) {
+    if (lines.length !== 1 || courseIds[0] !== INSTALLMENT_COURSE_ID) throw new Error("Only Level 2 can be paid in installments.");
+    if (input.couponCode || wantsLoves) throw new Error("A code or loves can only be used when you pay at once.");
+    const price = getCoursePrice(INSTALLMENT_COURSE_ID, prices);
+    const inEuros = installmentsOf(price);
+    const amounts = byUpi ? rupeeInstallmentsOf((await getAcademySettings()).upiINR, price) : inEuros;
+    if (amounts.length !== input.installments) throw new Error("The price has changed since you opened this page. Please reload it and check the installments before paying.");
+    installment = { part: 1, of: amounts.length, amounts, ...(byUpi ? { currency: "INR" as const } : {}), startedAt: new Date().toISOString() };
+    lines[0] = { id: lines[0].id, name: installmentName(lines[0].name, 1, amounts.length), quantity: 1, priceEUR: inEuros[0] };
   }
 
   const admin = createSupabaseAdminClient();
@@ -132,21 +165,21 @@ export async function recordCheckoutConsent(input: CheckoutConsentInput) {
     applied = code;
   }
   const original = calculateOrderPricing(lines, applied, method);
-  const quote=foundation?courseQuote(await getAcademySettings(),method!,original.subtotal,original.discount):null;
+  const quote=byUpi&&installment?{subtotal:installment.amounts[0],discount:0,total:installment.amounts[0],currency:"INR"}:foundation||byUpi?courseQuote(await getAcademySettings(),method!,original.subtotal,original.discount,getCoursePrice(courseIds[0],prices).offerActive,courseIds[0]):null;
   const pricing=quote?{...original,...quote}:original;
   const currency=quote?.currency??"EUR";
-  if(foundation&&(!Number.isFinite(input.shownTotal)||input.shownCurrency!==currency))throw new Error("Please reload the checkout and check the currency.");
-  if(quote&&method==="paypal") lines[0]={...lines[0],priceEUR:quote.subtotal};
+  if((foundation||byUpi)&&(!Number.isFinite(input.shownTotal)||input.shownCurrency!==currency))throw new Error("Please reload the checkout and check the currency.");
   if (typeof input.shownTotal === "number" && Math.abs(input.shownTotal - pricing.total) > 0.01) {
     throw new Error("The price has changed since you opened this page. Please reload it and check the new total before paying.");
   }
-  const referralCode = typeof input.referralCode === "string" ? input.referralCode.trim().slice(0, 100) || null : null;
+  const utm = cleanSource(input.utm);
+  const referralCode = applied?.collaboration ? COLLABORATION_REFERRAL : typeof input.referralCode === "string" ? input.referralCode.trim().slice(0, 100) || null : null;
   const { data, error } = await database().rpc("create_checkout_consent", {
     p_email: email, p_country_code: countryCode,
     p_currency: currency, p_order_total: pricing.total,
-    p_order_snapshot: { method, ...(foundation ? {currency} : {}), items: lines, subtotal: pricing.subtotal, deliveryFee: pricing.deliveryFee, discount: pricing.discount, paypalFee: pricing.paypalFee, couponCode: applied?.code ?? null, codeCourseId: applied?.courseId ?? null, loves: applied?.loves ?? 0, referralCode, studentId: student?.id ?? null },
+    p_order_snapshot: { method, ...(quote ? {currency} : {}), items: lines, subtotal: pricing.subtotal, deliveryFee: pricing.deliveryFee, discount: pricing.discount, paypalFee: pricing.paypalFee, couponCode: applied?.code ?? null, codeCourseId: applied?.courseId ?? null, loves: applied?.loves ?? 0, referralCode, studentId: student?.id ?? null, ...(utm ? { utm } : {}), ...(installment ? { installment } : {}), ...(applied?.collaboration ? { collaboration: true } : {}) },
     p_customer_snapshot: { name: input.name, phone: input.phone ?? "", address: input.address ?? "", city: input.city ?? "", region: input.region ?? "", country: input.country ?? "", postalCode: input.postalCode ?? "" },
-    p_policy_version: version, p_policy_snapshot: digital ? {version, terms:DIGITAL_TERMS} : buildPurchasePolicySnapshot(countryCode),
+    p_policy_version: version, p_policy_snapshot: digital ? {version, terms:installment ? `${digitalTerms(courseIds)} ${installmentTerms(installment.amounts, installment.startedAt, installment.currency)}` : digitalTerms(courseIds)} : { ...buildPurchasePolicySnapshot(countryCode), ...(courseIds.length ? { terms: digitalTerms(courseIds) } : {}) },
   });
   if (error) {
     console.error("Supabase create_checkout_consent RPC error:", error);
@@ -164,9 +197,9 @@ export async function recordCheckoutConsent(input: CheckoutConsentInput) {
 export async function requireCheckoutConsent(consentId: unknown, requireCurrentPolicy = true) {
   if (typeof consentId !== "string" || !/^[0-9a-f-]{36}$/i.test(consentId)) throw new Error("Please accept the purchase terms before starting payment.");
   const { data, error } = await database().from("checkout_policy_acceptances")
-    .select("id,order_id,accepted,accepted_at,policy_version,country_code,order_total,currency,checkout_orders!inner(id,customer_email,order_snapshot,customer_snapshot,payment_status,payment_provider,payment_reference)")
+    .select("id,order_id,accepted,accepted_at,policy_version,policy_snapshot,country_code,order_total,currency,checkout_orders!inner(id,customer_email,order_snapshot,customer_snapshot,payment_status,payment_provider,payment_reference)")
     .eq("id", consentId).eq("accepted", true).maybeSingle();
-  if (error || !data || (requireCurrentPolicy && ![HARMONIUM_POLICY_VERSION,DIGITAL_POLICY_VERSION].includes(data.policy_version))) throw new Error("A valid current terms acceptance is required before payment.");
+  if (error || !data || (requireCurrentPolicy && ![HARMONIUM_POLICY_VERSION,...PREVIOUS_HARMONIUM_POLICY_VERSIONS,DIGITAL_POLICY_VERSION,PREVIOUS_DIGITAL_POLICY_VERSION].includes(data.policy_version))) throw new Error("A valid current terms acceptance is required before payment.");
   return data;
 }
 
@@ -189,6 +222,12 @@ export async function requirePayableOrder(consentId: unknown, provider: "razorpa
   if (!snapshot?.items?.length) throw new Error("Your cart is empty.");
   if(snapshot.method && (snapshot.method==="upi"?"razorpay":snapshot.method)!==provider)throw new Error("Please accept the terms for this payment method.");
   if (status !== "pending" && status !== "awaiting_payment") throw new Error("This order has already been paid.");
+  // The same part, paid from another tab or with another way of paying in the meantime.
+  if (snapshot.installment?.firstOrderId) {
+    const { count } = await database().from("checkout_orders").select("id", { head: true, count: "exact" }).eq("payment_status", "paid")
+      .eq("order_snapshot->installment->>firstOrderId", snapshot.installment.firstOrderId).eq("order_snapshot->installment->>part", String(snapshot.installment.part));
+    if (count) throw new Error("This installment is paid already. Please reload the page.");
+  }
   // The fee belongs to the way of paying that was on the screen when the terms were accepted.
   if (getPayPalFee(snapshot.items, { discount: snapshot.discount, courseId: snapshot.codeCourseId ?? undefined }, provider) !== (snapshot.paypalFee ?? 0)) {
     throw new Error("The payment method changed. Please review the total and accept the terms again.");
@@ -199,6 +238,7 @@ export async function requirePayableOrder(consentId: unknown, provider: "razorpa
   }
   const total = Number(consent.order_total);
   if (provider !== "loves" && !(total > 0)) throw new Error("This order has nothing to pay online. Please contact JustPrem.");
+  if (snapshot.couponCode) await refuseUsedCoupon(database(), snapshot.couponCode, orderId);
   await holdLoves(orderId, snapshot);
   return { consentId: consent.id, orderId, total, snapshot };
 }

@@ -1,4 +1,5 @@
 import { requireStudentApi } from "@/lib/student/apiAuth";
+import { lessonVideoFile } from "@/lib/student/level1Pdfs";
 import { getCourseCurriculumData } from "@/lib/student/studentRepository";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -48,10 +49,8 @@ export async function getStudentLessonLink(request: Request, lessonId: string) {
   }
   if (!lesson.is_preview && !openLessons.has(lesson.id)) return new Response("This lesson is not open yet", { status: 403 });
 
-  // Lesson id "5.10" is stored as 05.10.mp4. The number a student sees can change, the id cannot.
-  const file = lesson.id.split(".").map((part) => part.padStart(2, "0")).join(".");
   const supabase = await createSupabaseServerClient();
   const { data } = await supabase.auth.getSession();
-  const link = await getLessonLink(file, data.session?.access_token);
+  const link = await getLessonLink(lessonVideoFile(lesson.id), data.session?.access_token);
   return typeof link === "string" ? { link, lesson, userId: auth.ctx.userId } : link;
 }

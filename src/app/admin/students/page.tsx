@@ -3,8 +3,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { ADMIN_BUTTON, ADMIN_CARD, ADMIN_FIELD, ADMIN_LIGHT, AdminPage, adminDate } from "@/components/admin/AdminPage";
 import { useAdminData } from "@/hooks/useAdminData";
+import { transferCode } from "@/lib/academy/courseCheckout";
 import { courseLabel } from "@/lib/academy/courseHome";
 import { ACCESS_REASONS, SOURCE_LABELS } from "@/lib/academy/reasons";
+import { formatMoney } from "@/lib/academy/courseCheckout";
 import { COURSES, formatEUR, LEVEL_1_ID } from "@/lib/coursePricing";
 
 type StudentRow = {
@@ -12,7 +14,8 @@ type StudentRow = {
   status: "active" | "sent" | "open" | "closed"; since: string; allLessonsOpen: boolean;
 };
 type Transfer = {reported:boolean; id: string; email: string; name: string; total: number; items: string; createdAt: string };
-type Data = { students: StudentRow[]; paidWaiting: number; transfers: Transfer[] };
+type Installment = { orderId: string; currency: string; name: string; email: string; courseId: string; amounts: number[]; paid: number[]; waiting: number[]; next: { part: number; amount: number; due: string }; link: string };
+type Data = { students: StudentRow[]; paidWaiting: number; transfers: Transfer[]; installments: Installment[] };
 
 const STATUS = { active: "Active", sent: "Email sent", open: "Open", closed: "Closed" };
 const PAGE = 100;
@@ -106,12 +109,29 @@ export default function AdminStudentsPage() {
             {data?.transfers.map((order) => (
               <li key={order.id} id={"order-"+order.id} className="scroll-mt-32 target:bg-amber-50 flex flex-wrap items-center gap-x-6 gap-y-2 py-3 text-sm">
                 <span className="min-w-0 flex-1 basis-56"><strong className="font-medium">{order.name || order.email}</strong><br />{order.email}</span>
-                <span className="basis-56">{order.items}</span>
+                <span className="basis-56">{order.items}<br />{transferCode(order.id)}</span>
                 <span>{formatEUR(order.total)}, {adminDate(order.createdAt)}</span>
                 {order.reported?<div className="flex flex-wrap gap-2"><span className="w-full break-all">{order.id}</span>
                 <button className={ADMIN_BUTTON} disabled={busy} onClick={()=>window.confirm("Confirm Wise payment for "+order.email+"?")&&void send({action:"review_wise",orderId:order.id,received:true})}>Money received</button>
                 <button className={ADMIN_LIGHT} disabled={busy} onClick={()=>window.confirm("Close Level 1 access for "+order.email+"? Their progress will be kept.")&&void send({action:"review_wise",orderId:order.id,received:false})}>Not received, close the course</button></div>:
                 <button type="button" disabled={busy} className={ADMIN_LIGHT} onClick={() => window.confirm(`Has the money from ${order.email} arrived?`) && void send({ action: "transfer", orderId: order.id })}>The money is here</button>}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {Boolean(data?.installments.length) && (
+        <section className={ADMIN_CARD}>
+          <h2 className="font-serif text-2xl">Paying in installments</h2>
+          <p className="mt-2 max-w-2xl text-base leading-7">A reminder with the payment link goes out 3 days before each date, and once more 5 days after it. A course never closes by itself.</p>
+          <ul className="mt-3 divide-y divide-[#dfe3db]">
+            {data?.installments.map((plan) => (
+              <li key={plan.orderId} className="flex flex-wrap items-center gap-x-6 gap-y-2 py-3 text-sm">
+                <span className="min-w-0 flex-1 basis-56 break-words"><strong className="font-medium">{plan.name || plan.email}</strong><br />{plan.email}</span>
+                <span className="basis-56">{courseLabel(plan.courseId)}<br />{plan.paid.length} of {plan.amounts.length} paid</span>
+                <span className="basis-40">Next: {formatMoney(plan.next.amount, plan.currency)}<br />{plan.waiting.includes(plan.next.part) ? "Bank transfer on its way" : adminDate(plan.next.due)}</span>
+                <a href={plan.link} target="_blank" rel="noopener noreferrer" className={LINK}>Payment link</a>
               </li>
             ))}
           </ul>

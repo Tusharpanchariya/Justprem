@@ -271,7 +271,7 @@ export function HarmoniumPlayer() {
       if (activeNotes.has(midi) || heldNotesRef.current.has(midi)) return;
       const generation = loadGenerationRef.current;
       heldNotesRef.current.add(midi);
-      setLoading(true);
+      if (!getEngine().isReady(configuration)) setLoading(true);
       try {
         await getEngine().load(configuration);
         if (generation !== loadGenerationRef.current) {
@@ -718,6 +718,7 @@ export function HarmoniumPlayer() {
           selectedNotes={practiceMode === "chords" ? selectedChordNotes : undefined}
           showSwaras={showSwaras}
           displayMode={displayMode}
+          minor={practiceMode === "chords" ? selectedPitches.has((chordRoot + 3) % 12) : scaleType === "Minor"}
           activeNotes={activeNotes}
           onAttack={(midi) => void startNote(midi)}
           onRelease={stopNote}

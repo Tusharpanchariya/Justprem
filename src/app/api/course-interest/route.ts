@@ -1,6 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
-import { acceptsCourseInterest, COURSE_INTEREST_DETAILS } from "@/lib/courseAvailability";
+import { acceptsCourseInterest, COURSE_INTEREST_DETAILS, isCourseComingSoon } from "@/lib/courseAvailability";
 import { sendCourseRegistrationConfirmationEmail } from "@/lib/courseInterestEmails";
 import { checkRateLimit, getClientIp } from "@/lib/security/rateLimit";
 
@@ -47,7 +47,7 @@ export async function POST(request: Request) {
     if (error?.code === "23505") return NextResponse.json({ success: true, alreadyRegistered: true });
 
     // The team hears of every request by email, also when the database could not keep it.
-    const mail = await sendCourseRegistrationConfirmationEmail({ fullName: name, email, phone, courseName: course.title }).catch((cause: unknown) => {
+    const mail = await sendCourseRegistrationConfirmationEmail({ fullName: name, email, phone, courseName: course.title, circle: !isCourseComingSoon(body.courseId) }).catch((cause: unknown) => {
       console.error("Course interest email failed:", cause);
       return null;
     });

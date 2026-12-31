@@ -285,7 +285,7 @@ function SettingsContent() {
   const handleLogout = async () => {
     clearSavedLessons();
     await studentApiFetch("/api/auth/logout", { method: "POST" });
-    router.push("/auth/login");
+    window.location.assign("/auth/login");
   };
 
   const iconForDevice = (t: DeviceSessionItem["deviceType"]) => {
@@ -630,8 +630,11 @@ function SettingsContent() {
                       <Link href="/student/help" className="font-semibold text-[var(--jp-accent-ink)] hover:underline">
                         Help &amp; Support Center →
                       </Link>
+                      <Link href="/course-terms" className="font-semibold text-[var(--jp-accent-ink)] hover:underline">
+                        Course Terms &amp; Refund Policy →
+                      </Link>
                       <Link href="/harmonium-purchase-terms" className="font-semibold text-[var(--jp-accent-ink)] hover:underline">
-                        Terms &amp; Conditions →
+                        Harmonium Terms →
                       </Link>
                     </div>
                     <div className="border-t border-[var(--jp-border)] pt-4">

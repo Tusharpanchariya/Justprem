@@ -1,6 +1,8 @@
 # Harmonium sample library
 
-The `recorded` folder contains 38 compressed, recorded harmonium notes in the C2–C5 range. They are lazy-loaded by the €108 course player on first playback. Notes within this range are recorded at each chromatic pitch; the player limits nearest-sample pitch shifting to five semitones for other notes.
+The `recorded` folder contains 38 compressed, recorded harmonium notes in the C2–C5 range. Notes within this range are recorded at each chromatic pitch; the player limits nearest-sample pitch shifting to five semitones for other notes.
+
+The player loads the `light` folder: every third of these notes, made smaller (80 kbps) so that phones can play sooner. The notes between are pitch-shifted by at most two semitones.
 
 ## Attribution and license
 

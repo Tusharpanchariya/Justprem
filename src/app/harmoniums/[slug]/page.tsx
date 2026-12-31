@@ -4,14 +4,18 @@ import { use, useState } from "react";
 import Image from "next/image";
 import { notFound, useRouter } from "next/navigation";
 import { motion } from "framer-motion";
-import { mockHarmoniums } from "@/lib/data/mockProducts";
+import { useHarmoniums } from "@/hooks/useLivePrices";
+import { HarmoniumPriceNote } from "@/components/commerce/HarmoniumPrices";
+import { SHIPPING_DAYS } from "@/lib/shippingTime";
 import { useCart } from "@/lib/context/CartContext";
+import { OnDemandBadge } from "@/components/harmoniums/OnDemandBadge";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { AURA_MINI_FINISHES, AuraFinishPreview } from "@/components/harmoniums/AuraFinishPreview";
+import { AuraFinishPreview } from "@/components/harmoniums/AuraFinishPreview";
+import { AURA_MINI_FINISHES } from "@/lib/data/auraFinishes";
 
 export default function HarmoniumDetailPage({ params }: { params: Promise<{ slug: string }> }) {
   const resolvedParams = use(params);
-  const product = mockHarmoniums.find(
+  const product = useHarmoniums().find(
     (h) =>
       h.slug === resolvedParams.slug ||
       (resolvedParams.slug.toLowerCase().startsWith("matangi(") && h.slug === "matangi") ||
@@ -26,7 +30,7 @@ export default function HarmoniumDetailPage({ params }: { params: Promise<{ slug
   }
 
   const [activeImageIdx, setActiveImageIdx] = useState(0);
-  const [selectedFinish, setSelectedFinish] = useState("#70291D");
+  const [selectedFinish, setSelectedFinish] = useState(AURA_MINI_FINISHES[0].name);
   
   const handleAddToCart = () => {
     addItem({
@@ -52,6 +56,7 @@ export default function HarmoniumDetailPage({ params }: { params: Promise<{ slug
   const auraDescriptionParts = description.split("“Aura” – a");
   const selectedAuraFinish = AURA_MINI_FINISHES.find((finish) => finish.name === selectedFinish) || AURA_MINI_FINISHES[2];
   const isSoldOut = product.availability === "SOLD_OUT";
+  const onRequest = product.availability === "ON_DEMAND";
 
   const nextImage = () => {
     setActiveImageIdx((prev) => (prev + 1) % images.length);
@@ -96,6 +101,7 @@ export default function HarmoniumDetailPage({ params }: { params: Promise<{ slug
             transition={{ duration: 1 }}
             className="group order-1 relative min-w-0 flex-1 overflow-hidden rounded-sm bg-transparent shadow-sm lg:order-none"
           >
+            {onRequest && <OnDemandBadge large />}
             {isAuraMini ? <AuraFinishPreview src={activeImage} finish={selectedAuraFinish} /> : <Image
               src={activeImage}
               alt={product.name}
@@ -145,7 +151,7 @@ export default function HarmoniumDetailPage({ params }: { params: Promise<{ slug
           
           <div className="flex items-center gap-4 mb-6">
             <span className="text-xl tracking-widest uppercase text-charcoal font-medium">
-              {product.availability.replace("_", " ")}
+              {onRequest ? "On demand" : product.availability.replace("_", " ")}
             </span>
           </div>
           
@@ -153,12 +159,23 @@ export default function HarmoniumDetailPage({ params }: { params: Promise<{ slug
             <span className="text-2xl font-medium text-charcoal">
               €{product.priceEUR.toLocaleString()}
             </span>
-            {product.originalPriceEUR && (
+            {product.originalPriceEUR && product.originalPriceEUR > product.priceEUR && (
               <span className="text-lg line-through text-charcoal/60 mb-[2px]">
                 €{product.originalPriceEUR.toLocaleString()}
               </span>
             )}
           </div>
+
+          {!isSoldOut && <HarmoniumPriceNote product={product} />}
+
+          {!isSoldOut && (
+            <p className="mb-8 border-l-2 border-saffron pl-4 text-base leading-relaxed text-charcoal">
+              {onRequest
+                ? `This harmonium is made on demand, handcrafted for you after you order. Once we receive your payment, it takes ${SHIPPING_DAYS.onDemand} to ship.`
+                : `This harmonium is in stock. Once we receive your payment, it ships in ${SHIPPING_DAYS.inStock}.`}{" "}
+              We write to you by email when it is on its way.
+            </p>
+          )}
 
           <div className="font-sans text-charcoal leading-relaxed whitespace-pre-line mb-10 text-base">
             {isAuraSaraswati && auraDescriptionParts.length > 1 ? <>

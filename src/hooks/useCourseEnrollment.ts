@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useCart } from "@/lib/context/CartContext";
-import { COURSES, getCoursePrice } from "@/lib/coursePricing";
+import { COURSES } from "@/lib/coursePricing";
+import { getCoursePrice } from "@/lib/livePrices";
 import { getHarmoniumImageUrl } from "@/lib/media/harmoniumImages";
 
 /** Enrol button: straight on to payment. The account is made afterwards, with the email of the payment. */
@@ -13,7 +14,7 @@ export function useCourseEnrollment(courseId: string) {
   const [checking, setChecking] = useState(false);
   const [notice, setNotice] = useState("");
 
-  const enroll = useCallback(async () => {
+  const enroll = useCallback(async (inInstallments = false) => {
     if (checking) return;
     setChecking(true);
     setNotice("");
@@ -44,7 +45,7 @@ export function useCourseEnrollment(courseId: string) {
         image: getHarmoniumImageUrl("mainpage.JPG"),
       });
       setIsCartOpen(false);
-      router.push("/checkout");
+      router.push(inInstallments ? "/checkout?plan=installments" : "/checkout");
     } catch {
       setNotice("There is no connection. Please try again.");
     } finally {

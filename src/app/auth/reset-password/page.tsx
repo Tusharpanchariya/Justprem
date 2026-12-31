@@ -2,10 +2,8 @@
 
 import { LogoHeart } from "@/components/layout/Logo";
 import { FormEvent, useState } from "react";
-import { useRouter } from "next/navigation";
 
 export default function ResetPasswordPage() {
-  const router = useRouter();
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -30,8 +28,8 @@ export default function ResetPasswordPage() {
       }
       setMessage(data.message || "Password updated. Redirecting to your profile…");
       setTimeout(() => {
-        router.push("/student/profile");
-        router.refresh();
+        // A full page load, so every part of the page knows the student.
+        window.location.assign("/student/profile");
       }, 900);
     } catch {
       setError("Could not update password.");

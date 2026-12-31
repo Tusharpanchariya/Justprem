@@ -107,8 +107,8 @@ export const LEVEL_1_KIRTANS: Level1Kirtan[] = [
         repeat: "Sing twice",
         lines: ["[Cm]Jagadambe Maa, [A#]Jai-Jai Maa", "[A#]Jaga- [D#]dambe [A#]Maa, |Jai-Jai [Cm]Maa"],
       },
-      { label: "Aadi Parashakti", repeat: "Sing twice", lines: ["[Cm]Aadi [A#]Parashakti Maa", "[Cm]Aadi [A#]Parashakti Maa"] },
-      { label: "Jai Jai Maa", repeat: "Ending", lines: ["[Cm]Jai [A#]Jai [D#]Maa", "[A#]Jai Jai [Cm]Maa"] },
+      { label: "Aadi Parashakti", repeat: "Sing twice", lines: ["[Cm]Aadi Parashakti [A#]Maa", "[A#]Aadi Parashakti [Cm]Maa"] },
+      { label: "Jai Jai Maa", repeat: "Ending", lines: ["[Cm]Jai Jai Maa, |Jai Jai Maa", "[Cm]Jai Jai [A#]Maa", "[A#]Jai Jai [D#]Maa, |Jai Jai [A#]Maa", "[A#]Jai Jai [Cm]Maa"] },
     ],
     listenFor: "The D♯ in this song is played in 2nd inversion (A♯ at the bottom), so your hand barely moves from A♯ major.",
     glossary: [
@@ -171,7 +171,7 @@ export const LEVEL_1_KIRTANS: Level1Kirtan[] = [
     chords: ["Cm", "A#", "D#", "D#/A#"],
     sections: [
       { label: "Part 01", repeat: "Sing twice", lines: ["[Cm]Om Mata Kali", "[A#]Kali Durge [Cm]Maa"] },
-      { label: "Part 02", repeat: "Sing twice", lines: ["[Cm]Om [D#]Mata Kali", "[A#]Kali Durge [Cm]Maa"] },
+      { label: "Part 02", repeat: "Sing twice", lines: ["[Cm]Om Mata [D#]Kali", "[A#]Kali Durge [Cm]Maa"] },
       { label: "Shri Maa refrain", repeat: "Sing twice", lines: ["[Cm]Shri Maa, [A#]Shri Maa, [D#/A#]Shri Maa, [Cm]Shri Maa"] },
       { label: "Part 01", repeat: "Once to close", lines: ["[Cm]Om Mata Kali", "[A#]Kali Durge [Cm]Maa"] },
     ],
@@ -287,9 +287,9 @@ export const LEVEL_1_KIRTANS: Level1Kirtan[] = [
         label: "Melody 01",
         repeat: "Once",
         lines: [
-          "[Am]Hare [G]Krishna [C]Hare [F]Krishna…",
+          "[Am]Hare [G]Krishna [C]Hare Krishna… [F]aa",
           "[G]Krishna Krishna [Am]Hare Hare",
-          "[Am]Hare [G]Rama [C]Hare [F]Rama…",
+          "[Am]Hare [G]Rama [C]Hare Rama… [F]aa",
           "[G]Rama Rama Hare [Am]Hare",
         ],
       },
@@ -297,9 +297,9 @@ export const LEVEL_1_KIRTANS: Level1Kirtan[] = [
         label: "Melody 02",
         repeat: "Sing twice",
         lines: [
-          "[C]Hare [F]Krishna… [G]aa",
+          "[C]Hare Krishna [F]Hare Krishna… [G]aa",
           "Krishna Krishna [F]Hare [G]Hare… [Am]ee",
-          "[C]Hare [F]Rama… [G]aa",
+          "[C]Hare Rama [F]Hare Rama… [G]aa",
           "Rama Rama [F]Hare [G]Hare [Am]·",
         ],
       },

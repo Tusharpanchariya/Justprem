@@ -1,6 +1,4 @@
 import { redirect } from "next/navigation";
-import { CourseOfferProvider } from "@/hooks/useCourseOffer";
-import { isCourseOfferActive } from "@/lib/coursePricing";
 import { resolveStudentAccess } from "@/lib/student/studentContext";
 import { buildDashboardViewModel } from "@/lib/student/viewModels";
 import { CourseDashboardClient } from "@/components/student/CourseDashboardClient";
@@ -24,9 +22,5 @@ export default async function StudentDashboardPage() {
   }
 
   const initialData = await buildDashboardViewModel(access, "recorded-bhakti-foundation");
-  return (
-    <CourseOfferProvider active={isCourseOfferActive()}>
-      <CourseDashboardClient initialData={initialData} />
-    </CourseOfferProvider>
-  );
+  return <CourseDashboardClient initialData={initialData} />;
 }

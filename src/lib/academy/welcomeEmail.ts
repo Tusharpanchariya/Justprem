@@ -1,4 +1,5 @@
 import { academyMail, firstNameOf } from "@/lib/academyMail";
+import { transferCode } from "@/lib/academy/courseCheckout";
 import { courseTitle } from "@/lib/academy/courseHome";
 import { BOOK_ID, LEVEL_1_ID, LEVEL_2_ID } from "@/lib/coursePricing";
 import { escapeHtml } from "@/lib/escapeHtml";
@@ -17,9 +18,6 @@ type Welcome = {
 
 const LEVEL_2_SENTENCE =
   "Your place in Bhāva, Level 2, is saved. We will write to you about your four private lessons, and your lessons will appear in My Courses.";
-const OPEN_SENTENCE =
-  "You do not need a perfect voice, and you do not need to hurry. Begin with one breath, one note and one Name.";
-
 const bookEmail = ({ to, name, link }: Welcome) =>
   academyMail({
     to,
@@ -36,6 +34,27 @@ const bookEmail = ({ to, name, link }: Welcome) =>
     ],
   });
 
+const SITE_STUDENT = () => siteUrl() + "/student";
+
+/** The words of the welcome letter, once for both the pictures and the plain text. */
+function letter(title: string, paid: boolean, level2: boolean) {
+  return {
+    thanks: [
+      level2 ? LEVEL_2_SENTENCE : `${paid ? "Your payment has arrived and your" : "Your"} course, ${title}, is open. But first, a real thank you.`,
+      "By learning with us you do more than take a course. You support Just Prem, and you help us carry this music, and the love inside it, a little further into the world.",
+      "You are also taking your first step into bhakti yoga, the yoga of love. There is nothing to prove here. You sit down, you open the harmonium and you sing. That is how it begins for all of us.",
+    ],
+    before: "In the Bhagavad Gita, Krishna tells his friend Arjuna how the people who love him spend their days:",
+    sanskrit: "satataṁ kīrtayanto māṁ",
+    verse: "Always singing of me, steady in their effort, bowing to me with love, they stay close to me.",
+    source: "Bhagavad Gita 9.14",
+    after: [
+      "Always singing. He does not say perfectly singing. So on a day when your fingers cannot find the keys, please smile and keep going. In the same book he promises that on this path no effort is ever lost, and that even a little of it protects us from great fear (Bhagavad Gita 2.40).",
+      "Begin small. One breath, one note, one Name. And one day, sing it for someone you love. This is how the light travels from one heart to the next, and from today you are part of it.",
+    ],
+  };
+}
+
 /** Sent after a payment, a code or access by email. It never contains a password. */
 export function welcomeEmail(welcome: Welcome): TransactionalMessage {
   const { to, name, courseId, link } = welcome;
@@ -49,71 +68,77 @@ export function welcomeEmail(welcome: Welcome): TransactionalMessage {
   const pictures = `${escapeHtml(siteUrl())}/email/academy`;
 
   const payment = welcome.details;
+  const paid = Boolean(payment && !payment.wise && payment.amount !== "Included");
+  const said = letter(title, paid, level2);
+  const steps = [
+    `Press the button “${button}”. It signs you in on this device. It works for 7 days.`,
+    `Later, come back at ${SITE_STUDENT().replace(/^https?:\/\//, "")} and choose “Continue with Google” with ${to}.`,
+    "Is this address not a Google account? Use “Forgot password?” on the sign-in page and choose your own password.",
+  ];
   const rows = [
     ["Course", title],
     ...(level1
       ? [["Inside", "5 modules, 29 lessons, 11 kirtans with words and chords"]]
       : []),
-    ["Your access", "Online. Open it on your computer and your phone."],
     ["Your login", to],
     ...(payment
       ? [
           [
             payment.wise ? "Payment reported" : "Payment",
-            payment.amount + " · " + payment.method + " " + payment.date,
+            [payment.amount, payment.method, payment.date].filter(Boolean).join(" · "),
           ],
-          ...(payment.orderId ? [["Order", payment.orderId]] : []),
+          ...(payment.orderId ? [["Order number", transferCode(payment.orderId)]] : []),
         ]
       : []),
-    ["Come back", siteUrl() + "/student"],
   ];
   const SERIF =
-    "font-family:Georgia,'Times New Roman',serif;color:#2f3432;font-size:17px;line-height:1.6";
+    "font-family:Georgia,'Times New Roman',serif;color:#2f3432;font-size:17px;line-height:1.65";
+  const SANS = "font-family:Arial,Helvetica,sans-serif";
   const banner = (file: string, alt: string) =>
     `<tr><td><img src="${pictures}/${file}.jpg" width="560" alt="${alt}" style="display:block;width:100%;height:auto;border:0"></td></tr>`;
-  const words = (content: string) =>
-    `<tr><td style="padding:26px 32px;${SERIF}">${content}</td></tr>`;
+  const words = (texts: string[]) => texts.map((text) => `<p style="margin:0 0 16px">${escapeHtml(text)}</p>`).join("");
+  const press = `<a href="${escapeHtml(link)}" style="display:inline-block;background:#5a7262;color:#ffffff;text-decoration:none;font-size:16px;padding:16px 30px;${SANS}">${button}</a>`;
 
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;padding:0;background:#efece4">
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#efece4"><tr><td align="center" style="padding:20px 10px">
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;background:#fdfcf9">
 <tr><td align="center" style="padding:28px 20px 20px"><img src="${pictures}/logo.png" width="54" alt="JustPrem" style="display:block;border:0"></td></tr>
-${banner("1-welcome", "Shoorasena Das with a harmonium in the Himalayas")}
-<tr><td style="padding:34px 32px 26px;${SERIF}">
-<h1 style="margin:0 0 18px;font-weight:normal;font-size:30px;line-height:1.25">Welcome, ${escapeHtml(firstName)}</h1>
-<p style="margin:0 0 16px">Thank you for choosing this path. We are so happy to sing with you.</p>
-<p style="margin:0">${level2 ? escapeHtml(LEVEL_2_SENTENCE) : `Your course, <strong>${escapeHtml(title)}</strong>, is open. ${OPEN_SENTENCE}`}</p>
-</td></tr>
-<tr><td align="center" style="padding:6px 32px 30px;font-family:Arial,Helvetica,sans-serif">
-<a href="${escapeHtml(link)}" style="display:inline-block;background:#5a7262;color:#ffffff;text-decoration:none;font-size:16px;padding:16px 30px">${button}</a>
-<p style="margin:16px 0 0;font-size:14px;line-height:1.6;color:#5b645e">Your login is <strong style="word-break:break-all">${escapeHtml(to)}</strong>. The button signs you in and lets you choose a password. It works for 7 days. After that, use “Forgot password?” on the sign-in page.</p>
-</td></tr>
-${words(`<h2>Your course details</h2><table style="width:100%;table-layout:fixed;font:14px Arial,sans-serif">${rows.map(([key, value]) => `<tr><td style="padding:8px 4px">${key}</td><td style="overflow-wrap:anywhere;word-break:break-word">${escapeHtml(value)}</td></tr>`).join("")}</table>`)}
-${level1 ? `${banner("2-your-books", "The Level One book: 11 kirtans and your first chords")}${words("Your Level One book is waiting in <strong>Resources</strong>. Each lesson has its own PDF beside the video.")}${banner("3-inside-the-lessons", "The keys light up as the teacher plays")}` : ""}
-${words(`<p style="margin:0 0 26px">If anything does not open, just reply to this email and we will help you.</p><p style="margin:0">With love,<br>Shoorasena Das and the JustPrem family</p>`)}
+${banner("4-kirtan", "An evening of kirtan with Just Prem")}
+<tr><td style="padding:34px 32px 14px;${SERIF}"><h1 style="margin:0 0 18px;font-weight:normal;font-size:31px;line-height:1.25">Thank you, ${escapeHtml(firstName)}</h1>${words(said.thanks)}</td></tr>
+<tr><td align="center" style="padding:4px 32px 36px">${press}</td></tr>
+${banner("5-mountains", "Morning light over the mountains")}
+<tr><td align="center" style="background:#2f4238;padding:30px 32px 32px;font-family:Georgia,'Times New Roman',serif;color:#f7f3e8">
+<p style="margin:0 0 18px;font-size:16px;line-height:1.6;color:#d8ddd2">${escapeHtml(said.before)}</p>
+<p style="margin:0 0 10px;font-size:17px;font-style:italic;color:#e7c98f">${said.sanskrit}</p>
+<p style="margin:0 0 14px;font-size:23px;line-height:1.45">${escapeHtml(said.verse)}</p>
+<p style="margin:0;font-size:14px;color:#d8ddd2">${said.source}</p></td></tr>
+<tr><td style="padding:30px 32px 14px;${SERIF}">${words(said.after)}</td></tr>
+${level1 ? `${banner("2-your-books", "The Level One book: 11 kirtans and your first chords")}<tr><td style="padding:24px 32px 10px;${SERIF}">${words(["This is your Level One book, with eleven kirtans and your first chords. It is waiting for you in Resources, and every lesson has its own PDF beside the video."])}</td></tr>` : ""}
+<tr><td style="padding:14px 32px 8px;${SERIF}"><h2 style="margin:0 0 12px;font-weight:normal;font-size:23px">How to sign in</h2>
+<table role="presentation" cellspacing="0" cellpadding="0" style="${SERIF};font-size:16px">${steps.map((step, index) => `<tr><td style="padding:0 14px 12px 0;vertical-align:top;color:#b98559">${index + 1}.</td><td style="padding:0 0 12px;overflow-wrap:anywhere">${escapeHtml(step)}</td></tr>`).join("")}</table></td></tr>
+<tr><td align="center" style="padding:8px 32px 30px">${press}</td></tr>
+<tr><td style="padding:0 32px 28px"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="${SANS};font-size:14px;line-height:1.5;color:#2f3432">${rows.map(([key, value]) => `<tr><td style="padding:9px 14px 9px 0;border-top:1px solid #e6e2d8;color:#5b645e;white-space:nowrap;vertical-align:top">${key}</td><td style="padding:9px 0;border-top:1px solid #e6e2d8;overflow-wrap:anywhere;word-break:break-word">${escapeHtml(value)}</td></tr>`).join("")}</table></td></tr>
+${banner("6-singing-together", "Singing together by the water")}
+<tr><td style="padding:28px 32px 34px;${SERIF}">${words(["If anything does not open, or you just want to say hello, reply to this email. We read every message."])}<p style="margin:0">With love,<br>Shoorasena Das and the Just Prem family</p></td></tr>
 </table></td></tr></table></body></html>`;
 
   const text = [
-    `Welcome, ${firstName}`,
-    "Thank you for choosing this path. We are so happy to sing with you.",
-    level2
-      ? LEVEL_2_SENTENCE
-      : `Your course, ${title}, is open. ${OPEN_SENTENCE}`,
+    `Thank you, ${firstName}`,
+    ...said.thanks,
     `${button}: ${link}`,
-    `Your login is ${to}. The link signs you in and lets you choose a password. It works for 7 days. After that, use “Forgot password?” on the sign-in page.`,
-    ...rows.map((row) => row.join(": ")),
-    ...(level1
-      ? [
-          "Your Level One book is waiting in Resources. Each lesson has its own PDF beside the video.",
-        ]
-      : []),
-    "If anything does not open, just reply to this email and we will help you.",
-    "With love,\nShoorasena Das and the JustPrem family",
+    said.before,
+    `${said.sanskrit}\n“${said.verse}”\n${said.source}`,
+    ...said.after,
+    ...(level1 ? ["Your Level One book is waiting in Resources, and every lesson has its own PDF beside the video."] : []),
+    "How to sign in\n" + steps.map((step, index) => `${index + 1}. ${step}`).join("\n"),
+    rows.map((row) => row.join(": ")).join("\n"),
+    "If anything does not open, or you just want to say hello, reply to this email. We read every message.",
+    "With love,\nShoorasena Das and the Just Prem family",
   ].join("\n\n");
 
   const subject = name?.trim()
-    ? `Welcome to Sound of Devotion, ${firstName}`
-    : "Welcome to Sound of Devotion";
+    ? `Thank you, ${firstName}. ${level2 ? "Your place is saved" : "Your course is open"}`
+    : `Thank you. ${level2 ? "Your place is saved" : "Your course is open"}`;
   return {
     fromName: "JustPrem Academy",
     to,

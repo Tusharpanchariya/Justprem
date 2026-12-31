@@ -1,4 +1,5 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
+import { reportTransfer } from "@/lib/academy/transferOrder";
 import { LEVEL_1_ID } from "@/lib/coursePricing";
 import { checkRateLimit } from "@/lib/security/rateLimit";
 import {
@@ -37,6 +38,11 @@ export async function POST(request: Request) {
       reference: String(consentId || ""),
     });
 
+    if (foundation) {
+      after(() => reportTransfer(String(consentId)));
+      return NextResponse.json({ success: true, consentId });
+    }
+
     let emailSent = false;
     let emailError: string | null = null;
     try {
@@ -57,6 +63,7 @@ export async function POST(request: Request) {
       consentId,
       emailSent,
       emailError,
+      payLater: snapshot.collaboration === true,
     });
   } catch (error) {
     return NextResponse.json(

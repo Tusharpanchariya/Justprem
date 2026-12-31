@@ -27,7 +27,8 @@ import {Journey} from "./Journey";
 import { Journal } from "./Journal";
 import { useLevel1Pdfs } from "@/hooks/useLevel1Pdfs";
 import { PRACTICE_STUDIO_ENABLED } from "@/lib/features";
-import { WAITING_TEXT } from "@/lib/student/lessonOrder";
+import { QUIZ_WAITING_TEXT, WAITING_TEXT } from "@/lib/student/lessonOrder";
+import { LessonQuiz } from "@/components/student/LessonQuiz";
 import { LESSON_PDF_LINKS } from "@/lib/student/level1Pdfs";
 import { ENROLL_URL } from "@/lib/coursePricing";
 import {
@@ -47,7 +48,7 @@ import {
   useLessonNavigation,
   type SwitchLessonPayload,
 } from "@/hooks/useLessonNavigation";
-import { readVideo, useVideoProgress, type LessonProgressStatus } from "@/hooks/useVideoProgress";
+import { readVideo, useVideoProgress, type Saved } from "@/hooks/useVideoProgress";
 
 const LessonPdfTab = dynamic(() => import("@/components/student/LessonPdfTab").then((m) => m.LessonPdfTab), { ssr: false });
 
@@ -95,22 +96,57 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
   const [justFinishedId, setJustFinishedId] = useState<string | null>(null);
 
   const [lessonLoves, setLessonLoves] = useState<number>();
-  const onSaved = useCallback((lessonId: string, { status, justFinished, loves }: { status: LessonProgressStatus; justFinished: boolean; loves?: number }) => {
+  /** Quizzes answered on this page. The saved lesson pages do not know about them yet. */
+  const [answeredQuizzes, setAnsweredQuizzes] = useState<ReadonlySet<string>>(new Set());
+  const quizRef = useRef<HTMLDivElement | null>(null);
+
+  /** The first part of a video that was jumped over, as the server knows it. */
+  const [missing, setMissing] = useState<{ lessonId: string; from: number } | null>(null);
+  /** The lesson whose video stands at its end, and whether that could be saved. */
+  const [ended, setEnded] = useState<{ lessonId: string; saved: "busy" | "yes" | "no" } | null>(null);
+
+  const openLessonAfter = useCallback((lessonId: string) => {
     setOutline((prev) => {
       const ids = prev.flatMap((mod) => mod.lessons.map((l) => l.id));
-      const opened = status === "completed" ? ids[ids.indexOf(lessonId) + 1] : null;
+      const opened = ids[ids.indexOf(lessonId) + 1];
       return prev.map((mod) => ({
+        ...mod,
+        lessons: mod.lessons.map((l) => (l.id === opened && l.status === "Waiting" ? { ...l, status: "Not Started" as const } : l)),
+      }));
+    });
+  }, []);
+
+  const onSaved = useCallback((lessonId: string, { status, justFinished, nextOpen, missingFrom, loves }: Saved) => {
+    setMissing(typeof missingFrom === "number" ? { lessonId, from: missingFrom } : null);
+    setOutline((prev) =>
+      prev.map((mod) => ({
         ...mod,
         lessons: mod.lessons.map((l) => {
           if (l.id === lessonId && l.status !== "Completed") return { ...l, status: status === "completed" ? "Completed" : "In Progress" };
-          return l.id === opened && l.status === "Waiting" ? { ...l, status: "Not Started" } : l;
+          return l;
         }),
-      }));
-    });
+      })),
+    );
+    if (nextOpen) openLessonAfter(lessonId);
     if (justFinished) { setJustFinishedId(lessonId); setLessonLoves(loves); }
-  }, []);
+  }, [openLessonAfter]);
 
   const saveProgress = useVideoProgress({ courseId: initialData.course.id, onSaved });
+
+  // The end of a video opens the next lesson, so a lost connection must not lose it.
+  const saveEnd = useCallback(
+    async (lessonId: string, video: HTMLVideoElement) => {
+      const report = readVideo(video);
+      const answer = (saved: "yes" | "no") => setEnded((now) => (now?.lessonId === lessonId ? { lessonId, saved } : now));
+      setEnded({ lessonId, saved: "busy" });
+      for (const wait of [0, 2000, 5000]) {
+        await new Promise((resolve) => window.setTimeout(resolve, wait));
+        if (await saveProgress(lessonId, report, { force: true })) return answer("yes");
+      }
+      answer("no");
+    },
+    [saveProgress],
+  );
 
   const handleBeforeSwitch = useCallback(
     (leavingLessonId: string) => {
@@ -133,6 +169,7 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
       lessonResources: initialData.lessonResources,
       moduleResources: initialData.moduleResources,
       quizzes: initialData.quizzes,
+      lessonQuiz: initialData.lessonQuiz,
       navigation: initialData.navigation,
     }),
     // Only seed on initial server mount
@@ -179,6 +216,19 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
   }, [outline, current.lesson.id, current.progress.status]);
 
   const finished = activeLessonStatus === "completed";
+  const { lessonQuiz } = current;
+  const quizAnswered = Boolean(lessonQuiz && answeredQuizzes.has(lessonQuiz.id));
+  const quizToDo = Boolean(lessonQuiz?.toDo && !quizAnswered);
+  const atEnd = !finished && ended?.lessonId === current.lesson.id ? ended : null;
+  const missingFrom = atEnd?.saved === "yes" && missing?.lessonId === current.lesson.id ? missing.from : null;
+  const playMissing = () => {
+    const video = videoRef.current;
+    if (!video || missingFrom === null) return;
+    video.currentTime = missingFrom;
+    void video.play().catch(() => {});
+    video.scrollIntoView({ block: "center" });
+  };
+  const waitingText = finished && quizToDo ? QUIZ_WAITING_TEXT : WAITING_TEXT;
   // From the lesson list, because it knows at once when a lesson opens.
   const nextLesson = useMemo(() => {
     const lessons = outline.flatMap((mod) => mod.lessons);
@@ -297,6 +347,8 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
     (targetId: string) => {
       void switchLesson(targetId);
       if (typeof window !== "undefined" && window.innerWidth < 1280) {
+        // On phones <main> scrolls, on tablets the document does.
+        document.getElementById("student-main")?.scrollTo({ top: 0, behavior: "smooth" });
         window.scrollTo({ top: 0, behavior: "smooth" });
       }
     },
@@ -440,16 +492,25 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
                       const timestamp = new URLSearchParams(window.location.search).get("t");
                       if(videoRef.current && timestamp && Number.isFinite(Number(timestamp))) {
                         videoRef.current.currentTime=Math.max(0,Number(timestamp));
-                      } else if (videoRef.current && current.progress.last_position_seconds > 2) {
+                      } else if (videoRef.current && current.progress.last_position_seconds > 2 && current.progress.last_position_seconds < videoRef.current.duration - 5) {
                         videoRef.current.currentTime = current.progress.last_position_seconds;
                       }
                     }}
-                    onPlayingChange={() => {
+                    onTimeUpdate={() => { if (videoRef.current) readVideo(videoRef.current); }}
+                    onPlayingChange={(playing) => {
+                      if (playing) setEnded(null);
                       if (videoRef.current) void saveProgress(current.lesson.id, readVideo(videoRef.current), { force: true });
                     }}
                     onEnded={() => {
-                      if (videoRef.current) void saveProgress(current.lesson.id, readVideo(videoRef.current), { force: true });
+                      if (videoRef.current) void saveEnd(current.lesson.id, videoRef.current);
                     }}
+                    endAction={
+                      missingFrom !== null ? (
+                        <PortalButton onClick={playMissing}>Play the missing part</PortalButton>
+                      ) : finished && quizToDo ? (
+                        <PortalButton onClick={() => quizRef.current?.scrollIntoView({ block: "start" })}>Read the story</PortalButton>
+                      ) : null
+                    }
                   />
                 </div>
               ) : (
@@ -515,11 +576,6 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
               </div>
 
               <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center">
-                <PortalButton variant="secondary" size="sm" disabled className="w-full sm:order-2 sm:w-auto">
-                  <CheckCircle2 aria-hidden="true" className={`h-4 w-4 ${finished ? "text-[var(--jp-accent-ink)]" : ""}`} />
-                  {finished ? "Completed" : "Mark complete"}
-                </PortalButton>
-
                 <div className="grid grid-cols-2 gap-2.5 sm:contents">
                   {current.navigation.previous ? (
                     <a
@@ -548,7 +604,7 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
                       variant={finished ? "primary" : "secondary"}
                       size="sm"
                       disabled={nextLesson.status === "Waiting"}
-                      title={nextLesson.status === "Waiting" ? WAITING_TEXT : undefined}
+                      title={nextLesson.status === "Waiting" ? waitingText : undefined}
                       className="sm:order-3"
                       onClick={() => void switchLesson(nextLesson.id)}
                     >
@@ -559,6 +615,20 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
                 </div>
               </div>
             </header>
+
+            {atEnd?.saved === "no" ? (
+              <PortalBanner>
+                <p>The end of this video could not be saved. Check your internet connection and try again.</p>
+                <button className="block underline" onClick={() => { if (videoRef.current) void saveEnd(current.lesson.id, videoRef.current); }}>Save it now</button>
+              </PortalBanner>
+            ) : missingFrom !== null ? (
+              <PortalBanner>
+                <p>A part of this video has not been played yet. Play it from {Math.floor(missingFrom / 60)}:{String(missingFrom % 60).padStart(2, "0")}, without moving the bar, and {quizToDo ? "the story opens" : nextLesson ? "the next lesson opens" : "the lesson is finished"}.</p>
+                <button className="block underline" onClick={playMissing}>Play the missing part</button>
+              </PortalBanner>
+            ) : nextLesson?.status === "Waiting" && !quizToDo && (
+              <p className="text-sm leading-relaxed text-[var(--jp-muted)]">When you have watched this video to the end, the next lesson opens.</p>
+            )}
 
             {justFinishedId === current.lesson.id && (
               <PortalBanner tone="success" icon={<CheckCircle2 aria-hidden="true" className="h-4 w-4 text-[var(--jp-accent-ink)]" />}>
@@ -572,8 +642,31 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
                     <a href="/student/progress" className="block underline">Close this module with practice</a>
                   </>
                 )}
-                {nextLesson ? "Beautiful. Your next lesson is open." : "Beautiful. You have seen every lesson."}
+                {quizToDo
+                  ? nextLesson ? "Beautiful. There is a short story for you below. Answer its questions, and your next lesson opens." : "Beautiful. You have seen every lesson. One last story waits for you below."
+                  : nextLesson ? "Beautiful. Your next lesson is open." : "Beautiful. You have seen every lesson."}
               </PortalBanner>
+            )}
+
+            {lessonQuiz?.toDo && (
+              finished ? (
+                <div ref={quizRef} className="scroll-mt-20">
+                  <LessonQuiz
+                    key={lessonQuiz.id}
+                    quizId={lessonQuiz.id}
+                    onAnswered={() => {
+                      setAnsweredQuizzes((known) => new Set(known).add(lessonQuiz.id));
+                      invalidateCachedLesson(current.lesson.id);
+                      openLessonAfter(current.lesson.id);
+                    }}
+                    onNext={nextLesson ? () => handleSelectLesson(nextLesson.id) : undefined}
+                  />
+                </div>
+              ) : (
+                <p className="text-sm leading-relaxed text-[var(--jp-muted)]">
+                  When you finish this video, a short story opens here. After its {lessonQuiz.questionCount === 1 ? "question" : "questions"} the next lesson opens.
+                </p>
+              )
             )}
 
             {enrolled&&(!nextLesson||current.lesson.id==="2.7"&&finished)&&<Journey key={justFinishedId} reviewOnly/>}

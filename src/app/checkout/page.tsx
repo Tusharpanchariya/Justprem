@@ -1,6 +1,7 @@
 "use client";
 import { courseHome } from "@/lib/academy/courseHome";
 
+import { shippingLine } from "@/lib/shippingTime";
 import { useCart } from "@/lib/context/CartContext";
 import { useEffect, useRef, useState } from "react";
 
@@ -10,10 +11,14 @@ import { PayPalButton, type OpenedPayment } from "@/components/commerce/PayPalBu
 import { getDialCode, LocationFields, PhoneCountryField } from "@/components/commerce/LocationFields";
 import Link from "next/link";
 import { CourseOfferNote } from "@/components/course/CoursePrice";
-import { useCourseOffer } from "@/hooks/useCourseOffer";
-import { courseQuote, displayPrice, DIGITAL_POLICY_VERSION, DIGITAL_TERMS, paymentDefaults, type CourseMethod } from "@/lib/academy/courseCheckout";
-import { LEVEL_1_ID, COURSES, formatEUR, isCourseProduct, PAYPAL_COURSE_FEE_PERCENT } from "@/lib/coursePricing";
-import { getDeliveryFee, getPayPalFee, type OrderDiscount } from "@/lib/pricing";
+import { useCoursePrice, useLivePrices } from "@/hooks/useLivePrices";
+import { getCoursePrice } from "@/lib/livePrices";
+import { CARD_PAYMENTS_ENABLED, courseQuote, EURO_METHODS, displayPrice, formatMoney, hasRupeePrice, DIGITAL_POLICY_VERSION, digitalTerms, paymentDefaults, transferCode, type CourseMethod } from "@/lib/academy/courseCheckout";
+import { LEVEL_1_ID, formatEUR, isCourseProduct, PAYPAL_COURSE_FEE_PERCENT } from "@/lib/coursePricing";
+import { courseWiseUrl, wiseLinkFor } from "@/lib/wiseLinks";
+import { INSTALLMENT_COURSE_ID, installmentDay, installmentDue, installmentsOf, installmentTerms, rupeeInstallmentsOf } from "@/lib/installments";
+import { visitFromIndia, visitSource } from "@/lib/visitSource";
+import { COLLABORATION_REFERRAL, getDeliveryFee, getPayPalFee, type OrderDiscount } from "@/lib/pricing";
 import { LovesLine } from "@/components/commerce/LovesLine";
 import { PurchaseTermsAgreement } from "@/components/commerce/PurchaseTermsAgreement";
 import { HARMONIUM_POLICY_VERSION } from "@/lib/harmoniumPurchasePolicies";
@@ -43,10 +48,12 @@ export default function CheckoutPage() {
   const [settings,configure]=useState(paymentDefaults);
   const [transfer,reserve]=useState<{fingerprint:string;consentId:string;order:string}>();
   const [openedLesson,showLesson]=useState<string>();
+  const [inParts, setInParts] = useState(false);
   const [pendingAccess, setPendingAccess] = useState<"" | "paid" | "wise">("");
   useEffect(()=>{fetch("/api/checkout/course-settings").then(r=>r.ok?r.json():null).then(data=>{if(data)configure(data)}).catch(()=>{});},[]);
   const router = useRouter();
-  const offerActive = useCourseOffer();
+  const { prices, now } = useLivePrices();
+  const { offerActive } = useCoursePrice(items.find((item) => isCourseProduct(item.id))?.id ?? LEVEL_1_ID);
   const courseIds = items.map((item) => item.id).filter(isCourseProduct);
   const courseKey = courseIds.join(",");
   const hasCourse = courseIds.length > 0;
@@ -61,12 +68,14 @@ export default function CheckoutPage() {
   const [address, setAddress] = useState("");
   const [city, setCity] = useState("");
   const [region, setRegion] = useState("");
-  const [country, setCountry] = useState("");
-  const [countryCode, setCountryCode] = useState("");
+  const [country, setCountry] = useState(() => (visitFromIndia() ? "India" : ""));
+  const [countryCode, setCountryCode] = useState(() => (visitFromIndia() ? "IN" : ""));
   const [postalCode, setPostalCode] = useState("");
-  const [referralCode, setReferralCode] = useState("");
+  const [typedReferral, setReferralCode] = useState("");
   const [couponInput, setCouponInput] = useState("");
   const [appliedCoupon, setAppliedCoupon] = useState<OrderDiscount | null>(null);
+  const collaboration = Boolean(appliedCoupon?.collaboration);
+  const referralCode = collaboration ? COLLABORATION_REFERRAL : typedReferral;
   const [signedIn, setSignedIn] = useState(false);
   const [couponError, setCouponError] = useState("");
   const [termsAccepted, setTermsAccepted] = useState(false);
@@ -78,24 +87,32 @@ export default function CheckoutPage() {
   const previousFingerprint = useRef("");
   const deliveryFee = getDeliveryFee(items);
   const foundation=courseOnly&&items.length===1&&courseKey===LEVEL_1_ID;
-  const indian=foundation&&countryCode==="IN";
-  const paymentMethod=chosenMethod==="upi"&&!indian?"razorpay":chosenMethod??(indian?"upi":"razorpay");
-  const quoteFor=(method:string)=>courseQuote(settings,method,cartTotal,appliedCoupon?.discount??0);
-  const quote=foundation?quoteFor(paymentMethod):null;
+  // Level 1 and Level 2 have a price in rupees, for a visitor in India who pays by UPI. The server checks both again.
+  const upiINR=prices.upiINR;
+  const indian=Boolean(upiINR)&&courseOnly&&items.length===1&&hasRupeePrice(courseKey)&&countryCode==="IN";
+  const paymentMethod=chosenMethod==="upi"&&!indian?EURO_METHODS[0]:chosenMethod??(indian?"upi":EURO_METHODS[0]);
+  const quoteFor=(method:string)=>courseQuote({...settings,upiINR:upiINR??settings.upiINR},method,cartTotal,appliedCoupon?.discount??0,offerActive,courseKey);
+  const byUpi=paymentMethod==="upi";
+  const quote=foundation||byUpi?quoteFor(paymentMethod):null;
   const currency=quote?.currency??"EUR";
-  const methods:CourseMethod[]=indian?["upi","razorpay","wise","paypal"]:["razorpay","wise","paypal"];
+  const methods:CourseMethod[]=indian?["upi",...EURO_METHODS]:EURO_METHODS;
   const labels={razorpay:"Card · by Razorpay",upi:"UPI · for India, by Razorpay",wise:"Wise",paypal:"PayPal"};
+  // Level 2 on its own can be paid in parts. The number of parts follows the live price.
+  const canSplit = courseOnly && items.length === 1 && courseKey === INSTALLMENT_COURSE_ID;
+  const splitPrice = getCoursePrice(INSTALLMENT_COURSE_ID, prices, now);
+  const parts = !canSplit ? [] : byUpi && upiINR ? rupeeInstallmentsOf(upiINR, splitPrice) : installmentsOf(splitPrice);
+  const splitting = canSplit && inParts && !appliedCoupon;
   const paypalFee = getPayPalFee(items, appliedCoupon, paymentMethod);
   const payPalExtra = getPayPalFee(items, appliedCoupon, "paypal");
-  const orderTotal = quote?.total ?? Math.max(0, cartTotal + deliveryFee - (appliedCoupon?.discount || 0)) + paypalFee;
+  const orderTotal = splitting ? parts[0] : quote?.total ?? Math.max(0, cartTotal + deliveryFee - (appliedCoupon?.discount || 0)) + paypalFee;
   // A free code opens the course at once; loves can also pay a whole order.
   const freeByCode = courseOnly && items.length === 1 && appliedCoupon?.kind === "code" && orderTotal === 0;
   const paidByLoves = appliedCoupon?.kind === "loves" && orderTotal === 0;
   const nothingToPay = freeByCode || paidByLoves;
-  const checkoutFingerprint = JSON.stringify([items.map(({ id, quantity }) => [id, quantity]), paymentMethod, currency, orderTotal, appliedCoupon?.code, appliedCoupon?.loves, referralCode.trim(), email, name, fullPhone, address, city, region, country, countryCode, postalCode]);
+  const checkoutFingerprint = JSON.stringify([items.map(({ id, quantity }) => [id, quantity]), paymentMethod, splitting ? parts.length : 0, currency, orderTotal, appliedCoupon?.code, appliedCoupon?.loves, referralCode.trim(), email, name, fullPhone, address, city, region, country, countryCode, postalCode]);
   const wiseOrder=transfer?.fingerprint===checkoutFingerprint?transfer:null;
   const termsAreCurrent = termsAccepted && acceptedFingerprint === checkoutFingerprint;
-  const consentInput = { accepted: termsAreCurrent, policyVersion: courseOnly?DIGITAL_POLICY_VERSION:HARMONIUM_POLICY_VERSION, shownCurrency:paidByLoves ? 'EUR' : currency, countryCode, country, email, name, phone: courseOnly?"":fullPhone, address, city, region, postalCode, referralCode: referralCode.trim(), paymentMethod: paidByLoves ? "loves" : paymentMethod, shownTotal: orderTotal, loves: appliedCoupon?.loves };
+  const consentInput = { accepted: termsAreCurrent, policyVersion: courseOnly?DIGITAL_POLICY_VERSION:HARMONIUM_POLICY_VERSION, shownCurrency:paidByLoves ? 'EUR' : currency, countryCode, country, email, name, phone: courseOnly?"":fullPhone, address, city, region, postalCode, referralCode: referralCode.trim(), paymentMethod: paidByLoves ? "loves" : paymentMethod, shownTotal: orderTotal, ...(splitting ? { installments: parts.length } : {}), loves: appliedCoupon?.loves };
   useEffect(() => {
     if (previousFingerprint.current && previousFingerprint.current !== checkoutFingerprint) {
       setTermsAccepted(false);
@@ -136,6 +153,17 @@ export default function CheckoutPage() {
       setAppliedCoupon(result.coupon); setCouponInput(result.coupon.code ?? "");
     } catch { setCouponError("There is no connection. Please try again."); }
   };
+  // A visitor in India starts with India and the price in rupees, as the course page showed it.
+  const countryGuessed = useRef(false);
+  useEffect(() => {
+    if (!upiINR || countryGuessed.current) return;
+    countryGuessed.current = true;
+    queueMicrotask(() => { setCountry((current) => current || "India"); setCountryCode((current) => current || "IN"); });
+  }, [upiINR]);
+  // From "Pay in installments" on the course page.
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("plan") === "installments") queueMicrotask(() => setInParts(true));
+  }, []);
   // From "I have a code": the code is in the address already.
   const codeFromAddress = useRef(false);
   useEffect(() => {
@@ -207,7 +235,7 @@ export default function CheckoutPage() {
 
     if (paidByLoves) {
       try {
-        const response = await fetch("/api/checkout/accept-terms", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...consentInput, items }) });
+        const response = await fetch("/api/checkout/accept-terms", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...consentInput, utm: visitSource(), items }) });
         const accepted = (await response.json()) as { consentId?: string; error?: string };
         if (!response.ok || !accepted.consentId) { setCheckoutError(accepted.error || "We could not record your terms acceptance."); return; }
         const payment = await fetch("/api/checkout/loves", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ consentId: accepted.consentId }) });
@@ -222,10 +250,10 @@ export default function CheckoutPage() {
     if(foundation&&paymentMethod==="wise"){
       try{
         if(!wiseOrder){
-          const res=await fetch("/api/checkout/accept-terms",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...consentInput,items,couponCode:appliedCoupon?.code})});
+          const res=await fetch("/api/checkout/accept-terms",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...consentInput,utm:visitSource(),items,couponCode:appliedCoupon?.code})});
           const result=await res.json();
           if(!res.ok) throw Error(result.error);
-          reserve({fingerprint:checkoutFingerprint,consentId:result.consentId,order:result.orderId});
+          reserve({fingerprint:checkoutFingerprint,consentId:result.consentId,order:transferCode(result.orderId)});
           return;
         }
         const res=await fetch("/api/checkout/wise",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({consentId:wiseOrder.consentId,reported:true})});
@@ -237,15 +265,15 @@ export default function CheckoutPage() {
     }
     if (paymentMethod === "wise") {
       try {
-        const response = await fetch("/api/checkout/accept-terms", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...consentInput, items, couponCode: appliedCoupon?.code }) });
+        const response = await fetch("/api/checkout/accept-terms", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...consentInput, utm: visitSource(), items, couponCode: appliedCoupon?.code }) });
         const result = (await response.json()) as { consentId?: string; error?: string };
         if (!response.ok || !result.consentId) { setCheckoutError(result.error || "We could not record your terms acceptance."); return; }
         const reservation = await fetch("/api/checkout/wise", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ consentId: result.consentId }) });
-        const reservationData = (await reservation.json()) as { emailSent?: boolean; error?: string };
+        const reservationData = (await reservation.json()) as { emailSent?: boolean; payLater?: boolean; error?: string };
         if (!reservation.ok) { setCheckoutError(reservationData.error || "Unable to reserve your order."); return; }
         const emailFlag = reservationData.emailSent ? "1" : "0";
         clearCart();
-        router.push(`/checkout/success?payment_id=${encodeURIComponent(result.consentId)}&consent_id=${encodeURIComponent(result.consentId)}&method=wise&email_sent=${emailFlag}${courseFlag}`);
+        router.push(`/checkout/success?payment_id=${encodeURIComponent(result.consentId)}&consent_id=${encodeURIComponent(result.consentId)}&method=wise&email_sent=${emailFlag}${reservationData.payLater ? "&later=1" : ""}${courseFlag}${wiseLinkFor(items, orderTotal) ? `&total=${orderTotal}` : ""}`);
       } catch (error) { setCheckoutError(error instanceof Error ? error.message : "Unable to continue."); }
       finally { setIsProcessing(false); }
       return;
@@ -257,7 +285,7 @@ export default function CheckoutPage() {
     }
 
     try {
-      const acceptanceResponse = await fetch("/api/checkout/accept-terms", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...consentInput, items, couponCode: appliedCoupon?.code }) });
+      const acceptanceResponse = await fetch("/api/checkout/accept-terms", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...consentInput, utm: visitSource(), items, couponCode: appliedCoupon?.code }) });
       const acceptance = (await acceptanceResponse.json()) as { consentId?: string; error?: string };
       if (!acceptanceResponse.ok || !acceptance.consentId) { setCheckoutError(acceptance.error || "We could not record your terms acceptance."); return; }
       // 1. Create order on backend
@@ -284,7 +312,7 @@ export default function CheckoutPage() {
         name: "JustPrem",
         description: courseOnly ? items.map((item) => item.name).join(", ") : "Instrument Purchase",
         order_id: orderData.id,
-        ...(foundation?{config:{display:{blocks:{choice:{name:labels[paymentMethod],instruments:[{method:paymentMethod==="upi"?"upi":"card"}]}},sequence:["block.choice"],preferences:{show_default_blocks:false}}}}:{}),
+        ...(foundation||byUpi?{config:{display:{blocks:{choice:{name:labels[paymentMethod],instruments:[{method:paymentMethod==="upi"?"upi":"card"}]}},sequence:["block.choice"],preferences:{show_default_blocks:false}}}}:{}),
         handler: async function (response: RazorpayPaymentResponse) {
           try {
             const verificationResponse = await fetch("/api/checkout/razorpay/verify", {
@@ -401,7 +429,7 @@ export default function CheckoutPage() {
                   {!courseOnly && <PhoneCountryField phone={phone} setPhone={setPhone} countryCode={phoneCountryCode} setCountryCode={setPhoneCountryCode} />}
                   {!courseOnly && <div className="pt-2">
                     <label htmlFor="referral-code" className="block text-xs uppercase tracking-widest text-charcoal/50 mb-1">
-                      Referral Code (Optional)
+                      {collaboration ? "Referral" : "Referral Code (Optional)"}
                     </label>
                     <input
                       id="referral-code"
@@ -409,11 +437,12 @@ export default function CheckoutPage() {
                       maxLength={100}
                       placeholder="Referral Code (Optional)"
                       value={referralCode}
+                      readOnly={collaboration}
                       onChange={(e) => setReferralCode(e.target.value)}
                       className="w-full bg-transparent border-b border-charcoal/20 py-3 text-base md:text-sm focus:outline-none focus:border-saffron transition-colors"
                     />
                     <p className="mt-1.5 text-xs text-charcoal/50">
-                      Leave empty if you do not have one. For order reference only — no discount or price change applies.
+                      {collaboration ? `Your code comes from ${COLLABORATION_REFERRAL}, so the name is filled in for you.` : "Leave empty if you do not have one. For order reference only — no discount or price change applies."}
                     </p>
                   </div>}
                 </div>
@@ -437,7 +466,7 @@ export default function CheckoutPage() {
                     country={country}
                     setCountry={setCountry}
                     countryCode={countryCode}
-                    setCountryCode={(code)=>{setCountryCode(code);if(foundation)setPaymentMethod(undefined)}}
+                    setCountryCode={(code)=>{setCountryCode(code);if(foundation||canSplit)setPaymentMethod(undefined)}}
                     postalCode={postalCode}
                     setPostalCode={setPostalCode}
                     countryOnly={courseOnly}
@@ -447,6 +476,27 @@ export default function CheckoutPage() {
               
               {/* Step 3: Payment Method */}
               {!nothingToPay && <>
+              {canSplit && <section>
+                <h2 className="mb-6 text-xs uppercase tracking-widest text-charcoal/50">All at once or in installments</h2>
+                <div className="space-y-4">
+                  {[false, true].map((split) => (
+                    <label key={String(split)} className={`flex items-start gap-4 rounded-lg border p-4 transition-colors ${splitting === split ? "border-forest bg-forest/5" : "border-charcoal/20"} ${split && appliedCoupon ? "opacity-60" : "cursor-pointer hover:border-charcoal/40"}`}>
+                      <input type="radio" name="payment_plan" checked={splitting === split} disabled={split && Boolean(appliedCoupon)} onChange={() => { setInParts(split); setCheckoutError(""); }} className="mt-1 accent-forest" />
+                      <span className="flex-1">
+                        <span className="block font-medium text-charcoal">{split ? `In ${parts.length} monthly installments` : "All at once"}</span>
+                        {split ? (
+                          <span className="mt-2 block space-y-1 text-sm text-charcoal/75">
+                            {parts.map((amount, index) => (
+                              <span key={index} className="flex justify-between gap-4"><span>{index ? installmentDay(installmentDue(now, index + 1)) : "Today"}</span><strong className="font-medium">{formatMoney(amount, currency)}</strong></span>
+                            ))}
+                            <span className="block pt-1 text-xs text-charcoal/65">{appliedCoupon ? "A code or loves can only be used when you pay at once." : "No extra cost. Your course opens after the first installment."}</span>
+                          </span>
+                        ) : <span className="mt-1 block text-sm text-charcoal/75">{formatMoney(quote?.total ?? Math.max(0, cartTotal - (appliedCoupon?.discount ?? 0)), currency)}</span>}
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              </section>}
               <section>
                 <h2 className="text-xs tracking-widest uppercase text-charcoal/50 mb-6 flex items-center gap-4">
                   <span className="w-6 h-6 rounded-full bg-charcoal/10 text-charcoal flex items-center justify-center">3</span>
@@ -460,7 +510,11 @@ export default function CheckoutPage() {
                       <span className="flex-1">{labels[method]}</span><strong>{displayPrice(amount.total,amount.currency)}</strong>
                     </label>
                   }):<>
-                  <label className={`flex items-center gap-4 p-4 rounded-lg border cursor-pointer transition-colors ${paymentMethod === 'razorpay' ? 'border-forest bg-forest/5' : 'border-charcoal/20 hover:border-charcoal/40'}`}>
+                  {indian && <label className={`flex cursor-pointer items-center gap-4 rounded-lg border p-4 transition-colors ${byUpi ? "border-forest bg-forest/5" : "border-charcoal/20 hover:border-charcoal/40"}`}>
+                    <input type="radio" name="payment_method" value="upi" checked={byUpi} onChange={() => { setPaymentMethod("upi"); setCheckoutError(""); }} className="accent-forest" />
+                    <span><span className="block font-medium text-charcoal">UPI, our price for India</span><span className="mt-1 block text-xs text-charcoal/65">{displayPrice(quoteFor("upi").total, "INR")}, from any UPI app. The other ways to pay are in euros.</span></span>
+                  </label>}
+                  {CARD_PAYMENTS_ENABLED && <label className={`flex items-center gap-4 p-4 rounded-lg border cursor-pointer transition-colors ${paymentMethod === 'razorpay' ? 'border-forest bg-forest/5' : 'border-charcoal/20 hover:border-charcoal/40'}`}>
                     <input 
                       type="radio" 
                       name="payment_method" 
@@ -470,10 +524,10 @@ export default function CheckoutPage() {
                       className="accent-forest"
                     />
                     <div>
-                      <h3 className="font-medium text-charcoal">Pay with Razorpay (Cards, UPI, Netbanking)</h3>
+                      <h3 className="font-medium text-charcoal">{indian ? "Card, by Razorpay" : "Pay with Razorpay (Cards, UPI, Netbanking)"}</h3>
                       <p className="text-xs text-charcoal/60 mt-1">Instant secure payment processing in EUR.</p>
                     </div>
-                  </label>
+                  </label>}
 
                   <label className={`flex items-center gap-4 p-4 rounded-lg border cursor-pointer transition-colors ${paymentMethod === 'wise' ? 'border-forest bg-forest/5' : 'border-charcoal/20 hover:border-charcoal/40'}`}>
                     <input 
@@ -516,7 +570,7 @@ export default function CheckoutPage() {
               
               <div className="bg-white/50 p-6 rounded-lg border border-charcoal/10">
                 <h3 className="font-medium text-charcoal mb-2">Secure Payment</h3>
-                {foundation ? <p>{paymentMethod==="wise"?"Continue to get your Wise link and order number.":"Your course opens when payment is confirmed."}</p> : paymentMethod === 'razorpay' ? (
+                {foundation || byUpi ? <p>{paymentMethod==="wise"?"Continue to get your Wise link and order number.":"Your course opens when payment is confirmed."}</p> : paymentMethod === 'razorpay' ? (
                   <>
                     <p className="text-charcoal/80 text-sm leading-relaxed mb-4">
                       Your payment is processed securely via Razorpay. We support all major Credit/Debit cards, UPI, and Netbanking.
@@ -529,7 +583,7 @@ export default function CheckoutPage() {
                 ) : paymentMethod === 'wise' ? (
                   <>
                     <p className="text-charcoal/80 text-sm leading-relaxed mb-4">
-                      You will receive our Wise bank details on the next page to complete your transfer. Your order will be processed once payment is confirmed.
+                      You will receive our Wise bank details on the next page to complete your transfer. {appliedCoupon?.collaboration ? "You pay after your harmonium has arrived." : "Your order will be processed once payment is confirmed."}
                     </p>
                     <div className="flex items-center gap-3 text-forest text-sm font-medium">
                       <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 3v18h18"/><path d="M18.7 8l-5.1 5.2-2.8-2.7L7 14.3"/></svg>
@@ -550,17 +604,19 @@ export default function CheckoutPage() {
               </div>
               </>}
               
-              {!freeByCode && courseOnly && <label className="flex gap-3 text-sm leading-relaxed"><input required type="checkbox" checked={termsAreCurrent} onChange={e=>{setTermsAccepted(e.target.checked);setAcceptedFingerprint(e.target.checked?checkoutFingerprint:"");setTermsError(false)}}/>{DIGITAL_TERMS}</label>}
-              {!freeByCode && !courseOnly && <PurchaseTermsAgreement countryCode={countryCode} accepted={termsAreCurrent} onAcceptedChange={(value) => { setTermsAccepted(value); setAcceptedFingerprint(value ? checkoutFingerprint : ""); if (value) setTermsError(false); }} showError={termsError && !termsAreCurrent} />}
+              {!freeByCode && courseOnly && <label className="flex gap-3 text-sm leading-relaxed"><input required type="checkbox" checked={termsAreCurrent} onChange={e=>{setTermsAccepted(e.target.checked);setAcceptedFingerprint(e.target.checked?checkoutFingerprint:"");setTermsError(false)}}/><span>{digitalTerms(courseIds)}{splitting && ` ${installmentTerms(parts, now, currency)}`}{" "}<Link href="/course-terms" target="_blank" className="underline underline-offset-2">Read the course terms and refund policy</Link></span></label>}
+              {!freeByCode && !courseOnly && <PurchaseTermsAgreement courseTerms={hasCourse ? digitalTerms(courseIds) : undefined} countryCode={countryCode} accepted={termsAreCurrent} onAcceptedChange={(value) => { setTermsAccepted(value); setAcceptedFingerprint(value ? checkoutFingerprint : ""); if (value) setTermsError(false); }} showError={termsError && !termsAreCurrent} />}
               {checkoutError && <p role="alert" className="border border-red-200 bg-red-50 p-4 text-sm text-red-800">{checkoutError}</p>}
               
               {wiseOrder&&termsAreCurrent&&<div className="space-y-3 rounded-lg border border-forest/30 p-5">
                 <h3 className="font-serif text-xl">Pay {formatEUR(orderTotal)} with Wise</h3>
                 <p>1. Open Wise and pay {formatEUR(orderTotal)}. Include this order number in your message.</p>
                 <strong className="block break-all">{wiseOrder.order}</strong>
-                <a href={settings.wiseUrl} target="_blank" rel="noopener noreferrer" className="inline-block bg-forest px-5 py-3 text-ivory">Open Wise</a>
-                <p>2. Return here after paying. Your course opens when the team has received your transfer.</p>
+                <a href={courseWiseUrl(items, orderTotal, settings.wiseUrl)} target="_blank" rel="noopener noreferrer" className="inline-block bg-forest px-5 py-3 text-ivory">Open Wise</a>
+                <p>2. Come back and press “I have paid”. Your course opens when your money arrives, and we send your access by email.</p>
+                <p className="text-sm text-charcoal/75">Your order is saved. These steps are in your email too.</p>
               </div>}
+              {!courseOnly && !termsAreCurrent && <p className="text-sm text-charcoal/80">To continue to payment, please accept the terms above.</p>}
               {!nothingToPay && paymentMethod === "paypal" ? (
                 termsAreCurrent ? <PayPalButton
                           items={items}
@@ -599,14 +655,15 @@ export default function CheckoutPage() {
                     </div>
                     <div>
                       <h3 className="font-serif text-charcoal">{item.name}</h3>
-                      {isCourseProduct(item.id) && COURSES[item.id].offerPriceEUR < COURSES[item.id].mainPriceEUR && <CourseOfferNote className="mt-1 text-xs text-[#567262]" />}
+                      {!isCourseProduct(item.id) && <p className="mt-1 text-xs leading-relaxed text-charcoal/70">{shippingLine(!prices.inStock.includes(item.id))}</p>}
+                      {isCourseProduct(item.id) && <CourseOfferNote courseId={item.id} className="mt-1 text-xs text-[#567262]" />}
                     </div>
                   </div>
                   <div className="shrink-0 pl-3 text-right text-sm tracking-widest">
-                    {!foundation && offerActive && isCourseProduct(item.id) && COURSES[item.id].offerPriceEUR < COURSES[item.id].mainPriceEUR && (
+                    {!foundation && !byUpi && isCourseProduct(item.id) && getCoursePrice(item.id, prices, now).offerActive && (
                       <s className="mr-2 text-charcoal/50">
                         <span className="sr-only">Old price </span>
-                        {formatEUR(COURSES[item.id].mainPriceEUR)}
+                        {formatEUR(getCoursePrice(item.id, prices, now).mainPriceEUR)}
                       </s>
                     )}
                     {displayPrice(quote?.subtotal??item.priceEUR * item.quantity,currency)}
@@ -638,8 +695,8 @@ export default function CheckoutPage() {
                 </div>
               )}
               {!courseOnly && <div className="flex justify-between text-sm text-charcoal/60">
-                <span>Shipping</span>
-                <span>{deliveryFee ? `€${deliveryFee.toLocaleString()}` : "Calculated next step"}</span>
+                <span>Delivery</span>
+                <span>{deliveryFee ? `€${deliveryFee.toLocaleString()}` : "Included"}</span>
               </div>}
               {paypalFee > 0 && (
                 <div className="flex justify-between text-sm text-charcoal">
@@ -656,10 +713,17 @@ export default function CheckoutPage() {
                 {displayPrice(quote?.subtotal??(cartTotal + deliveryFee + (appliedCoupon ? 0 : paypalFee)),currency)}
               </span>
             </div>
+            {!courseOnly && <p className="mt-4 text-sm leading-relaxed text-charcoal/80"><strong className="font-medium">Not included:</strong> customs duty, VAT and import fees in your country. You pay them there when the harmonium arrives.</p>}
             {appliedCoupon && (
               <div className="mt-4 flex justify-between items-end border-t border-forest/30 pt-4 text-forest">
                 <span className="text-sm uppercase tracking-widest">Discounted total</span>
                 <span className="font-serif text-2xl">{currency} {orderTotal.toLocaleString("en-US", { maximumFractionDigits: 2 })}</span>
+              </div>
+            )}
+            {splitting && (
+              <div className="mt-4 border-t border-forest/30 pt-4 text-forest">
+                <div className="flex items-end justify-between"><span className="text-sm uppercase tracking-widest">To pay today</span><span className="font-serif text-2xl">{formatMoney(orderTotal, currency)}</span></div>
+                <p className="mt-2 text-sm text-charcoal/75">Installment 1 of {parts.length}</p>
               </div>
             )}
           </div>

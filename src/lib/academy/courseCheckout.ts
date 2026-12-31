@@ -1,24 +1,60 @@
-export const DIGITAL_POLICY_VERSION = "digital-2026-12-28";
-export const DIGITAL_TERMS =
-  "I agree to personal access to the digital content in this order on up to two devices. I request immediate access. I will not share my login or redistribute the materials.";
+import { formatEUR, LEVEL_1_ID, LEVEL_2_ID, SIX_MONTH_ID } from "@/lib/coursePricing";
+/** Change this whenever the words below or the page /course-terms change. */
+export const DIGITAL_POLICY_VERSION = "digital-2026-12-29";
+/** Still valid for an order that was accepted just before the words changed. */
+export const PREVIOUS_DIGITAL_POLICY_VERSION = "digital-2026-12-28";
+
+/**
+ * What the buyer agrees to at checkout. It is saved with the order and repeated in the order email.
+ * In the EU and the UK the 14-day right to withdraw ends for recorded content only with this consent and confirmation.
+ * A course with live lessons keeps that right, so its words are different.
+ */
+export function digitalTerms(courseIds: string[]) {
+  const live = courseIds.includes(LEVEL_2_ID);
+  const refund = live
+    ? "I ask you to start straight away. If I live in the EU or the UK, I can withdraw within 14 days and then pay for what I have already received. Otherwise the course is not refunded once it is open."
+    : "I ask you to open it straight away, and I understand that I lose my 14-day right of withdrawal once it is open. After that it is not refunded.";
+  return `I have read and accept the Course Terms & Refund Policy. My access is personal, on up to two devices, and I will not share my login or the materials. ${refund}`;
+}
 export const paymentDefaults = {
-  upiINR: 5400,
-  paypalEUR: 54,
+  /** Half the price, for India: 50 rupees for each euro of the course price. */
+  upiINR: 2700,
   wiseUrl: "https://wise.com/pay/r/lw_kgbTJn2OdBuk",
 };
+/** The short order number a buyer writes in a bank transfer. */
+export const transferCode = (orderId: string) => "JP-" + orderId.replace(/-/g, "").slice(0, 8).toUpperCase();
+/** Card payments by Razorpay are off until Abhishek has checked them with a real card. UPI for India, also by Razorpay, stays on. */
+export const CARD_PAYMENTS_ENABLED = false;
+/** The ways to pay in euros. The first one is chosen when the page opens. */
+export const EURO_METHODS: CourseMethod[] = [...(CARD_PAYMENTS_ENABLED ? ["razorpay" as const] : []), "wise", "paypal"];
 export type CourseMethod = "razorpay" | "upi" | "wise" | "paypal";
+/** The courses with a price in rupees. Only visitors in India who pay by UPI get it. */
+export const hasRupeePrice = (courseId: string) => courseId === LEVEL_1_ID || courseId === LEVEL_2_ID;
+
+/** The India prices, counted in the euros they came from: 50 rupees for each. They stay when a price in euros changes. */
+const INDIA_BASE: Record<string, { offer: number; main: number }> = {
+  [LEVEL_1_ID]: { offer: 54, main: 108 },
+  [LEVEL_2_ID]: { offer: 425, main: 850 },
+  [SIX_MONTH_ID]: { offer: 2000, main: 2000 },
+};
+
+/** The price of a course in rupees. The setting is the price of Level 1 during the offer, and every other price keeps the same proportion to it. */
+export const rupeesFor = (upiINR: number, courseId: string, offer: boolean) =>
+  Math.round((upiINR * INDIA_BASE[courseId][offer ? "offer" : "main"]) / INDIA_BASE[LEVEL_1_ID].offer);
+
+/** Vercel tells from the internet address in which country a visitor is. The browser cannot set this itself. */
+export const visitorInIndia = (request: Request) => request.headers.get("x-vercel-ip-country") === "IN";
+
+/** Every way of paying costs the same, only UPI has its own price in rupees for India. */
 export function courseQuote(
-  settings: typeof paymentDefaults,
+  settings: { upiINR: number },
   method: string,
   base: number,
   discount: number,
+  offerActive: boolean,
+  courseId: string = LEVEL_1_ID,
 ) {
-  const subtotal =
-    method === "upi"
-      ? settings.upiINR
-      : method === "paypal"
-        ? settings.paypalEUR
-        : base;
+  const subtotal = method === "upi" ? rupeesFor(settings.upiINR, courseId, offerActive) : base;
   const reduction =
     base > 0
       ? Math.min(
@@ -33,6 +69,8 @@ export function courseQuote(
     currency: method === "upi" ? "INR" : "EUR",
   };
 }
+/** Exact amounts: €283.33, but ₹10,625 in the Indian way of writing. */
+export const formatMoney = (amount: number, currency = "EUR") => (currency === "INR" ? displayPrice(amount, currency) : formatEUR(amount));
 export function displayPrice(amount: number, currency: string) {
   return new Intl.NumberFormat("en-IN", {
     style: "currency",

@@ -1,6 +1,6 @@
 /**
- * The one place for course names, prices and the launch offer.
- * Every page, the cart and the checkout read from here, on the server as well as in the browser.
+ * The one place for course names.
+ * The prices and the offer here are only the fallback: the owner sets them in the panel, see livePrices.ts.
  */
 export const LEVEL_1_ID = "recorded-bhakti-foundation";
 /** The Level 1 page with the payment step open. */
@@ -14,15 +14,14 @@ export const SIX_MONTH_ID = "6-months-deep-immersion";
 /** 10 January 2027, 23:59, Central European Time. After this moment the main prices apply by themselves. */
 export const COURSE_OFFER = {
   endsAt: "2027-01-10T23:59:00+01:00",
-  endsLabel: "10 January",
 };
 
 /**
- * Adds 6% to courses paid with PayPal, shown as its own line before paying.
- * Leave it off until Abhishek confirms: PayPal's user agreement for India does not allow a surcharge.
+ * Adds 6.5% to courses paid with PayPal, shown as its own line before paying.
+ * Abhishek decided on 29 December 2026 to leave it off: PayPal's user agreement for India does not allow a surcharge.
  */
 export const PAYPAL_COURSE_FEE_ENABLED: boolean = false;
-export const PAYPAL_COURSE_FEE_PERCENT = 6;
+export const PAYPAL_COURSE_FEE_PERCENT = 6.5;
 
 /** A private lesson on Zoom. Level 1 students can add one; Level 2 has some included. */
 export const LIVE_LESSON = { priceEUR: 50, priceINR: 5000, minutes: 90, includedInLevel2: 4 };
@@ -58,7 +57,7 @@ export const COURSES: Record<string, CourseProduct> = {
     slug: "sound-of-devotion-level-2",
     route: "/sound-of-devotion/level-2",
     mainPriceEUR: 850,
-    offerPriceEUR: 425,
+    offerPriceEUR: 450,
   },
   [BOOK_ID]: {
     id: BOOK_ID,
@@ -73,13 +72,6 @@ export const COURSES: Record<string, CourseProduct> = {
 };
 
 export const isCourseProduct = (id: string) => Object.hasOwn(COURSES, id);
-
-export const isCourseOfferActive = (now: number = Date.now()) => now < Date.parse(COURSE_OFFER.endsAt);
-
-export function getCoursePrice(courseId: string, offerActive: boolean = isCourseOfferActive()) {
-  const { mainPriceEUR, offerPriceEUR } = COURSES[courseId];
-  return { mainPriceEUR, priceEUR: offerActive ? offerPriceEUR : mainPriceEUR, offerActive: offerActive && offerPriceEUR < mainPriceEUR };
-}
 
 export const formatEUR = (amount: number) =>
   `€${amount.toLocaleString("en-US", { minimumFractionDigits: Number.isInteger(amount) ? 0 : 2, maximumFractionDigits: 2 })}`;

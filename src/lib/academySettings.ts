@@ -11,6 +11,10 @@ const courseSettingsSchema = z.object({
   lovesPerLesson: z.number().int().min(0).max(1000).default(10),
   lovesPerModule: z.number().int().min(0).max(1000).default(20),
   lovesForKirtan: z.number().int().min(0).max(1000).default(110),
+  /** The practice week: enough days from Monday to Sunday give extra loves, once a week. */
+  weekOn: z.boolean().default(false),
+  weekDays: z.number().int().min(1).max(7).default(5),
+  lovesPerWeek: z.number().int().min(0).max(1000).default(10),
   /** The gift opens after a teacher completes the course. */
   giftOn: z.boolean().default(true),
   lovesPerEuro: z.number().int().min(1).max(1000).default(10),
@@ -32,12 +36,6 @@ export const academySettingsSchema = z.object({
     .positive()
     .max(1000000)
     .default(paymentDefaults.upiINR),
-  paypalEUR: z
-    .number()
-    .positive()
-    .max(10000)
-    .multipleOf(0.01)
-    .default(paymentDefaults.paypalEUR),
   wiseUrl: z
     .url()
     .regex(/^https:\/\/wise\.com\/pay\/r\/[A-Za-z0-9_-]+$/)

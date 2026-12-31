@@ -9,6 +9,7 @@ const supabaseHostname = new URL(supabaseUrl).hostname;
 const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/api/student/certificate": ["./src/assets/certificate/*"],
+    "/api/student/pdfs/[key]": ["./src/assets/weekly/*"],
     "/api/student/notebook": ["./src/assets/certificate/text.ttf"],
   },
   serverExternalPackages: ["pdfkit"],
@@ -19,6 +20,8 @@ const nextConfig: NextConfig = {
     // Keep resized pictures for a week, so they are not made again every few hours.
     minimumCacheTTL: 604800,
     remotePatterns: [
+      // The photos of the retreats.
+      { protocol: "https", hostname: "www.justprem.in", pathname: "/jp/**" },
       {
         protocol: "https",
         hostname: supabaseHostname,

@@ -36,7 +36,7 @@ export const mockHarmoniums = [
       { label: "Dimensions", value: "45 × 25 × 21 cm (L × W × H) – ultra compact and very easy to transport." },
       { label: "Weight", value: "6.5 kg approx" },
       { label: "Delivery", value: "Every Just Prem Harmonium includes a premium padded carrying case. Before dispatch, each instrument is individually inspected, tuned, and securely packaged in a reinforced shipping box with protective cushioning to help ensure safe international transportation. It arrives ready to play." },
-      { label: "Taxes/Duties", value: "International delivery is not included. Any applicable import duties, taxes, customs clearance fees, VAT, or other charges imposed by the destination country are not included and remain the responsibility of the purchaser." }
+      { label: "Taxes/Duties", value: "The EUR 200 delivery fee is added to the product price at checkout. Any applicable import duties, taxes, customs clearance fees, VAT, or other charges imposed by the destination country are not included and remain the responsibility of the purchaser." }
     ]
   },
   {
@@ -49,7 +49,7 @@ export const mockHarmoniums = [
     shortDescription: "A rich, earthy expression of warmth, devotion and timeless craftsmanship. Compact and lightweight enough for travel.",
     fullDescription: "Introducing the Just Prem “Terra” Harmonium – a rich, earthy expression of warmth, devotion and timeless craftsmanship. Inspired by deep wood tones, sacred spaces and vintage artistry, Terra carries a grounding presence that feels both elegant and soulful.\n\nIts sculpted wooden body, detailed front carving, and warm burgundy interior create a harmonium that is not only an instrument, but a statement piece. Compact and lightweight enough for travel, yet full in sound and character, it is designed for kirtan, mantra, meditation, ceremonies, as well as intimate musical gatherings.\n\nBuilt with 32 responsive keys and crafted for ease and durability, the Terra harmonium blends portability with a deep resonant voice that instantly fills a space with warmth and connection. The simplified construction keeps it reliable for life on the move, while the refined finish and handcrafted details give it a timeless aesthetic.\n\nGrounded in earth. Crafted for the soul. Made to travel with you.",
     keyCount: 32,
-    availability: "IN_STOCK",
+    availability: "ON_DEMAND",
     image: getHarmoniumImageUrl("terra/terra1.webp"),
     images: [
       getHarmoniumImageUrl("terra/terra1.webp"),
@@ -72,7 +72,7 @@ export const mockHarmoniums = [
       { label: "Dimensions", value: "45 × 25 × 21 cm (L × W × H) – ultra compact and very easy to transport." },
       { label: "Weight", value: "6.5 kg approx" },
       { label: "Delivery", value: "Bag for harmonium is gifted for you. Every Just Prem Harmonium includes a premium padded carrying case. Before dispatch, each instrument is individually inspected, tuned, and securely packaged in a reinforced shipping box with protective cushioning to help ensure safe international transportation. It arrives ready to play." },
-      { label: "Taxes/Duties", value: "International delivery is not included. Any applicable import duties, taxes, customs clearance fees, VAT, or other charges imposed by the destination country are not included and remain the responsibility of the purchaser." }
+      { label: "Taxes/Duties", value: "The EUR 200 delivery fee is added to the product price at checkout. Any applicable import duties, taxes, customs clearance fees, VAT, or other charges imposed by the destination country are not included and remain the responsibility of the purchaser." }
     ]
   },
   {
@@ -105,7 +105,7 @@ export const mockHarmoniums = [
       { label: "Weight", value: "Approximately 6.5 kg." },
       { label: "Travel Bag", value: "A premium padded harmonium carrying bag is included as a gift." },
       { label: "Delivery", value: "Every Just Prem Harmonium is individually inspected, tuned, and carefully prepared before dispatch. Each instrument is securely packaged in a reinforced shipping box with protective cushioning to help ensure safe international transportation." },
-      { label: "Taxes/Duties", value: "International delivery is not included. Any applicable import duties, customs clearance fees, VAT, taxes, or other charges imposed by the destination country are not included and remain the responsibility of the purchaser." }
+      { label: "Taxes/Duties", value: "The EUR 200 delivery fee is added to the product price at checkout. Any applicable import duties, customs clearance fees, VAT, taxes, or other charges imposed by the destination country are not included and remain the responsibility of the purchaser." }
     ]
   },
   {
@@ -118,7 +118,7 @@ export const mockHarmoniums = [
     shortDescription: "A handcrafted travel harmonium inspired by the depth of devotion and the quiet beauty of the Himalayas.",
     fullDescription: "Meet the Just Prem “Royal Amethyst” – a handcrafted travel harmonium inspired by the depth of devotion and the quiet beauty of the Himalayas. Finished in a rich royal amethyst tone, this instrument is designed for musicians, kīrtan leaders, yogis, and seekers who wish to carry the spirit of sacred sound wherever life takes them.\n\nLightweight, compact, and full of warm, resonant tone, the Amethyst offers the perfect balance between portability and professional sound quality. Its 32 responsive keys provide a smooth, expressive playing experience, whether you're leading kīrtan, accompanying mantra meditation, teaching yoga, or composing music in the studio.\n\nThe elegant hand-carved front grille reflects timeless craftsmanship while allowing the natural beauty of the instrument to shine through. Each harmonium is individually handcrafted, revealing unique wood grain beneath its luxurious finish, making every piece beautifully one of a kind.\n\nDesigned with simplicity and durability in mind, the Amethyst features a streamlined construction without delicate extras such as drone stops or split registers. The result is a reliable travel companion that is easy to carry, effortless to play, and built to accompany you for years of devotional practice and musical expression.\n\nWhether you're singing beneath Himalayan peaks, gathering around a sacred fire, sharing music by the sea, or creating a peaceful sanctuary in your own home, the Just Prem Amethyst fills every space with warmth, presence and heartfelt resonance.\n\nElegant in design. Rich in tone. Created for the journey within.\n\nJust Prem Amethyst – Where Every Note Becomes a Prayer.",
     keyCount: 32,
-    availability: "IN_STOCK",
+    availability: "ON_DEMAND",
     image: getHarmoniumImageUrl("royaleamethyst/Taranew1.jpeg"),
     images: [
       getHarmoniumImageUrl("royaleamethyst/Taranew1.jpeg"),
@@ -133,7 +133,7 @@ export const mockHarmoniums = [
       { label: "Durability", value: "Durable construction for travel and everyday use" },
       { label: "Usage", value: "Perfect for kīrtan, bhajan, meditation, yoga, ceremonies and studio recording" },
       { label: "Included", value: "Includes a premium travel bag" },
-      { label: "Taxes/Duties", value: "International delivery is not included. Any applicable import duties, customs clearance fees, VAT, taxes, or other charges imposed by the destination country are not included and remain the responsibility of the purchaser." }
+      { label: "Taxes/Duties", value: "The EUR 200 delivery fee is added to the product price at checkout. Any applicable import duties, customs clearance fees, VAT, taxes, or other charges imposed by the destination country are not included and remain the responsibility of the purchaser." }
     ]
   },
   {
@@ -146,7 +146,7 @@ export const mockHarmoniums = [
     shortDescription: "A beautifully handcrafted travel harmonium created for those who carry music, mantra, and devotion wherever they go.",
     fullDescription: "Meet the Just Prem “Radha Prem” Edition - a beautifully handcrafted travel harmonium created for those who carry music, mantra, and devotion wherever they go.\n\nInspired by Radha, the timeless symbol of divine love and devotion, the Radha Prem edition is finished in a beautiful rose-pink tone that reflects tenderness, warmth, beauty, and the heart of bhakti. Its elegant colour and traditional handcrafted details give the instrument a graceful presence, while its rich and resonant voice creates the perfect foundation for music, mantra, and devotional singing.\n\nLightweight, compact, and made with care, the Radha Prem is designed to accompany you wherever your journey takes you - from kirtan and meditation to yoga classes, ceremonies, retreats, concerts, and intimate creative sessions. Whether you're travelling through the Himalayas, gathering with friends by the ocean, or creating a sacred space at home, this harmonium is made to move with you.\n\nFeaturing 32 responsive keys and a comfortable travel-friendly design, the Radha Prem offers a smooth playing experience while maintaining a warm, balanced, and resonant tone. Its simplified construction - free from delicate drone stops and split registers - makes it exceptionally durable, reliable, and easy to maintain, allowing you to focus on your practice rather than the instrument.\n\nEach harmonium is handcrafted from natural Kail wood (Himalayan Pine), with the natural grain and character of the wood making every instrument unique. The rose-pink finish, traditional decorative grille, and antique-gold detailing come together to create an instrument that feels both timeless and distinctive.\n\nNo two Just Prem “Radha Prem” harmoniums are exactly alike. Each one carries its own subtle variations in wood, finish, and handcrafted details - a reflection of the hands and materials that brought it to life.\n\nSoft in colour. Warm in sound. Crafted with devotion. Made to travel with your heart.\n\nJust Prem “Radha Prem” - A Harmonium of Divine Love.",
     keyCount: 32,
-    availability: "IN_STOCK",
+    availability: "ON_DEMAND",
     image: getHarmoniumImageUrl("radhaprema/royalerose1.jpeg"),
     images: [
       getHarmoniumImageUrl("radhaprema/royalerose1.jpeg"),
@@ -165,7 +165,7 @@ export const mockHarmoniums = [
       { label: "Weight", value: "Approximately 6.5 kg." },
       { label: "Travel Bag", value: "A premium padded harmonium carrying bag is included as a gift." },
       { label: "Delivery", value: "Every Just Prem Harmonium is individually inspected, tuned, and carefully prepared before dispatch. Each instrument is securely packaged in a reinforced shipping box with protective cushioning to help ensure safe international transportation." },
-      { label: "Taxes/Duties", value: "International delivery is not included. Any applicable import duties, customs clearance fees, VAT, taxes, or other charges imposed by the destination country are not included and remain the responsibility of the purchaser." }
+      { label: "Taxes/Duties", value: "The EUR 200 delivery fee is added to the product price at checkout. Any applicable import duties, customs clearance fees, VAT, taxes, or other charges imposed by the destination country are not included and remain the responsibility of the purchaser." }
     ]
   },
   // {
@@ -243,7 +243,7 @@ export const mockHarmoniums = [
     shortDescription: "A warm, radiant handcrafted harmonium with a soulful, full-bodied sound for kirtan, meditation, and travel.",
     fullDescription: "Introducing the Just Prem \"Saffron\" Harmonium - a warm and radiant instrument inspired by earthy woods, sacred traditions and the timeless spirit of devotional music. With its natural honey-toned finish and handcrafted details, Saffron carries a grounded elegance that instantly brings warmth into any space.\n\nLightweight, compact and beautifully resonant, this harmonium is designed for traveling musicians, Kirtan leaders, yoga practitioners and seekers who wish to carry music wherever life flows. Its sculptural wooden body, delicate front carving and rich golden bellows create a harmonious blend of simplicity and artistry.\n\nCrafted with 32 responsive keys and an easy-to-carry form, the Saffron harmonium offers a soulful, full-bodied sound while remaining durable and effortless to use. Whether accompanying mantra chanting in nature, ceremonies by candlelight or quiet moments of meditation at home, it invites presence, creativity and connection through every note.\n\nThe Just Prem Harmonium is the ideal choice for musicians seeking a stylish, high-quality, and full-sounding harmonium that is lightweight and compact. With its elegant design, robust construction, and warm, rich tone, it is perfect for concerts, meditation, and spiritual sessions. This premium harmonium is a reliable companion that will delight with both its sound and appearance, enriching your musical journey.",
     keyCount: 32,
-    availability: "SOLD_OUT",
+    availability: "ON_DEMAND",
     image: getHarmoniumImageUrl("saffron/saffron.webp"),
     images: [
       getHarmoniumImageUrl("saffron/saffron.webp"),
@@ -274,7 +274,7 @@ export const mockHarmoniums = [
     shortDescription: "Our most compact travel harmonium, crafted for warm, rich sound wherever your journey leads.",
     fullDescription: "Meet the Just Prem \"Aura\" Mini - our most compact travel harmonium, lovingly crafted for musicians, yogis, and seekers who wish to carry music and devotion wherever life takes them.\n\nFeaturing 27 responsive keys, this lightweight harmonium delivers a warm, rich, and surprisingly full sound despite its compact size. Perfect for kirtan, mantra meditation, yoga classes, cacao ceremonies, retreats, or personal practice, it is designed to travel effortlessly while inspiring meaningful musical moments.\n\nFinished in a soft lavender tone and paired with a practical travel bag, the Aura Mini combines elegance, simplicity, and portability in one beautifully handcrafted instrument.\n\nIts natural wooden body showcases unique grain patterns, making every harmonium truly one of a kind. Built without delicate extras such as drone stops or split registers, its minimalist construction ensures exceptional durability, reliability, and ease of use - wherever your journey leads.\n\nWhether you're singing in the Himalayas, by the ocean, around a sacred fire, or simply in the comfort of your home, the Just Prem \"Aura\" Mini offers a grounded, heartfelt sound that invites presence, connection, and devotion.\n\nSmall in size. Rich in spirit. Made to travel with you.",
     keyCount: 27,
-    availability: "SOLD_OUT",
+    availability: "ON_DEMAND",
     image: getHarmoniumImageUrl("aura-mini/auramini.webp"),
     images: [
       getHarmoniumImageUrl("aura-mini/auramini.webp"),
@@ -298,13 +298,13 @@ export const mockHarmoniums = [
     id: "10",
     name: "GANGA – Sage Green (32 Keys)",
     slug: "ganga",
-    priceEUR: 850,
+    priceEUR: 650,
     originalPriceEUR: 990,
-    priceUSD: 990,
+    priceUSD: 800,
     shortDescription: "A sage-green handcrafted travel harmonium with rich, warm sound and a light, portable design.",
     fullDescription: "Meet the Just Prem \"Sage\" edition - a beautifully handcrafted travel harmonium designed for those who carry music, mantra, and devotion wherever life leads them. Inspired by the calming tones of nature, its elegant sage green finish reflects harmony, grounding, and inner peace while delivering a rich, warm, and resonant sound.\n\nLightweight, compact, and crafted with care, the Sage harmonium is the perfect companion for kirtan, meditation, yoga classes, ceremonies, retreats, and intimate creative sessions. Whether you're traveling through the Himalayas, gathering by the ocean, or simply creating a sacred space at home, this harmonium is made to move with you.\n\nFeaturing 32 responsive keys and a comfortable travel-friendly design, it offers a smooth playing experience without compromising sound quality. Its simplified construction - free from delicate drone stops and split registers - makes it exceptionally durable, reliable, and easy to maintain, allowing you to focus entirely on your music.\n\nEach harmonium is handcrafted from natural wood, showcasing its own unique grain and character. No two instruments are exactly alike, making every Just Prem \"Sage\" a one-of-a-kind expression of craftsmanship and authenticity.\n\nFinished in a timeless sage green and accompanied by a practical travel bag, it blends elegance, simplicity, and portability into an instrument created for modern seekers and musicians alike.\n\nWhether you're leading sacred chants, composing devotional music, accompanying yoga practices, or simply singing for yourself, the Just Prem \"Sage\" offers a warm, balanced tone that invites stillness, presence, and heartfelt connection.\n\nGrounded in nature. Crafted with intention. Made to travel with your soul.\n\nThe Just Prem Harmonium is the ideal choice for musicians seeking a stylish, high-quality, and full-sounding harmonium that is lightweight and compact. With its elegant design, robust construction, and warm, rich tone, it is perfect for concerts, meditation, and spiritual sessions. This premium harmonium is a reliable companion that will delight with both its sound and appearance, enriching your musical journey.",
     keyCount: 32,
-    availability: "SOLD_OUT",
+    availability: "ON_DEMAND",
     image: getHarmoniumImageUrl("sage/sage2.webp"),
     images: [
       getHarmoniumImageUrl("sage/sage2.webp"),
@@ -324,8 +324,8 @@ export const mockHarmoniums = [
       { label: "Weight", value: "6.5 kg approx." },
       { label: "Included", value: "A harmonium bag is included as a gift." },
       { label: "Delivery", value: "Every Just Prem Harmonium includes a premium padded carrying case. Before dispatch, each instrument is individually inspected, tuned, and securely packaged in a reinforced shipping box with protective cushioning to help ensure safe international transportation. It arrives ready to play." },
-      { label: "Shipping", value: "Shipping costs are included." },
-      { label: "Taxes/Duties", value: "International courier delivery is included in the product price for customers worldwide. Any applicable import duties, customs clearance fees, VAT, taxes, or other charges imposed by the destination country are not included and remain the responsibility of the purchaser." }
+      { label: "Shipping", value: "EUR 200 delivery is added at checkout." },
+      { label: "Taxes/Duties", value: "The EUR 200 delivery fee is added to the product price at checkout. Any applicable import duties, customs clearance fees, VAT, taxes, or other charges imposed by the destination country are not included and remain the responsibility of the purchaser." }
     ]
   },
   // {

@@ -64,6 +64,13 @@ const KIRTAN_PDFS: [lessonId: string, number: string, name: string, key: string]
   ["5.11", "5.11", "Hare Krishna", "kirtan-hare-krishna"],
 ];
 
+/** The number under which the private video of each kirtan is stored: the number of the book, not the lesson id. */
+const KIRTAN_VIDEO_NUMBERS = new Map(KIRTAN_PDFS.map(([lessonId, number]) => [lessonId, number]));
+
+/** Lesson id "5.8" is Om Gan Ganpataye, the first kirtan of the book, so its file is 05.01.mp4. justprem.in opens the same files. */
+export const lessonVideoFile = (lessonId: string) =>
+  (KIRTAN_VIDEO_NUMBERS.get(lessonId) ?? lessonId).split(".").map((part) => part.padStart(2, "0")).join(".");
+
 const HARMONIUM = "2.1-2.7";
 
 /** In the same order as the lessons. */
@@ -81,7 +88,20 @@ export const LEVEL_1_LESSON_PDFS: Level1LessonPdf[] = [
   ...KIRTAN_PDFS.map(([, number, name, key]) => lessonPdf(number, name, key)),
 ];
 
-export const LEVEL_1_PDFS: Level1Pdf[] = [...LEVEL_1_BOOK_COVERS, LEVEL_1_STUDY_BOOK, ...LEVEL_1_LESSON_PDFS];
+/**
+ * The kirtan of the week, newest first: one practice page that every student of the course can open, whatever lesson they are in.
+ * These small files travel with the website, in `src/assets/weekly/<key>.pdf`.
+ */
+export const WEEKLY_PDFS: Level1Pdf[] = [
+  {
+    key: "week-shri-ram-jai-ram",
+    title: "Shri Ram Jai Ram · Practice page",
+    description: "The words, three chords and five small days of practice.",
+    fileName: "Shri Ram Jai Ram - Practice page.pdf",
+  },
+];
+
+export const LEVEL_1_PDFS: Level1Pdf[] = [...WEEKLY_PDFS, ...LEVEL_1_BOOK_COVERS, LEVEL_1_STUDY_BOOK, ...LEVEL_1_LESSON_PDFS];
 
 /** The course opens every PDF. The book on its own opens the book, with both covers. */
 export const mayOpenLevel1Pdf = (key: string, owns: { course: boolean; book: boolean }) =>

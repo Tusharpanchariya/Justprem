@@ -2,12 +2,16 @@
 
 import { motion } from "framer-motion";
 import Link from "next/link";
-import { mockHarmoniums } from "@/lib/data/mockProducts";
+import { useHarmoniums } from "@/hooks/useLivePrices";
+import { shippingLine } from "@/lib/shippingTime";
+import { OnDemandBadge } from "@/components/harmoniums/OnDemandBadge";
 import { getCardImageUrl } from "@/lib/media/harmoniumImages";
 
+const ON_DEMAND_SECTION_IDS = ["8", "9", "10"];
+
 export function HomeCollection() {
-  // Keep the homepage collection aligned with instruments currently available to order.
-  const displayProducts = mockHarmoniums.filter((product) => product.availability === "IN_STOCK");
+  // The others have their place in the On Demand part of the home page.
+  const displayProducts = useHarmoniums().filter((product) => !ON_DEMAND_SECTION_IDS.includes(product.id));
 
   return (
     <section className="bg-ivory px-6 py-20 md:py-32">
@@ -58,6 +62,7 @@ export function HomeCollection() {
               className="group flex flex-col"
             >
               <Link href={`/harmoniums/${product.slug}`} className="block relative aspect-square md:aspect-[4/5] bg-sandstone/20 overflow-hidden mb-3 md:mb-6 rounded-sm">
+                {product.availability !== "IN_STOCK" && <OnDemandBadge />}
                 <div 
                   className="absolute inset-0 bg-cover bg-center transition-transform duration-1000 group-hover:scale-105"
                   style={{ backgroundImage: `url(${getCardImageUrl(product.image)})` }}
@@ -77,6 +82,7 @@ export function HomeCollection() {
                 </h3>
                 
                 <span className="text-xs md:text-sm tracking-widest text-charcoal/80 mb-2 md:mb-0">€{product.priceEUR.toLocaleString()}</span>
+                <p className="mt-1 text-xs leading-relaxed text-charcoal/70">{shippingLine(product.availability !== "IN_STOCK")}</p>
               </div>
             </motion.div>
           ))}

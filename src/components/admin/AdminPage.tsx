@@ -8,6 +8,7 @@ import type { AdminState } from "@/hooks/useAdminData";
 const PAGES = [
   ["students", "Students"],
   ["codes", "Codes"],
+  ["this-week", "This week"],
   ["ask", "Ask & Share"],
   ["requests", "Chord requests"],
   ["kirtans-to-hear", "Kirtans to hear"],

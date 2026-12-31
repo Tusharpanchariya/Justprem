@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { DEVICE_COOKIE_NAME, DEVICE_COOKIE_OPTIONS } from "@/lib/student/deviceCookie";
 import { isLocalhostHostname, LOCAL_TEST_COOKIE_NAME } from "@/lib/student/localTestMode";
 
 export async function proxy(request: NextRequest) {
@@ -50,6 +51,12 @@ export async function proxy(request: NextRequest) {
     const nextPath = `${request.nextUrl.pathname}${request.nextUrl.search}`;
     loginUrl.searchParams.set("next", nextPath);
     return NextResponse.redirect(loginUrl);
+  }
+
+  // Without this the cookie would end while the student is still signed in, and the same phone would count as a new device.
+  const device = request.cookies.get(DEVICE_COOKIE_NAME)?.value;
+  if (device && session?.claims && request.nextUrl.pathname.startsWith("/student")) {
+    response.cookies.set(DEVICE_COOKIE_NAME, device, DEVICE_COOKIE_OPTIONS);
   }
 
   return response;

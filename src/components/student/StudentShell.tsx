@@ -6,7 +6,7 @@ import { isThemeColour, type ThemeColour } from "@/lib/student/themeColours";
 import { LogoHeart } from "@/components/layout/Logo";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { PRACTICE_STUDIO_ENABLED } from "@/lib/features";
 import { clearSavedLessons, removeDownloadedLessons } from "@/lib/student/savedLessons";
 import { clearStudentApiCache, studentApiFetch, warmStudentPage } from "@/lib/student/clientDataCache";
@@ -172,7 +172,6 @@ function StudentShellFrame({
   fullBleed = false,
 }: StudentShellProps) {
   const pathname = usePathname();
-  const router = useRouter();
   const [routeConfig, setRouteConfig] = useState<StudentShellRouteConfig>(() => ({
     studentName,
     avatarUrl,
@@ -199,23 +198,62 @@ function StudentShellFrame({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [themeOpen, setThemeOpen] = useState(false);
+  const mainRef = useRef<HTMLElement>(null);
+  const scrollPositions = useRef(new Map<string, number>());
+  const wentBack = useRef(false);
   const mobileNavRef = useRef<HTMLDivElement>(null);
   const mobileMenuCloseRef = useRef<HTMLButtonElement>(null);
   const [collapsed, setCollapsed] = useState(false);
   const [readNotifIds, setReadNotifIds] = useState<string[]>([]);
-  const [themePreference, setThemePrefState] = useState<ThemePreference>(() => {
-    if (typeof window !== "undefined") {
-      const saved = window.localStorage.getItem("jp-student-theme") as ThemePreference | null;
-      if (saved === "light" || saved === "dark" || saved === "system") return saved;
-    }
-    return routeConfig.initialTheme ?? "light";
-  });
+  const [themePreference, setThemePrefState] = useState<ThemePreference>(routeConfig.initialTheme ?? "light");
   const [colour, setColourState] = useState<ThemeColour>("sage");
   const [systemPrefersDark, setSystemPrefersDark] = useState(false);
+
+  // <main> scrolls and stays mounted, so a new page has to start at the top and Back has to return to its place.
+  useEffect(() => {
+    const onPopState = () => { wentBack.current = true; };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
+
+  useEffect(() => {
+    const main = mainRef.current;
+    if (!main || !pathname) return;
+    const positions = scrollPositions.current;
+    const place = wentBack.current ? (positions.get(pathname) ?? 0) : 0;
+    wentBack.current = false;
+    let frame = 0;
+    const stop = () => cancelAnimationFrame(frame);
+    if (place > 0) {
+      // The page may still be loading and too short, so keep trying until it fits or the student scrolls.
+      const giveUp = performance.now() + 3000;
+      const restore = () => {
+        main.scrollTo({ top: place, behavior: "instant" });
+        if (main.scrollTop < place - 1 && performance.now() < giveUp) frame = requestAnimationFrame(restore);
+      };
+      restore();
+    } else if (!window.location.hash) {
+      main.scrollTo({ top: 0, behavior: "instant" });
+    }
+    // While the next page replaces this one, the shorter content moves the scroll; that is not the student's place.
+    const remember = () => { if (window.location.pathname === pathname) positions.set(pathname, main.scrollTop); };
+    main.addEventListener("scroll", remember, { passive: true });
+    main.addEventListener("touchstart", stop, { passive: true });
+    main.addEventListener("wheel", stop, { passive: true });
+    return () => {
+      stop();
+      main.removeEventListener("scroll", remember);
+      main.removeEventListener("touchstart", stop);
+      main.removeEventListener("wheel", stop);
+    };
+  }, [pathname]);
 
   useEffect(() => {
     const controller = new AbortController();
     void (async () => {
+      // Read after mount, not in useState: React keeps the server's light theme when the first render differs from it.
+      const keptTheme = window.localStorage.getItem("jp-student-theme");
+      if (keptTheme === "light" || keptTheme === "dark" || keptTheme === "system") setThemePrefState(keptTheme);
       const kept = window.localStorage.getItem("jp-student-colour");
       if (isThemeColour(kept)) setColourState(kept);
       try {
@@ -311,8 +349,7 @@ function StudentShellFrame({
     clearSavedLessons();
     clearStudentApiCache();
     await studentApiFetch("/api/auth/logout", { method: "POST" });
-    router.push("/auth/login");
-    router.refresh();
+    window.location.assign("/auth/login");
   };
 
   useEffect(() => {
@@ -488,7 +525,7 @@ function StudentShellFrame({
       <div
         data-jp-theme={resolvedTheme}
         data-jp-colour={colour}
-        className={`jp-student-portal transition-colors duration-200 ${oneScreen ? "h-dvh overflow-hidden" : "min-h-screen"}`}
+        className={`jp-student-portal transition-colors duration-200 max-md:relative max-md:flex max-md:h-dvh max-md:flex-col max-md:overflow-hidden ${oneScreen ? "md:h-dvh md:overflow-hidden" : "md:min-h-screen"}`}
       >
         <a
           href="#student-main"
@@ -497,7 +534,7 @@ function StudentShellFrame({
           Skip to main content
         </a>
 
-        <div className={`flex w-full ${oneScreen ? "h-full" : "min-h-screen"}`}>
+        <div className={`flex w-full max-md:min-h-0 max-md:flex-1 ${oneScreen ? "md:h-full" : "md:min-h-screen"}`}>
           {/* Tablet Compact Rail (md) & Desktop Collapsible Sidebar (lg+) */}
           <aside
             className={`sticky top-0 hidden h-dvh shrink-0 flex-col justify-between overflow-y-auto border-r border-white/10 bg-[var(--jp-sidebar)] text-[var(--jp-sidebar-text)] transition-[width] duration-200 md:flex ${
@@ -591,9 +628,9 @@ function StudentShellFrame({
           </aside>
 
           {/* Main Application Frame */}
-          <div className="jp-portal-main-frame flex min-w-0 flex-1 flex-col">
-            {/* Unified Top Bar */}
-            <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 border-b border-[var(--jp-border)] bg-[var(--jp-surface)]/95 px-3.5 backdrop-blur-md sm:h-16 sm:px-6 lg:px-10">
+          <div className="relative flex min-w-0 flex-1 flex-col">
+            {/* Unified Top Bar. Where <main> scrolls, the bar lies over it, so the page shows through the glass. */}
+            <header className={`jp-glass jp-glass--top z-30 flex h-14 items-center justify-between gap-2 px-3.5 max-md:absolute max-md:inset-x-0 max-md:top-0 sm:h-16 sm:px-6 lg:px-10 ${oneScreen ? "md:absolute md:inset-x-0 md:top-0" : "md:sticky md:top-0"}`}>
               <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
                 <button
                   type="button"
@@ -615,7 +652,7 @@ function StudentShellFrame({
                       {derivedContext}
                     </span>
                   </div>
-                  <p className="hidden truncate text-xs text-[var(--jp-muted)] sm:block">
+                  <p className="hidden truncate text-xs text-[var(--jp-ink)] sm:block">
                     {currentHeaderSubtitle}
                   </p>
                 </div>
@@ -759,14 +796,15 @@ function StudentShellFrame({
             </header>
 
             <main
+              ref={mainRef}
               id="student-main"
               tabIndex={-1}
               className={
                 currentFullBleed
-                  ? "flex-1"
+                  ? "jp-under-bars [--jp-main-pad:0px] flex-1 max-md:min-h-0 max-md:overflow-y-auto"
                   : oneScreen
-                    ? "mx-auto min-h-0 w-full max-w-6xl flex-1 overflow-y-auto px-4 py-4 sm:px-6 lg:px-10 lg:py-6"
-                  : "mx-auto w-full max-w-6xl flex-1 px-4 py-5 sm:px-6 sm:py-7 lg:px-10 lg:py-9"
+                    ? "jp-under-bars jp-under-bars--always [--jp-main-pad:1rem] mx-auto min-h-0 w-full max-w-6xl flex-1 overflow-y-auto px-4 sm:px-6 lg:px-10 lg:[--jp-main-pad:1.5rem]"
+                  : "jp-under-bars [--jp-main-pad:1.25rem] sm:[--jp-main-pad:1.75rem] mx-auto w-full max-w-6xl flex-1 px-4 py-5 max-md:min-h-0 max-md:overflow-y-auto sm:px-6 sm:py-7 lg:px-10 lg:py-9"
               }
             >
               <ChoosePassword />
@@ -846,10 +884,11 @@ function StudentShellFrame({
           </div>
         )}
 
-        {/* Mobile Bottom App Navigation Bar (Phones only, <768px) */}
+        {/* Bottom menu, phones only. It lies over <main>, held by the shell and not "fixed", and only <main> scrolls, never
+            the document: iPhone Safari can misplace fixed and sticky bars when its address bar shrinks on scroll. */}
         <nav
           aria-label="Mobile quick navigation"
-          className="jp-mobile-bottom-nav fixed bottom-0 left-0 right-0 z-40 grid grid-cols-5 border-t border-[var(--jp-border)] bg-[var(--jp-surface)]/95 pt-1 text-[11px] backdrop-blur-md md:hidden"
+          className="jp-mobile-bottom-nav jp-glass jp-glass--bottom absolute inset-x-0 bottom-0 z-40 grid grid-cols-5 pt-1 text-[11px] md:hidden"
         >
           {[
             {
@@ -892,9 +931,7 @@ function StudentShellFrame({
                 key={tab.label}
                 href={tab.href}
                 aria-current={tab.active ? "page" : undefined}
-                className={`relative flex min-h-12 flex-col items-center justify-center gap-0.5 px-1 py-1.5 transition-colors ${
-                  tab.active ? "font-semibold text-[var(--jp-accent-ink)]" : "text-[var(--jp-muted)]"
-                }`}
+                className={`relative flex min-h-12 flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[var(--jp-ink)] ${tab.active ? "font-semibold" : ""}`}
               >
                 {tab.active && (
                   <span
@@ -902,7 +939,7 @@ function StudentShellFrame({
                     className="absolute top-0 h-0.5 w-7 rounded-full bg-[var(--jp-accent)]"
                   />
                 )}
-                <Icon className="h-[18px] w-[18px]" strokeWidth={tab.active ? 2 : 1.7} />
+                <Icon className={`h-[18px] w-[18px] ${tab.active ? "text-[var(--jp-accent-ink)]" : ""}`} strokeWidth={tab.active ? 2 : 1.7} />
                 <span className="truncate">{tab.label}</span>
               </Link>
             );

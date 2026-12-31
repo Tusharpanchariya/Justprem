@@ -21,7 +21,7 @@ export function CourseCurriculumAccordion({ freeLessonUrl, isOpening, onSelectLo
     <section id="curriculum" className="scroll-mt-24">
       <h2 className="font-serif text-3xl text-charcoal sm:text-4xl">Lessons</h2>
       <p className="mt-2 text-base text-charcoal/75">
-        Lesson one is free. The rest open with the course, <CoursePrice courseId={LEVEL_1_ID} /><CourseOfferUntil />.
+        Lesson one is free. The rest open with the course, <CoursePrice courseId={LEVEL_1_ID} /><CourseOfferUntil courseId={LEVEL_1_ID} />.
       </p>
 
       <div className="mt-6 border-t border-charcoal/15">

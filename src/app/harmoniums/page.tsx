@@ -3,13 +3,16 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
 import Link from "next/link";
-import { mockHarmoniums } from "@/lib/data/mockProducts";
+import { useHarmoniums } from "@/hooks/useLivePrices";
+import { shippingLine } from "@/lib/shippingTime";
+import { OnDemandBadge } from "@/components/harmoniums/OnDemandBadge";
 import { Filter } from "lucide-react";
 import { getCardImageUrl } from "@/lib/media/harmoniumImages";
 
 const collectionFilters = ["All", "Upcoming", "Retreat"];
 
 export default function HarmoniumsPage() {
+  const harmoniums = useHarmoniums();
   const [activeFilter, setActiveFilter] = useState("All");
 
   return (
@@ -77,7 +80,7 @@ export default function HarmoniumsPage() {
           </div>
           
           <div className="grid grid-cols-2 lg:grid-cols-3 gap-4 md:gap-8">
-            {mockHarmoniums
+            {harmoniums
               .filter(h => activeFilter === "All" || h.categories.includes(activeFilter))
             .map((product, idx) => (
             <motion.div
@@ -89,17 +92,8 @@ export default function HarmoniumsPage() {
             >
               <Link href={`/harmoniums/${product.slug}`} className="block relative aspect-square md:aspect-[4/5] bg-sandstone/20 overflow-hidden mb-3 md:mb-6 rounded-sm">
                 {/* Status Badge */}
-                {product.availability === "SOLD_OUT" && (
-                  <div className="absolute top-2 left-2 md:top-4 md:left-4 z-10 text-[8px] md:text-[10px] uppercase tracking-widest px-2 py-1 md:px-3 md:py-1 bg-charcoal text-ivory">
-                    On Demand
-                  </div>
-                )}
-                {product.availability === "ON_DEMAND" && (
-                  <div className="absolute top-2 left-2 md:top-4 md:left-4 z-10 text-[8px] md:text-[10px] uppercase tracking-widest px-2 py-1 md:px-3 md:py-1 bg-wood text-ivory">
-                    On Demand
-                  </div>
-                )}
-                
+                {product.availability !== "IN_STOCK" && <OnDemandBadge />}
+
                 {/* Image */}
                 <div 
                   className="absolute inset-0 bg-cover bg-center transition-transform duration-1000 group-hover:scale-105"
@@ -120,6 +114,7 @@ export default function HarmoniumsPage() {
                 </h2>
                 
                 <span className="text-xs md:text-sm tracking-widest text-charcoal/80 mb-2 md:mb-0">€{product.priceEUR.toLocaleString()}</span>
+                <p className="mt-1 text-xs leading-relaxed text-charcoal/70">{shippingLine(product.availability !== "IN_STOCK")}</p>
                 
                 <p className="hidden md:block text-sm text-charcoal/80 mb-6 flex-1 mt-3">
                   {product.shortDescription}
