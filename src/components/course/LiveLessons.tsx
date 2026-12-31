@@ -15,7 +15,7 @@ export function LiveLessons({ included = false }: { included?: boolean }) {
     <section id="live-lessons" aria-labelledby="live-lessons-title">
       <div className="relative flex aspect-[3/4] flex-col justify-end overflow-hidden bg-[#3e3a20] p-3 sm:aspect-[10/9] sm:p-6">
         <Image src={picture.src} alt={picture.alt} fill sizes="(min-width: 896px) 848px, 100vw" className="object-cover" />
-        <div className={`relative rounded-3xl border border-white/25 bg-[#3a3b1f]/60 p-6 text-white shadow-[inset_0_1px_0_rgba(255,255,255,.25)] backdrop-blur-xl sm:p-8 ${included ? "" : "sm:ml-auto sm:w-[68%]"}`}>
+        <div className={`relative rounded-3xl border border-[#bedcc8]/35 bg-[#1c4234]/60 p-6 text-white shadow-[inset_0_1px_0_rgba(255,255,255,.25)] backdrop-blur-lg backdrop-saturate-130 sm:p-8 ${included ? "" : "sm:ml-auto sm:w-[68%]"}`}>
           <h2 id="live-lessons-title" className="text-balance font-serif text-3xl leading-tight sm:text-4xl">Sit with your teacher, one to one</h2>
           <div className="mt-5 flex flex-wrap items-baseline gap-x-4 gap-y-1 border-t border-white/25 pt-4">
             <p className="font-serif text-3xl">{included ? "Included" : formatEUR(LIVE_LESSON.priceEUR)}</p>
