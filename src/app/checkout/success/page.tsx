@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { OpeningDay } from "@/components/course/OpeningNote";
 import { useLivePrices } from "@/hooks/useLivePrices";
-import { BOOK_ID, formatEUR, isCourseProduct, isLevel2, LEVEL_1_ID, level2IsLive } from "@/lib/coursePricing";
+import { BOOK_ID, formatEUR, isCourseProduct, isLevel2, LEVEL_1_ID, LEVEL_2_RECORDED_ID, level2IsLive } from "@/lib/coursePricing";
 import { wiseLinkFor } from "@/lib/wiseLinks";
 import { courseHome } from "@/lib/academy/courseHome";
 
@@ -179,7 +179,7 @@ function CheckoutSuccessContent() {
             </p>
           )}
 
-          {early && <OpeningDay className="mb-6 max-w-lg text-lg text-forest" />}
+          {early && <OpeningDay courseId={paymentMethod === "wise" ? LEVEL_2_RECORDED_ID : courseId!} className="mb-6 max-w-lg text-lg text-forest" />}
 
           {emailSent === false && (
             <div className="max-w-lg mx-auto mb-6 p-4 rounded-md border border-amber-300 bg-amber-50 text-amber-900 text-sm text-left">

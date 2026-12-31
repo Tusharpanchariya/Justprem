@@ -4,7 +4,7 @@ import { wiseLinkFor } from "@/lib/wiseLinks";
 import { escapeHtml } from "@/lib/escapeHtml";
 import path from "path";
 import { readFile } from "fs/promises";
-import { isLevel2, isTaught, LEVEL_2_OPENS_TEXT, level2IsLive, LIVE_LESSON_ID } from "@/lib/coursePricing";
+import { isLevel2, isTaught, level2IsLive, level2OpensText, LIVE_LESSON_ID } from "@/lib/coursePricing";
 import { createInvoicePdf } from "@/lib/invoice";
 import {
   resolveAdminEmail,
@@ -104,7 +104,7 @@ function createCustomerEmail(details: OrderDetails, adminEmail: string, hasBanne
       ? "A second email brings the time and the way to Zoom."
     : courseOnly
       ? !level2IsLive(Date.now()) && details.items.some((item) => isLevel2(item.id))
-        ? `Your place in Level 2 is saved. ${LEVEL_2_OPENS_TEXT} A second email brings your way in.`
+        ? `Your place in Level 2 is saved. ${level2OpensText(details.items.map((item) => item.id))} A second email brings your way in.`
         : "A second email brings the link that opens it."
       : `Your harmonium is now being prepared for its journey. ${details.items.some((item) => item.onDemand !== undefined) ? "You find the shipping time in the order summary below, and we" : "We"} write to you when it is on its way.`;
   const warranty = courseOnly

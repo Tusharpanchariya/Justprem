@@ -1,3 +1,4 @@
+import { LIVE_LESSONS_ENABLED } from "@/lib/features";
 import { VOICE_LANGUAGES, VOICE_NAMES, VOICE_PRICE_EUR, voiceId } from "@/lib/i18n/voices";
 
 /**
@@ -24,6 +25,9 @@ export const COURSE_OFFER = {
 const LEVEL_2_OPENS_AT = "2027-01-05T00:00:00+05:45";
 /** The same words on the pages, at checkout and in the emails. Change them together with the date. */
 export const LEVEL_2_OPENS_TEXT = "The course goes live on 5 January.";
+/** The option with private lessons does not wait for the recordings. */
+export const LEVEL_2_LESSONS_FIRST_TEXT = "You can book your live sessions right away. The recorded lessons go live on 5 January.";
+export const level2OpensText = (courseIds: string[]) => (LIVE_LESSONS_ENABLED && courseIds.includes(LEVEL_2_ID) ? LEVEL_2_LESSONS_FIRST_TEXT : LEVEL_2_OPENS_TEXT);
 export const level2IsLive = (now: number) => now >= Date.parse(LEVEL_2_OPENS_AT);
 
 /**

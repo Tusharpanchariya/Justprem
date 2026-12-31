@@ -4,7 +4,7 @@ import { transferEmail } from "@/lib/academy/transferEmail";
 import { academyMail } from "@/lib/academyMail";
 import { getAcademySettings } from "@/lib/academySettings";
 import { requireCheckoutConsent } from "@/lib/checkoutConsent";
-import { isLevel2, LEVEL_1_ID, level2IsLive } from "@/lib/coursePricing";
+import { isLevel2, LEVEL_1_ID, level2IsLive, level2OpensText } from "@/lib/coursePricing";
 import { createInvoicePdf } from "@/lib/invoice";
 import { getCoursePrice } from "@/lib/livePrices";
 import { getLivePrices } from "@/lib/livePricesServer";
@@ -80,7 +80,7 @@ export async function sendTransferMails(consentId: string) {
       to: order.customer_email,
       name: order.customer_snapshot.name,
       course: order.order_snapshot.items.map((item) => courseTitle(item.id)).join(", "),
-      early: !level2IsLive(Date.now()) && order.order_snapshot.items.some((item) => isLevel2(item.id)),
+      opens: !level2IsLive(Date.now()) && order.order_snapshot.items.some((item) => isLevel2(item.id)) ? level2OpensText(order.order_snapshot.items.map((item) => item.id)) : null,
       amount,
       code: transferCode(order.id),
       wiseUrl: courseWiseUrl(order.order_snapshot.items, Number(consent.order_total), wiseUrl, getCoursePrice(LEVEL_1_ID, await getLivePrices()).offerPriceEUR),

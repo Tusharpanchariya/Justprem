@@ -19,7 +19,7 @@ import { LessonThumb } from "@/components/learning/LessonThumb";
 import { SaveLessonButton } from "@/components/student/SaveLessonButton";
 import { CourseOfferNote, CoursePrice } from "@/components/course/CoursePrice";
 import { moduleTitle } from "@/data/courseData";
-import { COURSES, ENROLL_URL, hasIncludedLessons, LEVEL_1_ID, LEVEL_2_ID, LEVEL_2_OPENS_TEXT, level2IsLive, opensCourse } from "@/lib/coursePricing";
+import { COURSES, ENROLL_URL, hasIncludedLessons, LEVEL_1_ID, LEVEL_2_ID, level2IsLive, level2OpensText, opensCourse } from "@/lib/coursePricing";
 import { useLivePrices } from "@/hooks/useLivePrices";
 import { LIVE_LESSONS_ENABLED } from "@/lib/features";
 import { WAITING_TEXT } from "@/lib/student/lessonOrder";
@@ -100,7 +100,7 @@ function Level2Strip({ withLessons }: { withLessons: boolean }) {
   return (
     <section aria-label={course.name} className="flex shrink-0 flex-wrap items-center gap-x-5 gap-y-1 border-l-[3px] border-[var(--jp-copper)] bg-[var(--jp-surface)] px-5 py-3">
       <h2 className="font-serif text-xl text-[var(--jp-ink)]">{course.level} · {course.name}</h2>
-      <p className="text-sm text-[var(--jp-muted)]">Your place is saved. {!level2IsLive(now) && `${LEVEL_2_OPENS_TEXT} `}{withLessons && !LIVE_LESSONS_ENABLED ? "Your lessons will appear here, and we will write to you about your four private lessons." : "Your lessons will appear here."}</p>
+      <p className="text-sm text-[var(--jp-muted)]">Your place is saved. {!level2IsLive(now) && `${level2OpensText(withLessons ? [LEVEL_2_ID] : [])} `}{withLessons && !LIVE_LESSONS_ENABLED ? "Your lessons will appear here, and we will write to you about your four private lessons." : "Your lessons will appear here."}</p>
     </section>
   );
 }

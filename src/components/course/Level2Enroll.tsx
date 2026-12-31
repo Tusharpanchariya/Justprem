@@ -24,7 +24,7 @@ export function Level2Enroll({ courseId = LEVEL_2_ID, dark = true }: { courseId?
             Pay in installments
           </button>
         )}
-        <OpeningDay className={`text-center text-base ${dark ? "text-ivory/90" : "text-charcoal/75"}`} />
+        <OpeningDay courseId={courseId} className={`text-center text-base ${dark ? "text-ivory/90" : "text-charcoal/75"}`} />
       </div>
     </>
   );

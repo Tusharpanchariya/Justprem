@@ -3,7 +3,7 @@ import { academyMail, firstNameOf } from "@/lib/academyMail";
 import { transferCode } from "@/lib/academy/courseCheckout";
 import { courseTitle } from "@/lib/academy/courseHome";
 import { isVoice } from "@/lib/i18n/voices";
-import { BOOK_ID, hasIncludedLessons, isLevel2, LEVEL_1_ID, LEVEL_2_OPENS_TEXT, level2IsLive } from "@/lib/coursePricing";
+import { BOOK_ID, hasIncludedLessons, isLevel2, LEVEL_1_ID, LEVEL_2_ID, LEVEL_2_RECORDED_ID, level2IsLive, level2OpensText } from "@/lib/coursePricing";
 import { escapeHtml } from "@/lib/escapeHtml";
 import type { TransactionalMessage } from "@/lib/mailer";
 import { siteUrl } from "@/lib/siteUrl";
@@ -19,11 +19,11 @@ type Welcome = {
 };
 
 /** Written when the email is sent, so the day disappears once the course is live. */
-const day = () => (level2IsLive(Date.now()) ? "" : ` ${LEVEL_2_OPENS_TEXT}`);
+const day = (courseId: string) => (level2IsLive(Date.now()) ? "" : ` ${level2OpensText([courseId])}`);
 const level2Sentence = () => LIVE_LESSONS_ENABLED
-  ? `Your place in Bhāva, Level 2, is saved.${day()} You choose the times of your four private lessons yourself, in the student area under Live sessions, and your recorded lessons will appear in My Courses.`
-  : `Your place in Bhāva, Level 2, is saved.${day()} We will write to you about your four private lessons, and your lessons will appear in My Courses.`;
-const level2RecordedSentence = () => `Your place in Bhāva, Level 2, is saved.${day()} Your recorded lessons and PDFs will appear in My Courses.`;
+  ? `Your place in Bhāva, Level 2, is saved.${day(LEVEL_2_ID)} You choose the times of your four private lessons yourself, in the student area under Live sessions. Your recorded lessons will appear in My Courses.`
+  : `Your place in Bhāva, Level 2, is saved.${day(LEVEL_2_ID)} We will write to you about your four private lessons, and your lessons will appear in My Courses.`;
+const level2RecordedSentence = () => `Your place in Bhāva, Level 2, is saved.${day(LEVEL_2_RECORDED_ID)} Your recorded lessons and PDFs will appear in My Courses.`;
 const bookEmail = ({ to, name, link }: Welcome) =>
   academyMail({
     to,
