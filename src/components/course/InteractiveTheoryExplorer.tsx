@@ -46,7 +46,7 @@ export function InteractiveTheoryExplorer() {
                   onClick={() => setSelectedKey(item.key)}
                   className={`px-4 py-2 text-xs uppercase tracking-wider font-medium transition-all ${
                     selectedKey === item.key
-                      ? "bg-[#567262] text-ivory shadow-sm"
+                      ? "bg-[#3f604b] text-ivory shadow-sm"
                       : "bg-[#f4efe5] text-charcoal/70 hover:text-charcoal hover:bg-[#eae3d5]"
                   }`}
                 >
@@ -78,7 +78,7 @@ export function InteractiveTheoryExplorer() {
                     key={idx}
                     className={`p-4 border rounded transition-transform hover:-translate-y-1 ${
                       isMajor
-                        ? "border-[#567262]/30 bg-[#567262]/5"
+                        ? "border-[#3f604b]/30 bg-[#3f604b]/5"
                         : isMinor
                         ? "border-[#ad684d]/30 bg-[#ad684d]/5"
                         : "border-charcoal/20 bg-charcoal/5"
@@ -92,7 +92,7 @@ export function InteractiveTheoryExplorer() {
                     </h4>
                     <span
                       className={`inline-block mt-1 text-[10px] uppercase tracking-wider font-semibold ${
-                        isMajor ? "text-[#567262]" : isMinor ? "text-[#ad684d]" : "text-charcoal/60"
+                        isMajor ? "text-[#3f604b]" : isMinor ? "text-[#ad684d]" : "text-charcoal/60"
                       }`}
                     >
                       {chordDegree.quality}
@@ -122,7 +122,7 @@ export function InteractiveTheoryExplorer() {
                     {prog.name}
                   </span>
                   <p className="font-mono text-xs text-charcoal/60 mb-1">{prog.formula}</p>
-                  <p className="font-serif text-xl text-[#567262] font-medium mb-2">
+                  <p className="font-serif text-xl text-[#3f604b] font-medium mb-2">
                     {prog.chords}
                   </p>
                   <p className="text-xs text-charcoal/70 italic font-serif">
@@ -134,9 +134,9 @@ export function InteractiveTheoryExplorer() {
           </div>
 
           {/* Swara Relationship Callout */}
-          <div className="mt-10 p-5 bg-[#567262]/10 border border-[#567262]/20 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="mt-10 p-5 bg-[#3f604b]/10 border border-[#3f604b]/20 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-start gap-3">
-              <Layers className="w-5 h-5 text-[#567262] shrink-0 mt-0.5" />
+              <Layers className="w-5 h-5 text-[#3f604b] shrink-0 mt-0.5" />
               <div>
                 <h4 className="font-serif text-base text-charcoal font-medium">
                   The Principle of the Movable Sa
@@ -146,7 +146,7 @@ export function InteractiveTheoryExplorer() {
                 </p>
               </div>
             </div>
-            <span className="text-xs uppercase tracking-widest font-mono text-[#567262] font-semibold shrink-0">
+            <span className="text-xs uppercase tracking-widest font-mono text-[#3f604b] font-semibold shrink-0">
               Module 3.6 & 4.5
             </span>
           </div>

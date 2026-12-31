@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { CourseOfferNote, CoursePrice, IndiaNote, InstallmentNote, LevelThreePrice } from "@/components/course/CoursePrice";
+import { CourseOfferNote, CourseAmount, CoursePrice, IndiaNote, InstallmentNote, LevelThreePrice } from "@/components/course/CoursePrice";
 import { COURSE_OFFERS } from "@/data/courseOffers";
 import { COURSE_INTEREST_DETAILS } from "@/lib/courseAvailability";
-import { COURSES, LEVEL_1_ID, LEVEL_2_ID, SIX_MONTH_ID } from "@/lib/coursePricing";
+import { COURSES, LEVEL_1_ID, LEVEL_2_ID, LEVEL_2_RECORDED_ID, SIX_MONTH_ID } from "@/lib/coursePricing";
 
 const differences = [
   ["You know what you are singing", "Every kirtan comes with its meaning, word by word, and the prayer behind it."],
@@ -61,13 +61,13 @@ export function BhaktiYogaOffers() {
           <h3 className={TITLE}>{level1.title}</h3>
           <p className="mt-6 text-sm leading-6 text-charcoal/70">{level1.description}</p>
           <p className="mt-10 font-serif text-5xl text-[#ad684d] md:text-6xl"><CoursePrice courseId={LEVEL_1_ID} oldClassName="text-3xl text-charcoal/50" /></p>
-          <CourseOfferNote courseId={LEVEL_1_ID} className="mt-3 text-sm text-[#567262]" />
+          <CourseOfferNote courseId={LEVEL_1_ID} className="mt-3 text-sm text-[#3f604b]" />
           <IndiaNote courseId={LEVEL_1_ID} className="mt-2 text-sm text-charcoal/75" />
           <ul className={`${DETAILS} border-charcoal/15 text-charcoal/70`}>{items(level1.details)}</ul>
           <Link href={COURSES[LEVEL_1_ID].route} className={LIGHT_LINK}>View full curriculum ↗</Link>
         </article>
 
-        <article className={`${CARD} bg-[#567262] text-ivory`}>
+        <article className={`${CARD} bg-[#3f604b] text-ivory`}>
           <CardLabel number="02" category={level2.category} dark />
           <h3 className={TITLE}>{level2.title}</h3>
           <p className="mt-6 text-sm leading-6 text-ivory/85">{level2.description}</p>
@@ -75,10 +75,11 @@ export function BhaktiYogaOffers() {
           <CourseOfferNote courseId={LEVEL_2_ID} className="mt-3 text-sm text-[#efd09a]" />
           <InstallmentNote className="mt-2 text-sm text-ivory/85" />
           <IndiaNote courseId={LEVEL_2_ID} className="mt-2 text-sm text-ivory/85" />
+          <p className="mt-2 text-sm text-ivory/85">or <CourseAmount courseId={LEVEL_2_RECORDED_ID} /> without live lessons</p>
           <p className={`${STATUS} border-[#efd09a]/40 bg-white/10 text-[#efd09a]`}>{level2.status}</p>
           <ul className={`${DETAILS} border-white/20 text-ivory/85`}>{items(level2.details)}</ul>
           <div className="mt-auto pt-12">
-            <Link href={COURSES[LEVEL_2_ID].route} className="inline-flex min-h-12 items-center justify-center bg-[#efd09a] px-6 text-xs uppercase tracking-widest text-forest transition-colors hover:bg-ivory">Register now ↗</Link>
+            <Link href={COURSES[LEVEL_2_ID].route} className="inline-flex min-h-12 items-center justify-center bg-[#efd09a] px-6 text-xs uppercase tracking-widest text-forest transition-colors hover:bg-ivory">See both options ↗</Link>
           </div>
         </article>
 
@@ -87,7 +88,7 @@ export function BhaktiYogaOffers() {
           <h3 className={TITLE}>{sixMonths.title}</h3>
           <p className="mt-6 text-sm leading-6 text-charcoal/70">{sixMonths.description}</p>
           <p className="mt-10 font-serif text-5xl text-[#ad684d] md:text-6xl"><LevelThreePrice /></p>
-          <p className="mt-3 text-sm text-[#567262]">{sixMonths.priceNote}</p>
+          <p className="mt-3 text-sm text-[#3f604b]">{sixMonths.priceNote}</p>
           <p className={`${STATUS} border-[#ad684d] bg-[#ad684d] text-ivory shadow-sm`}><span aria-hidden="true" className="h-2 w-2 rounded-full bg-[#efd09a]" />{sixMonths.status}</p>
           <ul className={`${DETAILS} border-charcoal/15 text-charcoal/70`}>{items(sixMonths.details)}</ul>
           <Link href={COURSE_INTEREST_DETAILS[SIX_MONTH_ID].route} className={LIGHT_LINK}>Ask for your place in the circle ↗</Link>

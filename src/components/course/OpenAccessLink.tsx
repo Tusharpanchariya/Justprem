@@ -6,7 +6,7 @@ import { LogoHeart } from "@/components/layout/Logo";
 
 type Answer = { next?: string; ended?: boolean; sent?: boolean; error?: string };
 
-const BUTTON = "mt-7 inline-flex min-h-12 cursor-pointer items-center justify-center bg-[#567262] px-8 text-base text-ivory transition-colors hover:bg-forest disabled:opacity-60";
+const BUTTON = "mt-7 inline-flex min-h-12 cursor-pointer items-center justify-center bg-[#3f604b] px-8 text-base text-ivory transition-colors hover:bg-forest disabled:opacity-60";
 
 /**
  * Signs in from the button of a welcome email.
@@ -44,7 +44,7 @@ export function OpenAccessLink({ token }: { token: string }) {
 
   return (
     <div className="flex min-h-[80vh] flex-col items-center justify-center bg-ivory px-6 pb-16 pt-32 text-center text-charcoal">
-      <LogoHeart className="h-14 text-[#567262]" />
+      <LogoHeart className="h-14 text-[#3f604b]" />
       {!answer ? (
         <h1 className="mt-6 font-serif text-3xl" role="status">Opening your course</h1>
       ) : answer.sent ? (

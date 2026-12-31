@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { LIVE_LESSONS_ENABLED } from "@/lib/features";
 import { DIGITAL_POLICY_VERSION } from "@/lib/academy/courseCheckout";
 
 export const metadata: Metadata = {
@@ -16,7 +17,7 @@ const SECTIONS: Array<{ id: string; title: string; body: React.ReactNode[] }> = 
     title: "What you buy",
     body: [
       <><strong>Level 1, Awakening,</strong> is fully recorded. You learn in your own time, and there are no live lessons in it.</>,
-      <><strong>Level 2, Bhāva,</strong> is a recorded course together with private live lessons with a teacher.</>,
+      <><strong>Level 2, Bhāva,</strong> has two options. One is the recorded course together with private live lessons with a teacher. The other is the recorded course on its own, without live lessons. The option you choose is named on your order.</>,
       <><strong>Level 3, six months of sādhanā,</strong> is mainly live, in a small circle. We agree on the dates and the payment with you personally before you pay.</>,
       <>The course page tells you what is included. Please read it, and try the free first lesson, before you buy. Every student is different, so we cannot promise how fast you will progress.</>,
     ],
@@ -67,6 +68,9 @@ const SECTIONS: Array<{ id: string; title: string; body: React.ReactNode[] }> = 
     id: "live-lessons",
     title: "Live lessons",
     body: [
+      ...(LIVE_LESSONS_ENABLED
+        ? [<>A student can also add a single private lesson. You ask for a time, your teacher says yes, and the lesson is booked when it is paid. If you live in the EU or the United Kingdom, you can withdraw within 14 days, but not after the lesson has taken place.</>]
+        : []),
       <>If you cannot come to a private lesson, tell us as early as you can and we look for another time together. If a teacher has to cancel, you get a new time.</>,
     ],
   },

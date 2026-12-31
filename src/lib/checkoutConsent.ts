@@ -9,10 +9,10 @@ import { isCourseComingSoon } from "@/lib/courseAvailability";
 import { lookupAuthUserStatusByEmail } from "@/lib/auth/accountGuards";
 import { voicesOpenForVisitor } from "@/lib/i18n/access";
 import { isVoice } from "@/lib/i18n/voices";
-import { BOOK_ID, COURSES, isCourseProduct, LEVEL_1_ID } from "@/lib/coursePricing";
+import { BOOK_ID, COURSES, isCourseProduct, isLevel2, LEVEL_1_ID } from "@/lib/coursePricing";
 import { getCoursePrice, type LivePrices } from "@/lib/livePrices";
 import { getLivePrices } from "@/lib/livePricesServer";
-import { INSTALLMENT_COURSE_ID, installmentName, installmentsOf, installmentTerms, rupeeInstallmentsOf, type InstallmentMark } from "@/lib/installments";
+import { hasInstallments, INSTALLMENT_CHOICES, installmentName, installmentsOf, installmentTerms, rupeeInstallmentsOf, type InstallmentMark } from "@/lib/installments";
 import { codeDiscount, giftDiscount, refuseUsedCoupon } from "@/lib/orderDiscount";
 import { COLLABORATION_REFERRAL, calculateOrderPricing, getPayPalFee, type OrderDiscount } from "@/lib/pricing";
 import { createSupabaseAdminClient, getAuthenticatedStudent } from "@/lib/supabase/server";
@@ -50,6 +50,8 @@ export type OrderSnapshot = {
   collaboration?: true;
   /** Why Level 1 comes as a gift. Missing on older orders: there every harmonium brought it. */
   level1Gift?: Level1Gift;
+  /** Set when this order pays one private lesson. */
+  lessonId?: string;
 };
 
 export type CheckoutConsentInput = {
@@ -109,6 +111,9 @@ export async function priceLines(items: Array<{ id: string; quantity: number; na
 async function refuseOwnedCourses(courseIds: string[], userId: string) {
   const { data } = await database().from("course_enrollments").select("course_id").eq("user_id", userId).eq("status", "active");
   const owned = (data ?? []).map((row) => row.course_id as string);
+  if (courseIds.some(isLevel2) && owned.some(isLevel2)) {
+    throw new Error("This email already has Level 2. Sign in and you find it in My Courses. Would you like to add live lessons? Write to connect@justprem.in.");
+  }
   if (courseIds.some((id) => owned.includes(id) || (id === BOOK_ID && owned.includes(LEVEL_1_ID)))) {
     throw new Error("This email already has this course. Sign in, or use “Forgot password?” on the sign-in page, and you find it in My Courses.");
   }
@@ -139,6 +144,7 @@ export async function recordCheckoutConsent(input: CheckoutConsentInput, { inInd
   const gift = level1Gift(cart, reduced);
   const lines = linesToPay(cart, reduced);
   const courseIds = lines.map((line) => line.id).filter(isCourseProduct);
+  if (courseIds.filter(isLevel2).length > 1) throw new Error("Please choose one of the two options of Level 2, with or without live lessons.");
   const digital = courseIds.length===lines.length;
   const foundation = digital && lines.length===1 && courseIds[0]===LEVEL_1_ID;
   const version=digital?DIGITAL_POLICY_VERSION:HARMONIUM_POLICY_VERSION;
@@ -164,12 +170,13 @@ export async function recordCheckoutConsent(input: CheckoutConsentInput, { inInd
 
   let installment: InstallmentMark | undefined;
   if (input.installments) {
-    if (lines.length !== 1 || courseIds[0] !== INSTALLMENT_COURSE_ID) throw new Error("Only Level 2 can be paid in installments.");
+    if (lines.length !== 1 || !hasInstallments(courseIds[0])) throw new Error("Only Level 2 can be paid in installments.");
     if (input.couponCode || wantsLoves) throw new Error("A code or loves can only be used when you pay at once.");
-    const price = getCoursePrice(INSTALLMENT_COURSE_ID, prices);
-    const inEuros = installmentsOf(price);
-    const amounts = byUpi ? rupeeInstallmentsOf((await getAcademySettings()).upiINR, price) : inEuros;
-    if (amounts.length !== input.installments) throw new Error("The price has changed since you opened this page. Please reload it and check the installments before paying.");
+    // Whether the price is still the one on the screen is checked below, with the first part.
+    if (!INSTALLMENT_CHOICES.includes(input.installments)) throw new Error("Please choose 2 or 3 monthly installments.");
+    const { priceEUR, offerActive } = getCoursePrice(courseIds[0], prices);
+    const inEuros = installmentsOf(priceEUR, input.installments);
+    const amounts = byUpi ? rupeeInstallmentsOf((await getAcademySettings()).upiINR, courseIds[0], offerActive, input.installments) : inEuros;
     installment = { part: 1, of: amounts.length, amounts, ...(byUpi ? { currency: "INR" as const } : {}), startedAt: new Date().toISOString() };
     lines[0] = { id: lines[0].id, name: installmentName(lines[0].name, 1, amounts.length), quantity: 1, priceEUR: inEuros[0] };
   }
@@ -256,6 +263,10 @@ export async function requirePayableOrder(consentId: unknown, provider: "razorpa
     const { count } = await database().from("checkout_orders").select("id", { head: true, count: "exact" }).eq("payment_status", "paid")
       .eq("order_snapshot->installment->>firstOrderId", snapshot.installment.firstOrderId).eq("order_snapshot->installment->>part", String(snapshot.installment.part));
     if (count) throw new Error("This installment is paid already. Please reload the page.");
+  }
+  if (snapshot.lessonId) {
+    const { data: lesson } = await database().from("live_lessons").select("status,pay_until").eq("id", snapshot.lessonId).maybeSingle();
+    if (lesson?.status !== "accepted" || Date.parse(lesson.pay_until) < Date.now()) throw new Error("This lesson does not wait for a payment any more. Please reload the page.");
   }
   // The fee belongs to the way of paying that was on the screen when the terms were accepted.
   if (getPayPalFee(snapshot.items, { discount: snapshot.discount, courseId: snapshot.codeCourseId ?? undefined }, provider) !== (snapshot.paypalFee ?? 0)) {

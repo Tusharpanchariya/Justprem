@@ -3,7 +3,7 @@
 import { createContext, useContext, useState, useEffect, useCallback, useMemo, ReactNode } from "react";
 import { useLivePrices } from "@/hooks/useLivePrices";
 import { linesToPay } from "@/lib/bundles";
-import { COURSES, isCourseProduct } from "@/lib/coursePricing";
+import { COURSES, isCourseProduct, isLevel2 } from "@/lib/coursePricing";
 import { getCoursePrice } from "@/lib/livePrices";
 import { normalizeHarmoniumImageUrl } from "@/lib/media/harmoniumImages";
 
@@ -86,7 +86,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
           i.id === newItem.id ? { ...i, name: newItem.name, quantity: i.quantity + 1 } : i
         );
       }
-      return [...prev, { ...newItem, quantity: 1 }];
+      // One of the two options of Level 2 takes the place of the other.
+      const others = isLevel2(newItem.id) ? prev.filter((i) => !isLevel2(i.id)) : prev;
+      return [...others, { ...newItem, quantity: 1 }];
     });
     setIsCartOpen(true);
   }, []);

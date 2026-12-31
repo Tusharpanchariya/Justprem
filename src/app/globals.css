@@ -415,7 +415,7 @@ button, a, input, select, textarea {
   inset: -0.75rem;
   width: calc(100% + 1.5rem);
   height: calc(100% + 1.5rem);
-  background: linear-gradient(115deg, #d6864d, #dba9a0 38%, #dbe5df 62%, #567262);
+  background: linear-gradient(115deg, #d6864d, #dba9a0 38%, #dbe5df 62%, #3f604b);
   filter: blur(28px) saturate(1.7);
   opacity: 0.6;
   pointer-events: none;

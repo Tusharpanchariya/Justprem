@@ -1,5 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
-import { isCourseProduct } from "@/lib/coursePricing";
+import { isTaught } from "@/lib/coursePricing";
 
 export type CheckoutOrderDbRow = {
   id: string;
@@ -89,13 +89,13 @@ export function isHarmoniumOrderRow(row: CheckoutOrderDbRow): boolean {
   if (items.length === 0) {
     return Boolean(row.harmonium_product && !/sound of devotion|108 harmonium course/i.test(row.harmonium_product));
   }
-  return items.some((item) => !item.id || !isCourseProduct(item.id));
+  return items.some((item) => !item.id || !isTaught(item.id));
 }
 
 export function mapCheckoutOrderToHarmoniumSheetRow(row: CheckoutOrderDbRow): HarmoniumSheetOrderRow {
   const snapshot = row.order_snapshot ?? {};
   const customer = row.customer_snapshot ?? {};
-  const items = (snapshot.items ?? []).filter((item) => !item.id || !isCourseProduct(item.id));
+  const items = (snapshot.items ?? []).filter((item) => !item.id || !isTaught(item.id));
 
   const harmoniumProduct =
     items.length > 0

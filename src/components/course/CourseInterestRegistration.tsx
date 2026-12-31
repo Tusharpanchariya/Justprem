@@ -34,7 +34,7 @@ export function CourseInterestRegistration({ courseId, courseTitle, circle }: Pr
     }
   }
 
-  const fieldClass = "mt-2 w-full border border-charcoal/20 bg-white/70 px-4 py-3 text-base text-charcoal outline-none transition-colors placeholder:text-charcoal/35 focus:border-[#567262] md:text-sm";
+  const fieldClass = "mt-2 w-full border border-charcoal/20 bg-white/70 px-4 py-3 text-base text-charcoal outline-none transition-colors placeholder:text-charcoal/35 focus:border-[#3f604b] md:text-sm";
 
   return <main className="min-h-[75vh] bg-ivory px-6 pb-24 pt-32 text-charcoal selection:bg-[#d9b29c] selection:text-forest">
     <section className="mx-auto grid max-w-6xl gap-12 md:grid-cols-[1fr_.85fr] md:items-center">
@@ -55,7 +55,7 @@ export function CourseInterestRegistration({ courseId, courseTitle, circle }: Pr
       </div>
 
       {status === "success" ? <div className="border border-charcoal/15 bg-[#f4efe5] p-7 shadow-[12px_12px_0_#e4ddce] md:p-10" role="status">
-        <span className="text-2xl text-[#567262]" aria-hidden="true">✦</span>
+        <span className="text-2xl text-[#3f604b]" aria-hidden="true">✦</span>
         <p className="mt-5 text-[10px] uppercase tracking-[.2em] text-[#ad684d]">Registration received</p>
         <h2 className="mt-3 font-serif text-3xl">{circle ? "Thank you. We have your name." : "Thank You for Registering!"}</h2>
         {circle ? <p className="mt-5 text-base leading-7 text-charcoal/75">{circle.thanks}</p> : <>
@@ -63,7 +63,7 @@ export function CourseInterestRegistration({ courseId, courseTitle, circle }: Pr
         <p className="mt-3 text-sm leading-7 text-charcoal/70">We truly appreciate your enthusiasm. Our team is currently working on bringing this course to life. We will notify you via email or phone as soon as the course is officially live and registrations open.</p>
         <p className="mt-3 text-sm leading-7 text-charcoal/70">Stay connected. We look forward to welcoming you!</p>
         </>}
-        <Link href="/sound-of-devotion#class-offerings" className="mt-8 inline-flex min-h-12 items-center justify-center bg-[#567262] px-7 text-xs uppercase tracking-[.18em] text-ivory transition-colors hover:bg-forest">Back to Courses</Link>
+        <Link href="/sound-of-devotion#class-offerings" className="mt-8 inline-flex min-h-12 items-center justify-center bg-[#3f604b] px-7 text-xs uppercase tracking-[.18em] text-ivory transition-colors hover:bg-forest">Back to Courses</Link>
       </div> : <form onSubmit={submit} className="border border-charcoal/15 bg-[#f4efe5] p-7 shadow-[12px_12px_0_#e4ddce] md:p-10">
         <p className="text-[10px] uppercase tracking-[.2em] text-[#ad684d]">{circle ? "Your place" : "Be the first to hear"}</p>
         <h2 className="mt-3 font-serif text-3xl">{circle?.formTitle ?? "Register your interest"}</h2>
@@ -74,7 +74,7 @@ export function CourseInterestRegistration({ courseId, courseTitle, circle }: Pr
           <label className="block text-xs font-medium">Phone Number <span className="font-normal text-charcoal/50">(Optional)</span><input type="tel" autoComplete="tel" name="phone" value={phone} onChange={(event) => setPhone(event.target.value)} maxLength={25} className={fieldClass} placeholder="+1 (555) 000-0000"/></label>
         </div>
         {error && <p role="alert" className="mt-5 border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
-        <button type="submit" disabled={status === "loading"} className="mt-7 min-h-14 w-full bg-[#567262] px-6 text-xs uppercase tracking-[.18em] text-ivory transition-colors hover:bg-forest disabled:cursor-wait disabled:opacity-60">{status === "loading" ? "Saving your registration…" : circle?.button ?? "Notify Me When Live"}</button>
+        <button type="submit" disabled={status === "loading"} className="mt-7 min-h-14 w-full bg-[#3f604b] px-6 text-xs uppercase tracking-[.18em] text-ivory transition-colors hover:bg-forest disabled:cursor-wait disabled:opacity-60">{status === "loading" ? "Saving your registration…" : circle?.button ?? "Notify Me When Live"}</button>
         <p className="mt-4 text-xs leading-5 text-charcoal/55">We’ll use these details only to contact you about this {circle ? "course" : "course launch"}.</p>
       </form>}
     </section>

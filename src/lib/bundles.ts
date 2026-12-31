@@ -1,14 +1,13 @@
-import { BOOK_ID, isCourseProduct, LEVEL_1_ID, LEVEL_2_ID } from "@/lib/coursePricing";
+import { BOOK_ID, isLevel2, isTaught, LEVEL_1_ID } from "@/lib/coursePricing";
 
 /**
  * Level 1, with its digital book, is a gift:
  * - with Level 2, whichever option of Level 2 it is, also when a code or loves are used;
  * - with a harmonium at its full price. A code or loves take the place of that gift.
  */
-const LEVEL_2_IDS = [LEVEL_2_ID, "level-2-recorded"];
-const isLevel2 = (id: string) => LEVEL_2_IDS.includes(id);
-/** A private lesson is no course product, but it is no harmonium either. */
-const isHarmonium = (id: string) => !isCourseProduct(id) && id !== "live-lesson";
+
+/** A private lesson is no harmonium either. */
+const isHarmonium = (id: string) => !isTaught(id);
 
 export type Level1Gift = "level2" | "harmonium" | null;
 

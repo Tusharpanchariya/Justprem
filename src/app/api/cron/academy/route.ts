@@ -1,4 +1,6 @@
 import { sendInstallmentReminders } from "@/lib/academy/installmentPlan";
+import { remindOfLessons } from "@/lib/academy/liveLessons";
+import { LIVE_LESSONS_ENABLED } from "@/lib/features";
 import { recheckPayments } from "@/lib/academy/recheckPayments";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import { studentPeople } from "@/lib/student/studentPeople";
@@ -15,6 +17,7 @@ export async function GET(request: Request) {
   if (!db) return new Response(null, { status: 503 });
   await recheckPayments(db).catch((error) => console.error("Payment check:", error));
   await sendInstallmentReminders(db).catch((error) => console.error("Installment reminders:", error));
+  if (LIVE_LESSONS_ENABLED) await remindOfLessons(db).catch((error) => console.error("Lesson reminders:", error));
   // Only a second chance on the day itself, for a letter that did not go out in the morning.
   await sendWeeklyLetter(db).catch((error) => console.error("Weekly letter:", error));
   const now = new Date(),

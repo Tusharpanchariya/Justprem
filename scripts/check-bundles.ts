@@ -30,7 +30,7 @@ async function main() {
   const { level1Gift } = await import("../src/lib/bundles");
   const { voiceId } = await import("../src/lib/i18n/voices");
   const { getCoursePrice } = await import("../src/lib/livePrices");
-  const L1 = "recorded-bhakti-foundation", LEVEL_2 = "2-months-bhakti-foundation", BOOK = "level-1-book", VOICE = voiceId("fr"), LALITA = "4", SAFFRON = "8";
+  const L1 = "recorded-bhakti-foundation", LEVEL_2 = "2-months-bhakti-foundation", BOOK = "level-1-book", RECORDED = "level-2-recorded", VOICE = voiceId("fr"), LALITA = "4", SAFFRON = "8";
   const price = (id: string) => getCoursePrice(id).priceEUR;
 
   const order = async (ids: string[], more: Record<string, unknown> = {}) => {
@@ -54,9 +54,13 @@ async function main() {
   assert.deepEqual(await order([L1, BOOK]), { total: price(L1) + price(BOOK), gift: null, opens: [BOOK, L1].sort() }, "without a gift nothing changes");
   assert.deepEqual(await order([LEVEL_2, VOICE]), { total: price(LEVEL_2) + price(VOICE), gift: "level2", opens: [...both, VOICE].sort() }, "a spoken language fits the gift");
   await assert.rejects(order([LALITA, VOICE], { couponCode: "SAVE150" }), /addition to Level 1/, "without the gift the language would open nothing");
+  assert.deepEqual(await order([RECORDED, L1]), { total: 300, gift: "level2", opens: [RECORDED, L1].sort() });
+  assert.deepEqual(await order([LALITA, RECORDED]), { total: 1150, gift: "level2", opens: [RECORDED, L1].sort() });
+  await assert.rejects(order([LEVEL_2, RECORDED]), /one of the two options/);
   await assert.rejects(order([LALITA, LEVEL_2], { shownTotal: 1165 }), /price has changed/);
   assert.deepEqual([...coursesOfOrder([{ id: LALITA }]).keys()], [L1], "an order from before the bundles keeps its gift");
   assert.equal(level1Gift([{ id: "level-2-recorded" }], true), "level2", "the option without lessons brings it too");
+  assert.deepEqual([...coursesOfOrder([{ id: "live-lesson" }]).keys()], [], "a private lesson brings no gifts");
   assert.equal(level1Gift([{ id: "live-lesson" }], false), null);
   console.log("All good");
   server.close();

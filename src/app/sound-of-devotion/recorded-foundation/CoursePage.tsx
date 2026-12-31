@@ -10,6 +10,8 @@ import { CourseFAQ } from "@/components/course/CourseFAQ";
 import { CourseInterestRegistration } from "@/components/course/CourseInterestRegistration";
 import { TeacherBio } from "@/components/course/TeacherBio";
 import { EnrollmentNotice } from "@/components/course/EnrollmentNotice";
+import { LIVE_LESSONS_ENABLED } from "@/lib/features";
+import { LiveLessons } from "@/components/course/LiveLessons";
 import { useCourseEnrollment } from "@/hooks/useCourseEnrollment";
 import { COURSE_INTEREST_DETAILS, isCourseComingSoon } from "@/lib/courseAvailability";
 import { LEVEL_1_ID } from "@/lib/coursePricing";
@@ -35,6 +37,8 @@ function RecordedFoundationPage({ reviews }: Props) {
           isOpening={checking}
           onSelectLockedLesson={() => void enroll()}
         />
+
+        {LIVE_LESSONS_ENABLED && <LiveLessons />}
 
         <BookOffer />
 

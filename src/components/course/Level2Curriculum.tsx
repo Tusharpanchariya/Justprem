@@ -83,7 +83,7 @@ export function Level2Curriculum() {
         <div className="mt-12 overflow-hidden rounded-2xl border border-charcoal/15 bg-ivory p-6 md:p-8 shadow-sm">
           <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between border-b border-charcoal/10 pb-5">
             <div>
-              <span className="text-[10px] uppercase tracking-[.22em] text-[#567262] font-semibold">
+              <span className="text-[10px] uppercase tracking-[.22em] text-[#3f604b] font-semibold">
                 PEDAGOGICAL ARCHITECTURE
               </span>
               <h3 className="mt-1 font-serif text-2xl text-charcoal">The Four-Stage Learning Approach</h3>
@@ -147,7 +147,7 @@ export function Level2Curriculum() {
               }}
               className={`rounded-full px-4 py-2 text-xs font-semibold tracking-wider transition-all ${
                 selectedModuleId === "all"
-                  ? "bg-[#567262] text-ivory shadow-sm"
+                  ? "bg-[#3f604b] text-ivory shadow-sm"
                   : "border border-charcoal/15 bg-ivory text-charcoal/75 hover:bg-white hover:text-charcoal"
               }`}
             >
@@ -163,7 +163,7 @@ export function Level2Curriculum() {
                 }}
                 className={`rounded-full px-4 py-2 text-xs font-semibold tracking-wider transition-all ${
                   selectedModuleId === m.id
-                    ? "bg-[#567262] text-ivory shadow-sm"
+                    ? "bg-[#3f604b] text-ivory shadow-sm"
                     : "border border-charcoal/15 bg-ivory text-charcoal/75 hover:bg-white hover:text-charcoal"
                 }`}
               >
@@ -196,7 +196,7 @@ export function Level2Curriculum() {
                     </span>
                     <div>
                       <div className="flex flex-wrap items-center gap-2.5">
-                        <span className="rounded-full bg-[#f2ede4] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#567262]">
+                        <span className="rounded-full bg-[#f2ede4] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#3f604b]">
                           MODULE {module.moduleNumber} · {module.shortFocus}
                         </span>
                         <span className="text-xs text-charcoal/50">•</span>
@@ -226,8 +226,8 @@ export function Level2Curriculum() {
                 {isExpanded && (
                   <div className="border-t border-charcoal/10 bg-[#fffefb] p-6 md:p-8 space-y-8 animate-fadeIn">
                     {/* Module Goal Callout */}
-                    <div className="rounded-xl border-l-4 border-[#567262] bg-[#f2f7f2] p-4 md:p-5">
-                      <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#567262]">
+                    <div className="rounded-xl border-l-4 border-[#3f604b] bg-[#f2f7f2] p-4 md:p-5">
+                      <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#3f604b]">
                         <Compass className="w-4 h-4" />
                         <span>Module Goal</span>
                       </div>
@@ -256,7 +256,7 @@ export function Level2Curriculum() {
                                 className="rounded-lg border border-charcoal/10 bg-white p-4 transition-all hover:border-[#ad684d]/40"
                               >
                                 <div className="flex items-center gap-2">
-                                  <span className="rounded bg-[#f4efe5] px-2 py-0.5 text-[10px] font-bold text-[#567262]">
+                                  <span className="rounded bg-[#f4efe5] px-2 py-0.5 text-[10px] font-bold text-[#3f604b]">
                                     {lesson.number}
                                   </span>
                                   <h5 className="font-serif text-base font-medium text-charcoal">
@@ -290,8 +290,8 @@ export function Level2Curriculum() {
                         </p>
                       </div>
 
-                      <div className="rounded-xl border border-[#567262]/30 bg-[#f4f8f4] p-5">
-                        <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#567262]">
+                      <div className="rounded-xl border border-[#3f604b]/30 bg-[#f4f8f4] p-5">
+                        <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#3f604b]">
                           <Sparkles className="w-4 h-4" />
                           <span>Learning Outcome</span>
                         </div>
@@ -303,7 +303,7 @@ export function Level2Curriculum() {
 
                     {module.materials && (
                       <div className="flex items-center gap-2 text-xs text-charcoal/65 bg-[#f6f2e9] px-4 py-2.5 rounded-lg">
-                        <BookOpen className="w-4 h-4 text-[#567262] shrink-0" />
+                        <BookOpen className="w-4 h-4 text-[#3f604b] shrink-0" />
                         <span>
                           <strong>Learning Materials:</strong> {module.materials}
                         </span>
@@ -331,7 +331,7 @@ export function Level2Curriculum() {
           <div className="mt-8 overflow-x-auto">
             <table className="w-full text-left text-sm border-collapse">
               <thead>
-                <tr className="border-b-2 border-charcoal/20 text-[11px] font-bold uppercase tracking-widest text-[#567262]">
+                <tr className="border-b-2 border-charcoal/20 text-[11px] font-bold uppercase tracking-widest text-[#3f604b]">
                   <th className="py-3 px-4 w-20">Module</th>
                   <th className="py-3 px-4 w-48">Main Focus</th>
                   <th className="py-3 px-4">Student Development</th>
@@ -363,7 +363,7 @@ export function Level2Curriculum() {
           </span>
           <h3 className="mt-5 font-serif text-[clamp(2rem,4vw,3.2rem)] leading-tight text-charcoal">
             From Student to Musician.<br />
-            <em className="text-[#567262] font-serif not-italic">From Musician to Kīrtan Leader.</em>
+            <em className="text-[#3f604b] font-serif not-italic">From Musician to Kīrtan Leader.</em>
           </h3>
           <p className="mt-4 mx-auto max-w-2xl text-sm leading-relaxed text-charcoal/75">
             By completing Level 2, you will have developed the holistic mastery to express devotion through voice, harmonium, and community prayer:

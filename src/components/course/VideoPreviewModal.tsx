@@ -206,7 +206,7 @@ export function VideoPreviewModal({ lesson, module, onClose, onEnrollClick }: Vi
                 <h4 className="font-serif text-lg text-charcoal mb-2">{lesson.title}</h4>
                 <p className="text-xs text-charcoal/75 leading-relaxed mb-4">{lesson.description}</p>
                 {lesson.keyTakeaway && (
-                  <div className="p-3 bg-[#f4efe5] border-l-2 border-[#567262] text-xs text-charcoal/90 italic font-serif mb-4">
+                  <div className="p-3 bg-[#f4efe5] border-l-2 border-[#3f604b] text-xs text-charcoal/90 italic font-serif mb-4">
                     &ldquo;{lesson.keyTakeaway}&rdquo;
                   </div>
                 )}
@@ -215,7 +215,7 @@ export function VideoPreviewModal({ lesson, module, onClose, onEnrollClick }: Vi
                     <p className="text-[10px] uppercase tracking-widest text-[#ad684d] font-semibold">Practice Pointers:</p>
                     {lesson.notes.map((note, idx) => (
                       <div key={idx} className="flex items-center gap-2 text-xs text-charcoal/80">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-[#567262]" />
+                        <CheckCircle2 className="w-3.5 h-3.5 text-[#3f604b]" />
                         <span>{note}</span>
                       </div>
                     ))}
@@ -282,7 +282,7 @@ export function VideoPreviewModal({ lesson, module, onClose, onEnrollClick }: Vi
                 onClose();
                 onEnrollClick();
               }}
-              className="inline-flex min-h-11 items-center justify-center bg-[#567262] hover:bg-forest text-ivory text-xs uppercase tracking-widest px-6 py-2.5 transition-all shrink-0"
+              className="inline-flex min-h-11 items-center justify-center bg-[#3f604b] hover:bg-forest text-ivory text-xs uppercase tracking-widest px-6 py-2.5 transition-all shrink-0"
             >
               Enroll for <CourseAmount courseId={COURSE_META.id} /> &nbsp; ↗
             </button>

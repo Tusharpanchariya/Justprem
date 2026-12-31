@@ -136,7 +136,7 @@ function SignupContent() {
   return (
     <main className="min-h-screen bg-ivory px-4 pb-10 pt-24 text-charcoal sm:px-6 sm:pt-28">
       <div className="mx-auto max-w-md border border-charcoal/15 bg-white/70 p-5 shadow-sm sm:p-8">
-        <LogoHeart className="mb-4 h-12 text-[#567262]" />
+        <LogoHeart className="mb-4 h-12 text-[#3f604b]" />
         <p className="text-xs uppercase tracking-[0.22em] text-[#ad684d]">JustPrem Academy · Step {step === "details" ? "1" : step === "otp" ? "2" : "3"} of 3</p>
         <h1 className="mt-2 font-serif text-3xl text-charcoal">Create Student Account</h1>
 
@@ -146,7 +146,7 @@ function SignupContent() {
           </p>
         )}
         {notice && (
-          <p role="status" className="mt-4 border border-[#567262]/30 bg-[#567262]/10 px-3.5 py-2.5 text-sm text-forest">
+          <p role="status" className="mt-4 border border-[#3f604b]/30 bg-[#3f604b]/10 px-3.5 py-2.5 text-sm text-forest">
             {notice}
           </p>
         )}
@@ -180,7 +180,7 @@ function SignupContent() {
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   placeholder="Your full name"
-                  className="w-full border border-charcoal/20 bg-ivory/60 px-3.5 py-2.5 text-sm focus:border-[#567262] focus:outline-none"
+                  className="w-full border border-charcoal/20 bg-ivory/60 px-3.5 py-2.5 text-sm focus:border-[#3f604b] focus:outline-none"
                 />
               </div>
 
@@ -195,14 +195,14 @@ function SignupContent() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="you@example.com"
-                  className="w-full border border-charcoal/20 bg-ivory/60 px-3.5 py-2.5 text-sm focus:border-[#567262] focus:outline-none"
+                  className="w-full border border-charcoal/20 bg-ivory/60 px-3.5 py-2.5 text-sm focus:border-[#3f604b] focus:outline-none"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={loading || googleLoading}
-                className="min-h-11 w-full bg-[#567262] px-5 py-3 text-sm uppercase tracking-[0.18em] text-ivory transition-colors hover:bg-forest disabled:opacity-60"
+                className="min-h-11 w-full bg-[#3f604b] px-5 py-3 text-sm uppercase tracking-[0.18em] text-ivory transition-colors hover:bg-forest disabled:opacity-60"
               >
                 {loading ? "Sending Verification Code…" : "Send Verification Code"}
               </button>
@@ -228,14 +228,14 @@ function SignupContent() {
                 value={otp}
                 onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 8))}
                 placeholder="123456"
-                className="w-full border border-charcoal/20 bg-ivory/60 px-3.5 py-2.5 text-center font-mono text-lg tracking-[0.35em] focus:border-[#567262] focus:outline-none"
+                className="w-full border border-charcoal/20 bg-ivory/60 px-3.5 py-2.5 text-center font-mono text-lg tracking-[0.35em] focus:border-[#3f604b] focus:outline-none"
               />
             </div>
 
             <button
               type="submit"
               disabled={loading || otp.length < 6}
-              className="min-h-11 w-full bg-[#567262] px-5 py-3 text-sm uppercase tracking-[0.18em] text-ivory transition-colors hover:bg-forest disabled:opacity-60"
+              className="min-h-11 w-full bg-[#3f604b] px-5 py-3 text-sm uppercase tracking-[0.18em] text-ivory transition-colors hover:bg-forest disabled:opacity-60"
             >
               {loading ? "Verifying Code…" : "Verify Email Code"}
             </button>
@@ -272,7 +272,7 @@ function SignupContent() {
                 autoComplete="new-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full border border-charcoal/20 bg-ivory/60 px-3.5 py-2.5 text-sm focus:border-[#567262] focus:outline-none"
+                className="w-full border border-charcoal/20 bg-ivory/60 px-3.5 py-2.5 text-sm focus:border-[#3f604b] focus:outline-none"
               />
             </div>
 
@@ -287,14 +287,14 @@ function SignupContent() {
                 autoComplete="new-password"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
-                className="w-full border border-charcoal/20 bg-ivory/60 px-3.5 py-2.5 text-sm focus:border-[#567262] focus:outline-none"
+                className="w-full border border-charcoal/20 bg-ivory/60 px-3.5 py-2.5 text-sm focus:border-[#3f604b] focus:outline-none"
               />
             </div>
 
             <button
               type="submit"
               disabled={loading}
-              className="min-h-11 w-full bg-[#567262] px-5 py-3 text-sm uppercase tracking-[0.18em] text-ivory transition-colors hover:bg-forest disabled:opacity-60"
+              className="min-h-11 w-full bg-[#3f604b] px-5 py-3 text-sm uppercase tracking-[0.18em] text-ivory transition-colors hover:bg-forest disabled:opacity-60"
             >
               {loading ? "Completing Registration…" : "Save Password & Continue"}
             </button>
@@ -303,7 +303,7 @@ function SignupContent() {
 
         <p className="mt-6 border-t border-charcoal/10 pt-5 text-center text-sm text-charcoal/70">
           Already have a student account?{" "}
-          <Link href={loginHref} className="font-medium text-[#567262] underline underline-offset-4">
+          <Link href={loginHref} className="font-medium text-[#3f604b] underline underline-offset-4">
             Sign In
           </Link>
         </p>

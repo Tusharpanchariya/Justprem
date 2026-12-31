@@ -8,6 +8,8 @@ export const LEVEL_1_ID = "recorded-bhakti-foundation";
 /** The Level 1 page with the payment step open. */
 export const ENROLL_URL = "/sound-of-devotion/recorded-foundation?enroll=1";
 export const LEVEL_2_ID = "2-months-bhakti-foundation";
+/** Level 2 without the live lessons: the same recorded course and PDFs. It is a product of its own, with its own price in the panel. */
+export const LEVEL_2_RECORDED_ID = "level-2-recorded";
 /** The digital book, sold on its own. Its owners open only the book, no lessons. */
 export const BOOK_ID = "level-1-book";
 /** Sold out: it is not in COURSES below, so the checkout refuses it. */
@@ -24,6 +26,15 @@ export const COURSE_OFFER = {
  */
 export const PAYPAL_COURSE_FEE_ENABLED: boolean = false;
 export const PAYPAL_COURSE_FEE_PERCENT = 6.5;
+
+/** A private lesson on Zoom. Level 1 students can add one; Level 2 has some included. */
+export const LIVE_LESSON = { priceEUR: 50, priceINR: 5000, minutes: 90, includedInLevel2: 4 };
+
+/** The id of a private lesson on an order. It is not a course: it opens nothing, it books one time. */
+export const LIVE_LESSON_ID = "live-lesson";
+
+/** What a student agrees to before paying one lesson. Shown on the page and saved with the order. */
+export const LESSON_TERMS = "I have read and accept the Course Terms & Refund Policy. If I need another time, I tell my teacher as early as I can. If I live in the EU or the UK, I can withdraw within 14 days, but not after the lesson has taken place.";
 
 export type CourseProduct = {
   id: string;
@@ -55,8 +66,19 @@ export const COURSES: Record<string, CourseProduct> = {
     orderName: "Bhāva – Sound of Devotion, Level 2",
     slug: "sound-of-devotion-level-2",
     route: "/sound-of-devotion/level-2",
-    mainPriceEUR: 850,
+    mainPriceEUR: 650,
     offerPriceEUR: 450,
+  },
+  [LEVEL_2_RECORDED_ID]: {
+    id: LEVEL_2_RECORDED_ID,
+    level: "Level 2, recorded course",
+    name: "Bhāva",
+    orderName: "Bhāva – Sound of Devotion, Level 2, without live lessons",
+    slug: "sound-of-devotion-level-2-recorded",
+    route: "/sound-of-devotion/level-2",
+    // No later price is decided yet, so there is no offer here. The price stays until it is changed in the panel.
+    mainPriceEUR: 300,
+    offerPriceEUR: 300,
   },
   [BOOK_ID]: {
     id: BOOK_ID,
@@ -86,7 +108,17 @@ export const COURSES: Record<string, CourseProduct> = {
   ),
 };
 
+/** Both ways to buy Level 2 open the same recorded course. */
+export const isLevel2 = (id: string) => id === LEVEL_2_ID || id === LEVEL_2_RECORDED_ID;
+/** Does someone with these courses have this one? */
+export const opensCourse = (ownedIds: string[], courseId: string) => ownedIds.includes(courseId) || (courseId === LEVEL_2_ID && ownedIds.some(isLevel2));
+/** The private lessons belong only to the option that includes them. */
+export const hasIncludedLessons = (ownedIds: string[]) => ownedIds.includes(LEVEL_2_ID);
+
 export const isCourseProduct = (id: string) => Object.hasOwn(COURSES, id);
+
+/** Everything that is taught and not shipped. All the rest of the shop is harmoniums. */
+export const isTaught = (id: string) => isCourseProduct(id) || id === LIVE_LESSON_ID;
 
 export const formatEUR = (amount: number) =>
   `€${amount.toLocaleString("en-US", { minimumFractionDigits: Number.isInteger(amount) ? 0 : 2, maximumFractionDigits: 2 })}`;

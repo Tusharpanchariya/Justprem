@@ -1,6 +1,7 @@
 "use client";
 
 import { Level2Invitation } from "@/components/student/Level2Invitation";
+import { LiveLessonsCard } from "@/components/course/LiveLessons";
 import { PdfDialog } from "@/components/student/PdfDialog";
 import { findLevel1Pdf, useLevel1Pdfs } from "@/hooks/useLevel1Pdfs";
 import { MODULE_PDF_KEYS } from "@/lib/student/level1Pdfs";
@@ -18,7 +19,8 @@ import { LessonThumb } from "@/components/learning/LessonThumb";
 import { SaveLessonButton } from "@/components/student/SaveLessonButton";
 import { CourseOfferNote, CoursePrice } from "@/components/course/CoursePrice";
 import { moduleTitle } from "@/data/courseData";
-import { COURSES, ENROLL_URL, LEVEL_1_ID, LEVEL_2_ID } from "@/lib/coursePricing";
+import { COURSES, ENROLL_URL, hasIncludedLessons, LEVEL_1_ID, LEVEL_2_ID, opensCourse } from "@/lib/coursePricing";
+import { LIVE_LESSONS_ENABLED } from "@/lib/features";
 import { WAITING_TEXT } from "@/lib/student/lessonOrder";
 
 export type DashboardData = {
@@ -91,12 +93,12 @@ export type DashboardData = {
 };
 
 /** Level 2 has no lessons on the site yet; this shows the student that the place is theirs. */
-function Level2Strip() {
+function Level2Strip({ withLessons }: { withLessons: boolean }) {
   const course = COURSES[LEVEL_2_ID];
   return (
     <section aria-label={course.name} className="flex shrink-0 flex-wrap items-center gap-x-5 gap-y-1 border-l-[3px] border-[var(--jp-copper)] bg-[var(--jp-surface)] px-5 py-3">
       <h2 className="font-serif text-xl text-[var(--jp-ink)]">{course.level} · {course.name}</h2>
-      <p className="text-sm text-[var(--jp-muted)]">Your place is saved. Your lessons will appear here, and we will write to you about your four private lessons.</p>
+      <p className="text-sm text-[var(--jp-muted)]">Your place is saved. {withLessons ? "Your lessons will appear here, and we will write to you about your four private lessons." : "Your lessons will appear here."}</p>
     </section>
   );
 }
@@ -114,7 +116,8 @@ export function CourseDashboardClient({ initialData: data }: { initialData: Dash
   const current = data.modules.find((mod) => mod.id === moduleId) ?? data.modules[0];
   const lessonHref = (id: string) => `/student/courses/${data.course.id}/lessons/${id}`;
 
-  const hasLevel2 = data.enrolledCourseIds.includes(LEVEL_2_ID);
+  const hasLevel2 = opensCourse(data.enrolledCourseIds, LEVEL_2_ID);
+  const withLessons = hasIncludedLessons(data.enrolledCourseIds);
   const { available: pdfs, languages: pdfLanguages } = useLevel1Pdfs();
   const modulePdf = findLevel1Pdf(MODULE_PDF_KEYS[current?.id ?? ""] ?? "");
   const [pdfOpen, setPdfOpen] = useState(false);
@@ -152,9 +155,9 @@ export function CourseDashboardClient({ initialData: data }: { initialData: Dash
       pageContext="My course"
     >
       {/* A student who only has Level 2 sees only Level 2. */}
-      {hasLevel2 && !data.enrolled ? <Level2Strip /> : (
+      {hasLevel2 && !data.enrolled ? <div className="grid gap-5"><Level2Strip withLessons={withLessons} />{LIVE_LESSONS_ENABLED && <LiveLessonsCard included={withLessons} />}</div> : (
       <div className="flex h-full min-h-[34rem] flex-col gap-4 lg:gap-5">
-        {hasLevel2 && <Level2Strip />}
+        {hasLevel2 && <Level2Strip withLessons={withLessons} />}
         <section
           aria-label="Continue"
           className="flex shrink-0 flex-col overflow-hidden bg-gradient-to-br from-[#31594D] via-[#2A493F] to-[#1C2F29] text-[#F7F5EF] lg:flex-row-reverse"
@@ -370,6 +373,7 @@ export function CourseDashboardClient({ initialData: data }: { initialData: Dash
             </ul>
           </section>
         )}
+        {LIVE_LESSONS_ENABLED && data.enrolled && <LiveLessonsCard included={withLessons} />}
         {data.enrolled && !hasLevel2 && <Level2Invitation className="mt-4 shrink-0" />}
         {pdfOpen && modulePdf && <PdfDialog pdf={modulePdf} languages={pdfLanguages[modulePdf.key]} onClose={() => setPdfOpen(false)} />}
       </div>

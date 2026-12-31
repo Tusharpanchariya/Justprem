@@ -47,7 +47,7 @@ export function KirtanRepertoireSection() {
               type="button"
               onClick={() => setFilter("all")}
               className={`px-4 py-2 text-xs uppercase tracking-wider font-medium transition-all ${
-                filter === "all" ? "bg-[#567262] text-ivory" : "bg-[#f4efe5] text-charcoal/70 hover:text-charcoal"
+                filter === "all" ? "bg-[#3f604b] text-ivory" : "bg-[#f4efe5] text-charcoal/70 hover:text-charcoal"
               }`}
             >
               All 10 Songs
@@ -122,7 +122,7 @@ export function KirtanRepertoireSection() {
                     </span>
                     <span
                       className={`text-[10px] uppercase tracking-wider px-2.5 py-0.5 rounded font-medium ${
-                        isMajor ? "bg-[#567262]/10 text-[#567262]" : "bg-[#ad684d]/10 text-[#ad684d]"
+                        isMajor ? "bg-[#3f604b]/10 text-[#3f604b]" : "bg-[#ad684d]/10 text-[#ad684d]"
                       }`}
                     >
                       {song.key} · {song.scaleType}
