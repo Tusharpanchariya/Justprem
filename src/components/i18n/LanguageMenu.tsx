@@ -46,7 +46,7 @@ export function LanguageMenu({ className = "", icon = false, up = false, request
       </button>
       {open && (
         <div
-          className={`absolute z-50 max-h-[min(36rem,75vh)] min-w-56 overflow-y-auto overscroll-contain border border-[#E5E8E2] bg-white py-1.5 text-[#252B28] shadow-xl ${icon ? "rounded-xl" : ""} ${
+          className={`absolute z-50 max-h-[min(42rem,78vh)] min-w-56 overflow-y-auto overscroll-contain border border-[#E5E8E2] bg-white py-1.5 text-[#252B28] shadow-xl ${icon ? "rounded-xl" : ""} ${
             up ? "bottom-full left-0 mb-2" : "right-0 top-full mt-2"
           }`}
         >
@@ -77,7 +77,7 @@ export function LanguageMenu({ className = "", icon = false, up = false, request
             </div>
           ))}
           {request && VOICES_ENABLED && (
-            <div className="mt-1.5 border-t border-[#E5E8E2] pt-1.5">
+            <div className="sticky -bottom-1.5 mt-1.5 border-t border-[#E5E8E2] bg-white py-1.5">
               <Link href="/student/help#language" onClick={() => setOpen(false)} className="flex min-h-11 items-center px-4 text-sm font-medium text-[#31594D] transition-colors hover:bg-[#EAEFEA]">
                 Request another language
               </Link>
