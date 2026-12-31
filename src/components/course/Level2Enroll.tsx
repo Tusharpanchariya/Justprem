@@ -16,7 +16,7 @@ export function Level2Enroll({ courseId = LEVEL_2_ID, dark = true }: { courseId?
     <>
       {notice && <EnrollmentNotice message={notice} onDismiss={clearNotice} />}
       <div className="space-y-3">
-        <button type="button" onClick={() => void enroll()} disabled={checking} className={`${BUTTON} ${dark ? "bg-[#efd09a] text-forest hover:bg-ivory" : "bg-[#3f604b] text-ivory hover:bg-forest"}`}>
+        <button type="button" onClick={() => void enroll()} disabled={checking} className={`${BUTTON} ${dark ? "bg-[#efd09a] text-forest hover:bg-ivory" : "bg-[#14281b] text-ivory hover:bg-forest"}`}>
           {checking ? "One moment…" : <>Register now ·&nbsp;<CourseAmount courseId={courseId} /></>}
         </button>
         {hasInstallments(courseId) && (

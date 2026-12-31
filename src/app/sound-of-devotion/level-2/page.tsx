@@ -54,11 +54,11 @@ export default function SoundOfDevotionLevel2Page() {
             <div className="mt-auto"><Level2Enroll courseId={LEVEL_2_RECORDED_ID} dark={false} /></div>
           </section>
 
-          <section aria-labelledby="level-2-lessons" className="flex flex-col bg-[#3f604b] p-7 text-ivory md:p-10">
+          <section aria-labelledby="level-2-lessons" className="flex flex-col bg-[#14281b] p-7 text-ivory md:p-10">
             <h3 id="level-2-lessons" className="font-serif text-3xl leading-tight">{lessons.title}</h3>
             <p className="mt-3 text-base leading-7 text-ivory/90">{lessons.description}</p>
-            <p className="mt-7 font-serif text-5xl text-[#efd09a] md:text-6xl"><CoursePrice courseId={LEVEL_2_ID} oldClassName="text-3xl text-ivory/70" /></p>
-            <CourseOfferNote courseId={LEVEL_2_ID} className="mt-3 text-sm text-[#efd09a]" />
+            <p className="mt-7 font-serif text-5xl text-[#d59a6c] md:text-6xl"><CoursePrice courseId={LEVEL_2_ID} oldClassName="text-3xl text-ivory/70" /></p>
+            <CourseOfferNote courseId={LEVEL_2_ID} className="mt-3 text-sm text-[#d59a6c]" />
             <InstallmentNote className="mt-2 text-sm text-ivory/90" />
             <IndiaNote courseId={LEVEL_2_ID} className="mt-2 text-sm text-ivory/90" />
             <Level1Included dark />

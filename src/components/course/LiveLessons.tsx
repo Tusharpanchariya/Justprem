@@ -2,29 +2,28 @@ import Image from "next/image";
 import Link from "next/link";
 import { formatEUR, LIVE_LESSON } from "@/lib/coursePricing";
 
-// Real photos: an online lesson at the teacher's home, and a Just Prem harmonium.
-const PICTURES = {
-  lesson: { src: "/course_images/live-lesson-room.jpg", alt: "A real online lesson: a laptop on a green stool, and a hand on the bellows of a purple harmonium" },
-  harmonium: { src: "/course_images/live-lesson-harmonium.jpg", alt: "Hands playing a purple Just Prem harmonium outdoors" },
+// Real, public domain (CC0) photographs: Monika Murren (path) and Brodie Vissers (water), both from magdeleine.co.
+const FOREST = {
+  path: { src: "/course_images/lesson-forest-path.jpg", alt: "Sunlight falling through a deep green forest onto a quiet path", place: "object-[42%_50%]" },
+  water: { src: "/course_images/lesson-forest-water.jpg", alt: "Green branches over still, clear water in a forest", place: "object-[48%_50%]" },
 };
 
 /** One-to-one lessons, shown inside a course page. Level 1 adds them for a price; Level 2 has them included. */
 export function LiveLessons({ included = false }: { included?: boolean }) {
-  const picture = included ? PICTURES.harmonium : PICTURES.lesson;
+  const picture = included ? FOREST.water : FOREST.path;
   return (
     <section id="live-lessons" aria-labelledby="live-lessons-title">
-      <div className="relative flex aspect-[3/4] flex-col justify-end overflow-hidden bg-[#3e3a20] p-3 sm:aspect-[10/9] sm:p-6">
-        <Image src={picture.src} alt={picture.alt} fill sizes="(min-width: 896px) 848px, 100vw" className="object-cover" />
-        <div className={`relative rounded-3xl border border-white/25 bg-[#3a3b1f]/60 p-6 text-white shadow-[inset_0_1px_0_rgba(255,255,255,.25)] backdrop-blur-xl sm:p-8 ${included ? "" : "sm:ml-auto sm:w-[68%]"}`}>
-          <h2 id="live-lessons-title" className="text-balance font-serif text-3xl leading-tight sm:text-4xl">Sit with your teacher, one to one</h2>
-          <div className="mt-5 flex flex-wrap items-baseline gap-x-4 gap-y-1 border-t border-white/25 pt-4">
-            <p className="font-serif text-3xl">{included ? "Included" : formatEUR(LIVE_LESSON.priceEUR)}</p>
-            <p className="text-base">
-              {included ? `${LIVE_LESSON.includedInLevel2} lessons, ` : `₹${LIVE_LESSON.priceINR.toLocaleString("en-IN")} in India, `}
-              {LIVE_LESSON.minutes} minutes each
-            </p>
-          </div>
-        </div>
+      <div className="relative isolate flex min-h-[38rem] flex-col justify-between overflow-hidden bg-[#0d1a12] p-6 text-[#ebe6d8] sm:min-h-[36rem] sm:p-10">
+        <Image src={picture.src} alt={picture.alt} fill sizes="(min-width: 896px) 896px, 180vw" className={`-z-20 object-cover ${picture.place}`} />
+        <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(to_bottom,rgba(8,18,11,.72),rgba(8,18,11,.28)_48%,rgba(8,18,11,.1)_62%,rgba(8,18,11,.86))]" />
+        <h2 id="live-lessons-title" className="font-serif uppercase leading-[.98]">
+          <span className="block text-3xl text-[#d59a6c] sm:text-4xl">One to one</span>{" "}
+          <span className="mt-2 block max-w-[9ch] text-[2.75rem] sm:max-w-[13ch] sm:text-[5.25rem]">Sit with your teacher</span>
+        </h2>
+        <p className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+          <span className="font-serif text-4xl text-[#d59a6c]">{included ? "Included" : formatEUR(LIVE_LESSON.priceEUR)}</span>
+          <span className="text-base">{included ? `${LIVE_LESSON.includedInLevel2} lessons, ${LIVE_LESSON.minutes} minutes each` : `₹${LIVE_LESSON.priceINR.toLocaleString("en-IN")} in India, ${LIVE_LESSON.minutes} minutes each`}</span>
+        </p>
       </div>
       <p className="mt-6 max-w-2xl text-base leading-7 text-charcoal/80">
         {included
@@ -43,8 +42,8 @@ export function LiveLessons({ included = false }: { included?: boolean }) {
 export function LiveLessonsCard({ included }: { included: boolean }) {
   return (
     <section aria-label="One-to-one lessons" className="grid shrink-0 overflow-hidden bg-[var(--jp-surface)] md:grid-cols-[2fr_3fr]">
-      <div className="relative min-h-52">
-        <Image src={PICTURES.lesson.src} alt="" fill sizes="(min-width: 768px) 40vw, 100vw" className="object-cover" />
+      <div className="relative min-h-52 bg-[#0d1a12]">
+        <Image src={included ? FOREST.water.src : FOREST.path.src} alt="" fill sizes="(min-width: 768px) 40vw, 100vw" className="object-cover" />
       </div>
       <div className="p-6 sm:p-8">
         <h2 className="font-serif text-2xl leading-tight text-[var(--jp-ink)]">A lesson with your teacher, one to one</h2>
