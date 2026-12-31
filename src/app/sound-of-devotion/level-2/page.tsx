@@ -62,6 +62,7 @@ export default function SoundOfDevotionLevel2Page() {
             <ul className="my-8 space-y-3 border-t border-white/20 pt-7 text-base leading-7 text-ivory/90">
               {lessons.details.map((detail) => <li key={detail}>{detail}</li>)}
             </ul>
+            {!LIVE_LESSONS_ENABLED && <p className="mb-8 text-base leading-7 text-ivory/90">After you register, we write to you, and you find the times of your 4 lessons together with your teacher.</p>}
             <div className="mt-auto"><Level2Enroll /></div>
           </section>
         </div>
