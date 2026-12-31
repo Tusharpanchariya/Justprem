@@ -58,8 +58,11 @@ const price = (zone: string) => (sameZone(zone) === "Asia/Kolkata" ? formatMoney
 
 export type LessonNews = "asked" | "accepted" | "offered" | "agreed" | "refused" | "declined" | "booked" | "moving" | "taken_back" | "zoom" | "homework" | "tomorrow" | "unpaid" | "unanswered" | "cancelled";
 
+/** `before` is the time a booked lesson had until now. `by` is who made the change in the panel, when somebody did. */
+export type LessonChange = { before?: string; by?: "owner" | "teacher" };
+
 /** Who hears what. Every email is written here, so the words are easy to find. */
-export async function sendLessonMail(news: LessonNews, lesson: LessonForMail, student: Person, teacher: Teacher, before?: string) {
+export async function sendLessonMail(news: LessonNews, lesson: LessonForMail, student: Person, teacher: Teacher, { before, by }: LessonChange = {}) {
   const name = firstNameOf(student.name);
   const theirs = lessonDay(lesson.starts_at, lesson.zone);
   const ours = lessonDay(lesson.starts_at, TEACHER_ZONE);
@@ -94,18 +97,43 @@ export async function sendLessonMail(news: LessonNews, lesson: LessonForMail, st
     cancelled: { subject: `Lesson cancelled: ${student.name}, ${ours}`, heading: "A lesson is cancelled", paragraphs: [`The lesson with ${student.name} on ${ours} does not take place, because the payment went back or the course was closed. Please take it out of your calendar.`], button: panel },
     booked: { subject: `Lesson booked: ${student.name}, ${ours}`, heading: "A lesson is booked", paragraphs: [`${student.name} (${student.email}), ${ours}, ${LIVE_LESSON.minutes} minutes.`, ...wish, lesson.zoom_url ? `Zoom: ${lesson.zoom_url}` : "There is no Zoom link yet. Please add it in the panel, then the student gets it by email."], button: panel, ...calendar(`Lesson with ${student.name}`) },
     tomorrow: { subject: `Your lesson with ${student.name}: ${ours}`, heading: "A lesson is coming", paragraphs: [`${student.name}, ${ours}.`, ...wish, lesson.zoom_url ? `Zoom: ${lesson.zoom_url}` : "There is no Zoom link yet. Please add it in the panel."], button: panel },
+    unanswered: { subject: `No answer in time: ${student.name}, ${ours}`, heading: "A request ran out", paragraphs: [`${student.name} (${student.email}) asked for a lesson on ${ours}, and the time came before an answer. The student was told to choose another time.`, "A few kind words from you would be nice."], button: panel },
+    // A payment that came late, when the time was no longer free.
+    moving: { subject: `Paid, but without a time: ${student.name}`, heading: "A lesson needs a new time", paragraphs: [`${student.name} (${student.email}) paid for the lesson on ${ours}, but that time is no longer free. Please offer a new time under Requests.`], button: panel },
+  };
+  // The owner changed something for another teacher, so that teacher hears of it.
+  const changed = "Shoorasena Das changed this for you in the panel.";
+  const byOwner: Partial<Record<LessonNews, Words>> = {
+    accepted: { subject: `Yes to ${student.name}, ${ours}`, heading: "A request was accepted for you", paragraphs: [`${student.name}, ${ours}. The lesson is booked as soon as it is paid.`, changed], button: panel },
+    declined: { subject: `No to ${student.name}, ${ours}`, heading: "A request was declined for you", paragraphs: [`${student.name}, ${ours}. The time is free again.`, changed], button: panel },
+    offered: { subject: `New time offered to ${student.name}: ${ours}`, heading: "A new time was offered", paragraphs: [`${student.name} was asked if ${ours} fits.`, ...(before ? [`It takes the place of your lesson on ${lessonDay(before, TEACHER_ZONE)}. Please take the old time out of your calendar.`] : []), "You get an email as soon as they answer.", changed], button: panel },
+    moving: { subject: `Your lesson does not take place at this time: ${student.name}, ${ours}`, heading: "Your lesson needs a new time", paragraphs: [`The lesson with ${student.name} on ${ours} does not take place at that time. Please take it out of your calendar.`, "It is not lost. It waits for a new time under Requests.", changed], button: panel },
+    zoom: { subject: `New Zoom link: ${student.name}, ${ours}`, heading: "Your lesson has a new Zoom link", paragraphs: [`${student.name}, ${ours}.`, `Zoom: ${lesson.zoom_url}`, changed], button: panel, ...calendar(`Lesson with ${student.name}`) },
+  };
+  // The owner's copy for the lessons of the other teachers.
+  const both = `${student.name} with ${teacher.name}`;
+  const toOwner: Partial<Record<LessonNews, Words>> = {
+    booked: { subject: `Booked: ${both}, ${ours}`, heading: "A lesson is booked", paragraphs: [`${both}, ${ours}.`, ...(lesson.zoom_url ? [] : [`${teacher.name} has no Zoom link for it yet.`])], button: panel },
+    ...(before ? { offered: { subject: `Moved: ${both}`, heading: "A lesson is moved", paragraphs: [`${both}. ${teacher.name} offers ${ours} in place of ${lessonDay(before, TEACHER_ZONE)}. It is booked again when the student says yes.`], button: panel } } : {}),
+    moving: { subject: `Needs a new time: ${both}`, heading: "A lesson needs a new time", paragraphs: [`${both}. The lesson on ${ours} does not take place at that time, and has no new time yet.`], button: panel },
+    cancelled: { subject: `Cancelled: ${both}, ${ours}`, heading: "A lesson is cancelled", paragraphs: [`${both}. The lesson on ${ours} does not take place, because the payment went back or the course was closed.`], button: panel },
   };
 
   const mails = [];
   const student_ = toStudent[news];
   if (student_) mails.push(academyMail({ to: student.email, ...student_, subject: oneLine(student_.subject) }));
-  const team = toTeam[news];
+  // Nobody gets an email about what they have just done themselves in the panel.
+  const team = by === "owner" && !teacher.is_main ? (byOwner[news] ?? toTeam[news]) : by && news === "moving" ? undefined : toTeam[news];
   if (team) for (const to of await teacherRecipients(teacher)) mails.push(academyMail({ to, signed: false, replyTo: student.email, ...team, subject: oneLine(team.subject) }));
+  // Without an own address the teacher's email went to the owner already.
+  const copy = !teacher.is_main && teacher.email && by !== "owner" ? toOwner[news] : undefined;
+  if (copy) for (const to of await ownerRecipients()) mails.push(academyMail({ to, signed: false, replyTo: teacher.email, ...copy, subject: oneLine(copy.subject) }));
   return mails.length ? sendTransactionalEmails(mails) : null;
 }
 
 /** The main teacher without an own address hears of everything at the team addresses. */
-const teacherRecipients = async (teacher: Teacher) => teacher.email ? [teacher.email] : (await getAcademySettings().catch(() => null))?.studentRecipients ?? [TEAM_EMAIL];
+const ownerRecipients = async () => (await getAcademySettings().catch(() => null))?.studentRecipients ?? [TEAM_EMAIL];
+const teacherRecipients = async (teacher: Teacher) => teacher.email ? [teacher.email] : ownerRecipients();
 
 export async function sendMessageMail(student: Person, teacher: Teacher, body: string, fromTeacher: boolean) {
   const mails = fromTeacher

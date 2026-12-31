@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { DIGITAL_POLICY_VERSION } from "@/lib/academy/courseCheckout";
-import { isZone, sendLessonMail, sendMessageMail, type LessonForMail, type LessonNews, type Teacher } from "@/lib/academy/liveLessonMail";
+import { isZone, sendLessonMail, sendMessageMail, type LessonChange, type LessonForMail, type LessonNews, type Teacher } from "@/lib/academy/liveLessonMail";
 import { hasIncludedLessons, isLevel2, LESSON_TERMS, LEVEL_1_ID, LIVE_LESSON, LIVE_LESSON_ID } from "@/lib/coursePricing";
 import { studentPeople } from "@/lib/student/studentPeople";
 import { createZoomMeeting, deleteZoomMeeting, moveZoomMeeting, zoomConnected } from "@/lib/zoom";
@@ -49,17 +49,17 @@ async function teacherById(db: SupabaseClient, id: string) {
 
 /** Whose lessons a person may see and change: every teacher's, or only their own. */
 export type Scope = "all" | { teacherId: string };
+const by = (scope: Scope): LessonChange => ({ by: scope === "all" ? "owner" : "teacher" });
 /** Stops a teacher at the lessons of another one. */
 export async function ownLesson(db: SupabaseClient, scope: Scope, id: string) {
   if (scope !== "all" && (await lessonById(db, id)).teacher_id !== scope.teacherId) throw new LessonError(NOT_ANY_MORE);
 }
 
-/** `before` is the time a booked lesson had until now. */
-const news = async (db: SupabaseClient, kind: LessonNews, lesson: Lesson, before?: string) => {
+const news = async (db: SupabaseClient, kind: LessonNews, lesson: Lesson, how: LessonChange = {}) => {
   const [people, teacher] = await Promise.all([studentPeople(db, [lesson.user_id]), teacherById(db, lesson.teacher_id)]);
   const person = people.get(lesson.user_id);
   if (!person?.email) return;
-  const result = await sendLessonMail(kind, lesson, person, teacher, before).catch((error) => ({ ok: false, errors: [String(error)] }));
+  const result = await sendLessonMail(kind, lesson, person, teacher, how).catch((error) => ({ ok: false, errors: [String(error)] }));
   if (result && !result.ok) console.error("Lesson email:", kind, lesson.id, result.errors.join("; "));
 };
 
@@ -146,7 +146,7 @@ export async function askForLesson(db: SupabaseClient, userId: string, courseIds
 }
 
 /** The lesson gets its Zoom link and both get their emails. A lesson that is booked already changes nothing. */
-async function book(db: SupabaseClient, lesson: Lesson) {
+async function book(db: SupabaseClient, lesson: Lesson, how?: LessonChange) {
   const minutes = Math.round((Date.parse(lesson.ends_at) - Date.parse(lesson.starts_at)) / 60_000);
   let link: Pick<Lesson, "zoom_url" | "zoom_id"> | null = null;
   const teacher = await teacherById(db, lesson.teacher_id);
@@ -164,7 +164,7 @@ async function book(db: SupabaseClient, lesson: Lesson) {
   }
   if (!link && !lesson.zoom_url && teacher.zoom_url) link = { zoom_url: teacher.zoom_url, zoom_id: null };
   const booked = link ? await change(db, lesson.id, ["booked"], link) : lesson;
-  await news(db, "booked", booked);
+  await news(db, "booked", booked, how);
 }
 
 const payUntil = (startsAt: string) => {
@@ -324,36 +324,43 @@ export async function saveTeacher(db: SupabaseClient, teacher: Pick<Teacher, "id
   await must(db.from("live_teachers").upsert({ ...teacher, active: old?.is_main || teacher.active }).select("id"));
 }
 
-export async function acceptLesson(db: SupabaseClient, id: string, reply: string) {
+export async function acceptLesson(db: SupabaseClient, scope: Scope, id: string, reply: string) {
   await letGo(db);
   const lesson = await lessonById(db, id);
   const next = await change(db, id, ["asked"], { ...agreed(lesson), reply });
-  if (next.status === "booked") return book(db, next);
-  await news(db, "accepted", next);
+  if (next.status === "booked") return book(db, next, by(scope));
+  await news(db, "accepted", next, by(scope));
 }
 
 /** Another time for a request, for a lesson without a time, or for a booked one. The student says yes or no. */
-export async function offerTime(db: SupabaseClient, id: string, startsAt: string, reply: string) {
+export async function offerTime(db: SupabaseClient, scope: Scope, id: string, startsAt: string, reply: string) {
   if (!(Date.parse(startsAt) > Date.now() + HOUR)) throw new LessonError("Please choose a time that is still to come.");
   const ends_at = new Date(Date.parse(startsAt) + LIVE_LESSON.minutes * 60_000).toISOString();
   const old = await lessonById(db, id);
-  await news(db, "offered", await change(db, id, ["asked", "offered", "moving", "booked"], { status: "offered", starts_at: startsAt, ends_at, reply, pay_until: null }), old.status === "booked" ? old.starts_at : undefined);
+  await news(db, "offered", await change(db, id, ["asked", "offered", "moving", "booked"], { status: "offered", starts_at: startsAt, ends_at, reply, pay_until: null }), { ...by(scope), before: old.status === "booked" ? old.starts_at : undefined });
 }
 
 /** No to a request. A lesson that is paid or included stays with the student and waits for a new time. */
-export async function declineLesson(db: SupabaseClient, id: string, reply: string) {
+export async function declineLesson(db: SupabaseClient, scope: Scope, id: string, reply: string) {
   const lesson = await lessonById(db, id);
   if (["booked", "moving"].includes(lesson.status) || lesson.paid_at) {
     if (Date.parse(lesson.starts_at) < Date.now()) throw new LessonError("This lesson has started already.");
-    return news(db, "moving", await change(db, id, ["booked", "offered"], { status: "moving", reply }));
+    return news(db, "moving", await change(db, id, ["booked", "offered"], { status: "moving", reply }), by(scope));
   }
-  await news(db, "declined", await change(db, id, ["asked", "offered", "accepted"], { status: "declined", reply }));
+  await news(db, "declined", await change(db, id, ["asked", "offered", "accepted"], { status: "declined", reply }), by(scope));
 }
 
-export async function setZoomLink(db: SupabaseClient, id: string, zoom_url: string) {
-  await news(db, "zoom", await change(db, id, ["booked"], { zoom_url, zoom_id: null }));
+export async function setZoomLink(db: SupabaseClient, scope: Scope, id: string, zoom_url: string) {
+  await news(db, "zoom", await change(db, id, ["booked"], { zoom_url, zoom_id: null }), by(scope));
 }
-export const setRoom = (db: SupabaseClient, teacherId: string, zoom_url: string) => must(db.from("live_teachers").update({ zoom_url }).eq("id", teacherId).select("id"));
+/** Booked lessons that still wait for a link get the new room at once, and their students hear of it. */
+export async function setRoom(db: SupabaseClient, scope: Scope, teacherId: string, zoom_url: string) {
+  await must(db.from("live_teachers").update({ zoom_url }).eq("id", teacherId).select("id"));
+  if (!zoom_url) return;
+  const now = new Date().toISOString();
+  const waiting = await must(db.from("live_lessons").update({ zoom_url, updated_at: now }).eq("teacher_id", teacherId).eq("status", "booked").is("zoom_url", null).gt("ends_at", now).select("*"));
+  for (const lesson of waiting as unknown as Lesson[]) await news(db, "zoom", lesson, by(scope));
+}
 
 export async function giveHomework(db: SupabaseClient, id: string, homework: string[]) {
   await news(db, "homework", await change(db, id, ["booked"], { homework, homework_done: [] }));

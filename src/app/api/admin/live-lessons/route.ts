@@ -69,16 +69,16 @@ export async function POST(request: Request) {
       if (scope !== "all") return refuse("Only the owner changes the teachers.", 403);
       await saveTeacher(db, { id: input.id, name: input.name, teaches: input.teaches, email: input.email, active: input.active });
     } else if (input.action === "times") await setTimes(db, whose, input.add, input.remove);
-    else if (input.action === "room") await setRoom(db, whose, input.link);
+    else if (input.action === "room") await setRoom(db, scope, whose, input.link);
     else if (input.action === "message") {
       if (scope !== "all" && !(await knowsStudent(db, whose, input.userId))) return refuse("This student has no lesson with you.", 403);
       await writeMessage(db, input.userId, whose, input.body, true);
     } else {
       await ownLesson(db, scope, input.id);
-      if (input.action === "accept") await acceptLesson(db, input.id, input.reply);
-      else if (input.action === "offer") await offerTime(db, input.id, input.startsAt, input.reply);
-      else if (input.action === "decline") await declineLesson(db, input.id, input.reply);
-      else if (input.action === "zoom") await setZoomLink(db, input.id, input.link);
+      if (input.action === "accept") await acceptLesson(db, scope, input.id, input.reply);
+      else if (input.action === "offer") await offerTime(db, scope, input.id, input.startsAt, input.reply);
+      else if (input.action === "decline") await declineLesson(db, scope, input.id, input.reply);
+      else if (input.action === "zoom") await setZoomLink(db, scope, input.id, input.link);
       else await giveHomework(db, input.id, input.lines);
     }
     return NextResponse.json(await teacherLessons(db, scope));
