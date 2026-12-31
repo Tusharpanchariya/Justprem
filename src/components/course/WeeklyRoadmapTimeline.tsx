@@ -36,7 +36,7 @@ export function WeeklyRoadmapTimeline() {
               onClick={() => setSelectedWeek(plan.week)}
               className={`px-4 py-3 shrink-0 text-left transition-all border ${
                 selectedWeek === plan.week
-                  ? "border-[#3f604b] bg-[#3f604b] text-ivory shadow-md"
+                  ? "border-[#35492f] bg-[#35492f] text-ivory shadow-md"
                   : "border-charcoal/15 bg-white/50 text-charcoal/70 hover:border-charcoal/30 hover:bg-white"
               }`}
             >
@@ -61,7 +61,7 @@ export function WeeklyRoadmapTimeline() {
                   WEEK 0{activePlan.week} OF 10
                 </span>
                 <span className="text-xs text-charcoal/60 font-mono flex items-center gap-1.5">
-                  <Clock className="w-3.5 h-3.5 text-[#3f604b]" />
+                  <Clock className="w-3.5 h-3.5 text-[#35492f]" />
                   {activePlan.practiceHours}
                 </span>
               </div>
@@ -74,8 +74,8 @@ export function WeeklyRoadmapTimeline() {
                 <strong>Curriculum Focus:</strong> {activePlan.focus}
               </p>
 
-              <div className="p-4 bg-white/80 border-l-2 border-[#3f604b] mb-6">
-                <p className="text-[10px] uppercase tracking-widest text-[#3f604b] font-semibold mb-1">
+              <div className="p-4 bg-white/80 border-l-2 border-[#35492f] mb-6">
+                <p className="text-[10px] uppercase tracking-widest text-[#35492f] font-semibold mb-1">
                   WEEKLY TANGIBLE OUTCOME:
                 </p>
                 <p className="text-xs md:text-sm text-charcoal leading-relaxed">
@@ -100,15 +100,15 @@ export function WeeklyRoadmapTimeline() {
 
               <div className="space-y-3 text-xs text-charcoal/80">
                 <div className="flex items-start gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-[#3f604b] shrink-0 mt-0.5" />
+                  <CheckCircle2 className="w-4 h-4 text-[#35492f] shrink-0 mt-0.5" />
                   <span>Modules: {activePlan.modulesCovered}</span>
                 </div>
                 <div className="flex items-start gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-[#3f604b] shrink-0 mt-0.5" />
+                  <CheckCircle2 className="w-4 h-4 text-[#35492f] shrink-0 mt-0.5" />
                   <span>Handbook: Read companion chapter & exercises</span>
                 </div>
                 <div className="flex items-start gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-[#3f604b] shrink-0 mt-0.5" />
+                  <CheckCircle2 className="w-4 h-4 text-[#35492f] shrink-0 mt-0.5" />
                   <span>Sadhana: Log daily 20 mins in your practice journal</span>
                 </div>
               </div>

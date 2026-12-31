@@ -61,13 +61,13 @@ export function BhaktiYogaOffers() {
           <h3 className={TITLE}>{level1.title}</h3>
           <p className="mt-6 text-sm leading-6 text-charcoal/70">{level1.description}</p>
           <p className="mt-10 font-serif text-5xl text-[#ad684d] md:text-6xl"><CoursePrice courseId={LEVEL_1_ID} oldClassName="text-3xl text-charcoal/50" /></p>
-          <CourseOfferNote courseId={LEVEL_1_ID} className="mt-3 text-sm text-[#3f604b]" />
+          <CourseOfferNote courseId={LEVEL_1_ID} className="mt-3 text-sm text-[#35492f]" />
           <IndiaNote courseId={LEVEL_1_ID} className="mt-2 text-sm text-charcoal/75" />
           <ul className={`${DETAILS} border-charcoal/15 text-charcoal/70`}>{items(level1.details)}</ul>
           <Link href={COURSES[LEVEL_1_ID].route} className={LIGHT_LINK}>View full curriculum ↗</Link>
         </article>
 
-        <article className={`${CARD} bg-[#3f604b] text-ivory`}>
+        <article className={`${CARD} bg-[#35492f] text-ivory`}>
           <CardLabel number="02" category={level2.category} dark />
           <h3 className={TITLE}>{level2.title}</h3>
           <p className="mt-6 text-sm leading-6 text-ivory/85">{level2.description}</p>
@@ -88,7 +88,7 @@ export function BhaktiYogaOffers() {
           <h3 className={TITLE}>{sixMonths.title}</h3>
           <p className="mt-6 text-sm leading-6 text-charcoal/70">{sixMonths.description}</p>
           <p className="mt-10 font-serif text-5xl text-[#ad684d] md:text-6xl"><LevelThreePrice /></p>
-          <p className="mt-3 text-sm text-[#3f604b]">{sixMonths.priceNote}</p>
+          <p className="mt-3 text-sm text-[#35492f]">{sixMonths.priceNote}</p>
           <p className={`${STATUS} border-[#ad684d] bg-[#ad684d] text-ivory shadow-sm`}><span aria-hidden="true" className="h-2 w-2 rounded-full bg-[#efd09a]" />{sixMonths.status}</p>
           <ul className={`${DETAILS} border-charcoal/15 text-charcoal/70`}>{items(sixMonths.details)}</ul>
           <Link href={COURSE_INTEREST_DETAILS[SIX_MONTH_ID].route} className={LIGHT_LINK}>Ask for your place in the circle ↗</Link>

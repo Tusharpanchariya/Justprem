@@ -160,7 +160,7 @@ export function CourseDashboardClient({ initialData: data }: { initialData: Dash
         {hasLevel2 && <Level2Strip withLessons={withLessons} />}
         <section
           aria-label="Continue"
-          className="flex shrink-0 flex-col overflow-hidden bg-gradient-to-br from-[#31594D] via-[#2A493F] to-[#1C2F29] text-[#F7F5EF] lg:flex-row-reverse"
+          className="flex shrink-0 flex-col overflow-hidden bg-gradient-to-br from-[#35492F] via-[#2B3C27] to-[#1C291A] text-[#F7F5EF] lg:flex-row-reverse"
         >
           <Link
             href={nextId ? lessonHref(nextId) : ENROLL_URL}
@@ -218,7 +218,7 @@ export function CourseDashboardClient({ initialData: data }: { initialData: Dash
             {(!data.enrolled || nextId) && (
               <Link
                 href={data.enrolled && nextId ? lessonHref(nextId) : ENROLL_URL}
-                className="inline-flex min-h-11 items-center justify-center gap-2 self-start bg-[#F0B27F] px-6 text-base font-medium text-[#1C2F29] transition-colors hover:bg-[#F7F5EF]"
+                className="inline-flex min-h-11 items-center justify-center gap-2 self-start bg-[#F0B27F] px-6 text-base font-medium text-[#1C291A] transition-colors hover:bg-[#F7F5EF]"
               >
                 {data.enrolled && <Play aria-hidden="true" className="h-4 w-4 fill-current" />}
                 {!data.enrolled
@@ -326,7 +326,7 @@ export function CourseDashboardClient({ initialData: data }: { initialData: Dash
                       aria-label={`${lesson.lesson_number} ${lesson.title}, ${waiting ? "not open yet" : lesson.status}`}
                       className="group block text-[var(--jp-ink)]"
                     >
-                      <span className="relative block aspect-video overflow-hidden bg-[#1C2F29]">
+                      <span className="relative block aspect-video overflow-hidden bg-[#1C291A]">
                         <LessonThumb
                           lessonId={lesson.id}
                           sizes="(min-width: 1024px) 248px, (min-width: 640px) 50vw, 100vw"
@@ -338,12 +338,12 @@ export function CourseDashboardClient({ initialData: data }: { initialData: Dash
                           </span>
                         </span>
                         {done && (
-                          <span className="absolute left-2 top-2 inline-flex items-center gap-1 bg-[#31594D] px-2 py-0.5 text-sm text-white">
+                          <span className="absolute left-2 top-2 inline-flex items-center gap-1 bg-[#35492F] px-2 py-0.5 text-sm text-white">
                             <Check aria-hidden="true" className="h-3.5 w-3.5" /> Done
                           </span>
                         )}
                         {lesson.id === nextId && data.enrolled && (
-                          <span className="absolute left-2 top-2 bg-[#F0B27F] px-2 py-0.5 text-sm font-medium text-[#1C2F29]">Up next</span>
+                          <span className="absolute left-2 top-2 bg-[#F0B27F] px-2 py-0.5 text-sm font-medium text-[#1C291A]">Up next</span>
                         )}
                         {lesson.duration_seconds > 0 && (
                           <span className="absolute bottom-2 right-2 bg-[#0a1a15]/80 px-1.5 text-sm tabular-nums text-white">

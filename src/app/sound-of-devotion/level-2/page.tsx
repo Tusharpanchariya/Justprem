@@ -31,7 +31,7 @@ export default function SoundOfDevotionLevel2Page() {
             <p className="text-[10px] uppercase tracking-[.22em] text-[#ad684d] md:text-xs">{course.category}</p>
             <h1 className="mt-6 font-serif text-[clamp(3.5rem,8vw,6rem)] leading-[.9] tracking-[-.04em]">{course.title}</h1>
             <p className="mt-7 max-w-lg text-base leading-7 text-charcoal/75 md:text-lg">Go deeper into the feeling behind the music. Take the recorded course on your own, or with a teacher beside you.</p>
-            <p className="mt-6 text-sm font-medium text-[#3f604b]">{course.status}</p>
+            <p className="mt-6 text-sm font-medium text-[#35492f]">{course.status}</p>
           </div>
           <div className="relative aspect-[4/3] overflow-hidden bg-sage">
             <Image src={getHarmoniumImageUrl("mainpage.JPG")} alt="Your teachers with their harmoniums" fill priority sizes="(max-width: 768px) 100vw, 45vw" className="object-cover object-center" />
@@ -44,7 +44,7 @@ export default function SoundOfDevotionLevel2Page() {
             <h3 id="level-2-recorded" className="font-serif text-3xl leading-tight">{recorded.title}</h3>
             <p className="mt-3 text-base leading-7 text-charcoal/75">{recorded.description}</p>
             <p className="mt-7 font-serif text-5xl text-[#ad684d] md:text-6xl"><CoursePrice courseId={LEVEL_2_RECORDED_ID} oldClassName="text-3xl text-charcoal/50" /></p>
-            <CourseOfferNote courseId={LEVEL_2_RECORDED_ID} className="mt-3 text-sm text-[#3f604b]" />
+            <CourseOfferNote courseId={LEVEL_2_RECORDED_ID} className="mt-3 text-sm text-[#35492f]" />
             <InstallmentNote courseId={LEVEL_2_RECORDED_ID} className="mt-2 text-sm text-charcoal/75" />
             <IndiaNote courseId={LEVEL_2_RECORDED_ID} className="mt-2 text-sm text-charcoal/75" />
             <Level1Included />
@@ -54,11 +54,11 @@ export default function SoundOfDevotionLevel2Page() {
             <div className="mt-auto"><Level2Enroll courseId={LEVEL_2_RECORDED_ID} dark={false} /></div>
           </section>
 
-          <section aria-labelledby="level-2-lessons" className="flex flex-col bg-[#14281b] p-7 text-ivory md:p-10">
+          <section aria-labelledby="level-2-lessons" className="flex flex-col bg-[#35492f] p-7 text-ivory md:p-10">
             <h3 id="level-2-lessons" className="font-serif text-3xl leading-tight">{lessons.title}</h3>
             <p className="mt-3 text-base leading-7 text-ivory/90">{lessons.description}</p>
-            <p className="mt-7 font-serif text-5xl text-[#d59a6c] md:text-6xl"><CoursePrice courseId={LEVEL_2_ID} oldClassName="text-3xl text-ivory/70" /></p>
-            <CourseOfferNote courseId={LEVEL_2_ID} className="mt-3 text-sm text-[#d59a6c]" />
+            <p className="mt-7 font-serif text-5xl text-[#efd09a] md:text-6xl"><CoursePrice courseId={LEVEL_2_ID} oldClassName="text-3xl text-ivory/70" /></p>
+            <CourseOfferNote courseId={LEVEL_2_ID} className="mt-3 text-sm text-[#efd09a]" />
             <InstallmentNote className="mt-2 text-sm text-ivory/90" />
             <IndiaNote courseId={LEVEL_2_ID} className="mt-2 text-sm text-ivory/90" />
             <Level1Included dark />

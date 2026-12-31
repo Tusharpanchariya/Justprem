@@ -57,21 +57,21 @@ button, a, input, select, textarea {
   --jp-bg-secondary: #F0F1EC;
   --jp-surface: #FFFFFF;
   --jp-surface-soft: #F0F1EC;
-  --jp-sidebar: #243A33;
-  --jp-sidebar-active: #31594D;
+  --jp-sidebar: #202E1D;
+  --jp-sidebar-active: #35492F;
   --jp-sidebar-text: #F7F7F3;
   --jp-border: #E5E8E2;
   --jp-ink: #252B28;
   --jp-muted: #6B746E;
-  --jp-accent: #31594D;
+  --jp-accent: #35492F;
   --jp-accent-ink: var(--jp-accent);
   --jp-on-accent: #FFFFFF;
   --jp-on-active: #FFFFFF;
-  --jp-deep: #243A33;
+  --jp-deep: #202E1D;
   --jp-copper: #B98559;
   --jp-copper-ink: #8C5E37;
   --jp-terracotta: #A9634C;
-  --jp-sage: #EAEFEA;
+  --jp-sage: #EBEFE5;
   --jp-danger-bg: #FDF3F2;
   --jp-danger-border: #E8C5C1;
   --jp-danger-text: #8F3229;
@@ -98,14 +98,14 @@ button, a, input, select, textarea {
   --jp-surface: #1F2B26;
   --jp-surface-soft: #26342E;
   --jp-sidebar: #111916;
-  --jp-sidebar-active: #31594D;
+  --jp-sidebar-active: #35492F;
   --jp-sidebar-text: #F7F7F3;
   --jp-border: #2F3E38;
   --jp-ink: #F2F3EE;
   --jp-muted: #A9B3AD;
-  --jp-accent: #82A898;
+  --jp-accent: #90AB85;
   --jp-on-accent: #111916;
-  --jp-deep: #243A33;
+  --jp-deep: #202E1D;
   --jp-copper: #C9966B;
   --jp-copper-ink: #DEC09F;
   --jp-terracotta: #D18E77;
@@ -415,7 +415,7 @@ button, a, input, select, textarea {
   inset: -0.75rem;
   width: calc(100% + 1.5rem);
   height: calc(100% + 1.5rem);
-  background: linear-gradient(115deg, #d6864d, #dba9a0 38%, #dbe5df 62%, #3f604b);
+  background: linear-gradient(115deg, #d6864d, #dba9a0 38%, #dbe5df 62%, #35492f);
   filter: blur(28px) saturate(1.7);
   opacity: 0.6;
   pointer-events: none;
@@ -428,7 +428,7 @@ button, a, input, select, textarea {
   from { box-shadow: 0 0 0 0 rgb(214 134 77 / 0.55); }
   70%, to { box-shadow: 0 0 0 1.75rem rgb(214 134 77 / 0); }
 }
-.jp-player-bar { background: linear-gradient(90deg, #0a1a15, #243a33 55%, #3f2a1f); }
+.jp-player-bar { background: linear-gradient(90deg, #0a1a15, #202E1D 55%, #3f2a1f); }
 :fullscreen .jp-player-bar { background: rgb(10 26 21 / 0.82); }
 .jp-player-end { background: linear-gradient(135deg, rgb(142 82 57 / 0.78), rgb(10 26 21 / 0.82)); }
 .jp-player-wait {

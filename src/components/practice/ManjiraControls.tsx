@@ -18,7 +18,7 @@ export function ManjiraControls({ config, onChange }: ManjiraControlsProps) {
           <Bell className="w-3.5 h-3.5 text-[#ad684d]" />
           Manjira Accompaniment
         </span>
-        <span className="text-[11px] font-semibold text-[#3f604b]">
+        <span className="text-[11px] font-semibold text-[#35492f]">
           {config.soundType === "bright" ? "Kansya (Bronze Chime)" : "Peetal (Warm Brass)"}
         </span>
       </div>

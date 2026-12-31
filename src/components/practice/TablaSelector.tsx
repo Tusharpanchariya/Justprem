@@ -40,7 +40,7 @@ export function TablaSelector({
               {currentTaal.name} ({currentTaal.vibhagStructure})
             </strong>
           </label>
-          <span className="text-[11px] font-semibold text-[#3f604b]">
+          <span className="text-[11px] font-semibold text-[#35492f]">
             {currentTaal.totalMatras} Matras
           </span>
         </div>
