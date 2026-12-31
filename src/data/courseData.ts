@@ -534,19 +534,19 @@ export const INSTRUCTORS: Instructor[] = [
 export const FAQS = [
   {
     question: "Do I need any musical experience?",
-    answer: "No. The course begins with the basics and goes step by step to your first kirtans.",
+    answer: "No, you don’t have to be musical. If you feel drawn to music, that is all you need to bring. We begin with the very first note, and step by step it leads you to your first kirtans.",
   },
   {
     question: "Which harmonium do I need?",
-    answer: "Any standard harmonium of 2.5 to 3.5 octaves works, including a travel or folding one.",
+    answer: "Any harmonium will work, big or small, also a travel or folding one. If you have one at home, it is the right one to begin with.",
   },
   {
     question: "What if I am shy about singing?",
-    answer: "You are welcome. The course starts with simple listening and voice practice, at your own pace.",
+    answer: "Then this course is for you, and you are most welcome. You learn at home, where nobody is listening and nobody judges. Here you can free your voice, gently and in your own time.",
   },
   {
     question: "How long can I watch the lessons?",
-    answer: "For life. Watch whenever it suits you, and come back to any lesson.",
+    answer: "The lessons are yours for life. Watch them whenever it suits you, and come back as often as your heart wants to sing.",
   },
 ];
 
