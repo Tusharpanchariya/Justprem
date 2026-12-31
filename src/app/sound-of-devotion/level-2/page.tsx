@@ -32,7 +32,7 @@ export default function SoundOfDevotionLevel2Page() {
             <p className="text-[10px] uppercase tracking-[.22em] text-[#ad684d] md:text-xs">{course.category}</p>
             <h1 className="mt-6 font-serif text-[clamp(3.5rem,8vw,6rem)] leading-[.9] tracking-[-.04em]">{course.title}</h1>
             <p className="mt-7 max-w-lg text-base leading-7 text-charcoal/75 md:text-lg">Go deeper into the feeling behind the music. Take the recorded course on your own, or with a teacher beside you.</p>
-            <OpeningNote className="mt-6 text-sm font-medium text-[#1b4648]" />
+            <OpeningNote className="mt-6 text-lg font-medium text-[#1b4648]" />
           </div>
           <div className="relative aspect-[4/3] overflow-hidden bg-sage">
             <Image src={getHarmoniumImageUrl("mainpage.JPG")} alt="Your teachers with their harmoniums" fill priority sizes="(max-width: 768px) 100vw, 45vw" className="object-cover object-center" />

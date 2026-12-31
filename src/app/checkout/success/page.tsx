@@ -4,7 +4,9 @@ import { useLanguage } from "@/components/i18n/LanguageProvider";
 import { useCart } from "@/lib/context/CartContext";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { BOOK_ID, formatEUR, isCourseProduct, LEVEL_1_ID } from "@/lib/coursePricing";
+import { OpeningDay } from "@/components/course/OpeningNote";
+import { useLivePrices } from "@/hooks/useLivePrices";
+import { BOOK_ID, formatEUR, isCourseProduct, isLevel2, LEVEL_1_ID, level2IsLive } from "@/lib/coursePricing";
 import { wiseLinkFor } from "@/lib/wiseLinks";
 import { courseHome } from "@/lib/academy/courseHome";
 
@@ -58,6 +60,9 @@ function CheckoutSuccessContent() {
   const byEmail = searchParams.get("by_email") === "1";
   const courseOnly = Boolean(paidCourse) && searchParams.get("more") !== "1";
   const gift = searchParams.get("gift");
+  const { now } = useLivePrices();
+  /** Level 2 can be paid before the day it goes live. */
+  const early = Boolean(courseId) && isLevel2(courseId!) && !level2IsLive(now);
   /** A course that waits for a bank transfer: there is nothing to ship. */
   const reservedCourse = languages && paymentMethod === "wise" && !payLater && courseId && isCourseProduct(courseId) && searchParams.get("more") !== "1";
 
@@ -153,7 +158,7 @@ function CheckoutSuccessContent() {
               </div>
               <p className="text-xs text-charcoal/60 italic">
                 {payLater ? "We start preparing your harmonium now. An email tells you everything about our collaboration." : reservedCourse
-                    ? "Your course opens when the transfer arrives, and we tell you by email. An international transfer can take 1 to 2 business days."
+                    ? early ? "Your place is yours when the transfer arrives, and we tell you by email. An international transfer can take 1 to 2 business days." : "Your course opens when the transfer arrives, and we tell you by email. An international transfer can take 1 to 2 business days."
                     : "Your order will not ship until we receive the funds. It may take 1-2 business days for international transfers to clear."}
               </p>
             </div>
@@ -173,6 +178,8 @@ function CheckoutSuccessContent() {
               {byEmail && "We have sent you an email with a link that opens it with one tap. You can also sign in with the email of this order."}
             </p>
           )}
+
+          {early && <OpeningDay className="mb-6 max-w-lg text-lg text-forest" />}
 
           {emailSent === false && (
             <div className="max-w-lg mx-auto mb-6 p-4 rounded-md border border-amber-300 bg-amber-50 text-amber-900 text-sm text-left">

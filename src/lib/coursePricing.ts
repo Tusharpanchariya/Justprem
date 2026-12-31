@@ -20,8 +20,11 @@ export const COURSE_OFFER = {
   endsAt: "2027-01-10T23:59:00+01:00",
 };
 
-/** The day Level 2 opens, in the time of Nepal. The words with this date are in OpeningNote.tsx. */
-export const LEVEL_2_OPENS_AT = "2027-01-05T00:00:00+05:45";
+/** The day Level 2 goes live, in the time of Nepal. Everybody can register before. */
+const LEVEL_2_OPENS_AT = "2027-01-05T00:00:00+05:45";
+/** The same words on the pages, at checkout and in the emails. Change them together with the date. */
+export const LEVEL_2_OPENS_TEXT = "The course goes live on 5 January.";
+export const level2IsLive = (now: number) => now >= Date.parse(LEVEL_2_OPENS_AT);
 
 /**
  * Adds 6.5% to courses paid with PayPal, shown as its own line before paying.

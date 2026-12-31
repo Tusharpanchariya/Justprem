@@ -3,7 +3,7 @@ import { academyMail, firstNameOf } from "@/lib/academyMail";
 import { transferCode } from "@/lib/academy/courseCheckout";
 import { courseTitle } from "@/lib/academy/courseHome";
 import { isVoice } from "@/lib/i18n/voices";
-import { BOOK_ID, hasIncludedLessons, isLevel2, LEVEL_1_ID } from "@/lib/coursePricing";
+import { BOOK_ID, hasIncludedLessons, isLevel2, LEVEL_1_ID, LEVEL_2_OPENS_TEXT, level2IsLive } from "@/lib/coursePricing";
 import { escapeHtml } from "@/lib/escapeHtml";
 import type { TransactionalMessage } from "@/lib/mailer";
 import { siteUrl } from "@/lib/siteUrl";
@@ -18,10 +18,12 @@ type Welcome = {
   link: string;
 };
 
-const LEVEL_2_SENTENCE = LIVE_LESSONS_ENABLED
-  ? "Your place in Bhāva, Level 2, is saved. You choose the times of your four private lessons yourself, in the student area under Live sessions, and your recorded lessons will appear in My Courses."
-  : "Your place in Bhāva, Level 2, is saved. We will write to you about your four private lessons, and your lessons will appear in My Courses.";
-const LEVEL_2_RECORDED_SENTENCE = "Your place in Bhāva, Level 2, is saved. Your recorded lessons and PDFs will appear in My Courses.";
+/** Written when the email is sent, so the day disappears once the course is live. */
+const day = () => (level2IsLive(Date.now()) ? "" : ` ${LEVEL_2_OPENS_TEXT}`);
+const level2Sentence = () => LIVE_LESSONS_ENABLED
+  ? `Your place in Bhāva, Level 2, is saved.${day()} You choose the times of your four private lessons yourself, in the student area under Live sessions, and your recorded lessons will appear in My Courses.`
+  : `Your place in Bhāva, Level 2, is saved.${day()} We will write to you about your four private lessons, and your lessons will appear in My Courses.`;
+const level2RecordedSentence = () => `Your place in Bhāva, Level 2, is saved.${day()} Your recorded lessons and PDFs will appear in My Courses.`;
 const bookEmail = ({ to, name, link }: Welcome) =>
   academyMail({
     to,
@@ -61,7 +63,7 @@ const SITE_STUDENT = () => siteUrl() + "/student";
 function letter(title: string, paid: boolean, courseId: string) {
   return {
     thanks: [
-      isLevel2(courseId) ? (hasIncludedLessons([courseId]) ? LEVEL_2_SENTENCE : LEVEL_2_RECORDED_SENTENCE) : `${paid ? "Your payment has arrived and your" : "Your"} course, ${title}, is open. But first, a real thank you.`,
+      isLevel2(courseId) ? (hasIncludedLessons([courseId]) ? level2Sentence() : level2RecordedSentence()) : `${paid ? "Your payment has arrived and your" : "Your"} course, ${title}, is open. But first, a real thank you.`,
       "By learning with us you do more than take a course. You support Just Prem, and you help us carry this music, and the love inside it, a little further into the world.",
       "You are also taking your first step into bhakti yoga, the yoga of love. There is nothing to prove here. You sit down, you open the harmonium and you sing. That is how it begins for all of us.",
     ],

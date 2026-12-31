@@ -1,6 +1,7 @@
 "use client";
 
 import { EnrollmentNotice } from "@/components/course/EnrollmentNotice";
+import { OpeningDay } from "@/components/course/OpeningNote";
 import { useCourseEnrollment } from "@/hooks/useCourseEnrollment";
 import { LEVEL_2_ID } from "@/lib/coursePricing";
 import { hasInstallments } from "@/lib/installments";
@@ -23,6 +24,7 @@ export function Level2Enroll({ courseId = LEVEL_2_ID, dark = true }: { courseId?
             Pay in installments
           </button>
         )}
+        <OpeningDay className={`text-center text-base ${dark ? "text-ivory/90" : "text-charcoal/75"}`} />
       </div>
     </>
   );

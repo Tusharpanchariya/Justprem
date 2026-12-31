@@ -18,7 +18,8 @@ import { CourseOfferNote } from "@/components/course/CoursePrice";
 import { useCoursePrice, useLivePrices } from "@/hooks/useLivePrices";
 import { getCoursePrice } from "@/lib/livePrices";
 import { CARD_PAYMENTS_ENABLED, courseQuote, EURO_METHODS, displayPrice, formatMoney, hasRupeePrice, DIGITAL_POLICY_VERSION, digitalTerms, paymentDefaults, transferCode, type CourseMethod } from "@/lib/academy/courseCheckout";
-import { LEVEL_1_ID, formatEUR, isCourseProduct, PAYPAL_COURSE_FEE_PERCENT } from "@/lib/coursePricing";
+import { OpeningDay } from "@/components/course/OpeningNote";
+import { LEVEL_1_ID, formatEUR, isCourseProduct, isLevel2, PAYPAL_COURSE_FEE_PERCENT } from "@/lib/coursePricing";
 import { courseWiseUrl, wiseLinkFor } from "@/lib/wiseLinks";
 import { hasInstallments, INSTALLMENT_CHOICES, installmentDay, installmentDue, installmentsOf, installmentTerms, rupeeInstallmentsOf } from "@/lib/installments";
 import { visitFromIndia, visitSource } from "@/lib/visitSource";
@@ -671,6 +672,7 @@ export default function CheckoutPage() {
                       <h3 className="font-serif text-charcoal">{item.name}</h3>
                       {!isCourseProduct(item.id) && <p className="mt-1 text-xs leading-relaxed text-charcoal/70">{shippingLine(!prices.inStock.includes(item.id))}</p>}
                       {isCourseProduct(item.id) && <CourseOfferNote courseId={item.id} className="mt-1 text-xs text-[#1b4648]" />}
+                      {isLevel2(item.id) && <OpeningDay className="mt-1 text-sm text-[#1b4648]" />}
                     </div>
                   </div>
                   <div className="shrink-0 pl-3 text-right text-sm tracking-widest">

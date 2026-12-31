@@ -26,7 +26,7 @@ const SECTIONS: Array<{ id: string; title: string; body: React.ReactNode[] }> = 
     id: "access",
     title: "Your access",
     body: [
-      <>Your course opens once your payment has reached us. We send the way in to the email address you gave at checkout. A bank transfer can take a few days.</>,
+      <>Your course opens once your payment has reached us. You can register for Level 2 before the day it goes live. It then opens on the day named on its page. We send the way in to the email address you gave at checkout. A bank transfer can take a few days.</>,
       <>Level 1 comes with lifetime access to its recorded lessons.</>,
       <>Your access is personal, on up to two devices. Please do not share your login, and do not copy, record, publish or sell the videos, the handbook or other materials. They stay the property of JustPrem. We may close the access of someone who does this.</>,
     ],
