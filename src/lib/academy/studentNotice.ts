@@ -1,3 +1,4 @@
+import { isVoice } from "@/lib/i18n/voices";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { academyMail } from "@/lib/academyMail";
 import { getAcademySettings } from "@/lib/academySettings";
@@ -68,7 +69,7 @@ export async function notifyTeam(
   email: string,
   details: EnrollmentDetails,
 ) {
-  if (courseId === BOOK_ID) return;
+  if (courseId === BOOK_ID || isVoice(courseId)) return;
   const { studentRecipients } = await getAcademySettings();
   const { count } = await db
     .from("course_enrollments")

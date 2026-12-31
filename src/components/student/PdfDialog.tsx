@@ -3,10 +3,10 @@
 import { useEffect, useRef } from "react";
 import { X } from "lucide-react";
 import { PdfViewer } from "@/components/student/PdfViewer";
-import type { Level1Pdf } from "@/lib/student/level1Pdfs";
+import type { Level1Pdf, PdfLanguage } from "@/lib/student/level1Pdfs";
 
 /** A PDF in a window over the page. */
-export function PdfDialog({ pdf, onClose }: { pdf: Level1Pdf; onClose: () => void }) {
+export function PdfDialog({ pdf, languages, onClose }: { pdf: Level1Pdf; languages?: PdfLanguage[]; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => dialog.current?.showModal(), []);
 
@@ -22,7 +22,7 @@ export function PdfDialog({ pdf, onClose }: { pdf: Level1Pdf; onClose: () => voi
           <X aria-hidden="true" className="h-4 w-4" /> Close
         </button>
       </div>
-      <PdfViewer pdf={pdf} />
+      <PdfViewer pdf={pdf} languages={languages} />
     </dialog>
   );
 }

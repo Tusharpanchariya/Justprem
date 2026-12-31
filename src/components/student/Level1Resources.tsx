@@ -12,7 +12,7 @@ import { LEVEL_1_BOOK_COVERS, LEVEL_1_LESSON_PDFS, LEVEL_1_STUDY_BOOK, WEEKLY_PD
 
 /** The study book, the lesson PDFs in five sections with the names and the order of My Courses, then the Level One book. */
 export function Level1Resources() {
-  const { status, enrolled, available } = useLevel1Pdfs();
+  const { status, enrolled, available, languages } = useLevel1Pdfs();
   const asked = useSearchParams().get("pdf");
   const [open, setOpen] = useState<Level1Pdf | null>(null);
   const weekly = WEEKLY_PDFS.filter((pdf) => available.has(pdf.key));
@@ -84,7 +84,7 @@ export function Level1Resources() {
         </section>
       )}
 
-      {open && <PdfDialog pdf={open} onClose={() => setOpen(null)} />}
+      {open && <PdfDialog pdf={open} languages={languages[open.key]} onClose={() => setOpen(null)} />}
     </div>
   );
 }

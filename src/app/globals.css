@@ -545,3 +545,54 @@ button, a, input, select, textarea {
 .jp-pdf .annotationLayer section { position: absolute; box-sizing: border-box; margin: 0; pointer-events: auto; transform-origin: 0 0; }
 .jp-pdf .annotationLayer .linkAnnotation > a { position: absolute; inset: 0; display: block; }
 .jp-pdf .annotationLayer .linkAnnotation > a:hover { background: rgb(185 133 89 / 0.18); }
+
+/* Languages: the subtitles of a lesson, and typefaces for letters that the website fonts do not have. */
+.jp-caption {
+  color: #f8f4ea;
+  font-family: var(--font-inter), "Noto Sans SC", "PingFang SC", "Microsoft YaHei", "Noto Sans Devanagari", "Kohinoor Devanagari", "Nirmala UI", sans-serif;
+  font-size: clamp(0.8125rem, 2.35cqw, 2.5rem);
+  font-weight: 500;
+  line-height: 1.65;
+}
+/* The English words are printed into the picture along the bottom, so this line sits just above them. */
+.jp-caption > span {
+  background: rgb(14 27 16 / 0.82);
+  border-radius: 0.35em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  padding: 0.22em 0.7em;
+}
+.jp-caption:lang(zh-Hant) {
+  font-family: var(--font-inter), "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+}
+html:lang(ru) {
+  --font-bodoni: var(--font-cyrillic-serif);
+  --font-student-editorial: var(--font-cyrillic-serif);
+}
+html:lang(hi) {
+  --font-bodoni: var(--font-devanagari-serif);
+  --font-student-editorial: var(--font-devanagari-serif);
+}
+/* The line along the top of Hindi words breaks when letters are spaced, and the signs above and below need room. */
+html:lang(hi) * {
+  letter-spacing: 0;
+}
+html:lang(hi) :is(h1, h2, h3) {
+  line-height: 1.35;
+}
+html:lang(zh-Hans) {
+  --font-bodoni: "Noto Serif SC", "Songti SC", "Source Han Serif SC", SimSun;
+  --font-student-editorial: var(--font-bodoni);
+}
+html:lang(zh-Hant) {
+  --font-bodoni: "Noto Serif TC", "Songti TC", "Source Han Serif TC", PMingLiU;
+  --font-student-editorial: var(--font-bodoni);
+}
+/* Chinese has no italics, and its square letters touch when lines are set as tight as the Latin headings. */
+html:lang(zh) :is(em, i, .italic) {
+  font-style: normal;
+}
+html:lang(zh) :is(h1, h2, h3) {
+  line-height: 1.28;
+  letter-spacing: 0.01em;
+}

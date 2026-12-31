@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Mail, Shield, BookOpen, Music } from "lucide-react";
 import { StudentShell, type ThemePreference } from "@/components/student/StudentShell";
 import { studentApiFetch } from "@/lib/student/clientDataCache";
+import { LanguageRequest } from "@/components/student/LanguageRequest";
 import { SupportForm } from "@/components/student/SupportForm";
 import { PortalPageHeading, PortalSurface } from "@/components/student/PortalUI";
 
@@ -113,6 +114,8 @@ export default function StudentHelpPage() {
             </a>
           </div>
         </PortalSurface>
+
+        <LanguageRequest />
       </div>
     </StudentShell>
   );

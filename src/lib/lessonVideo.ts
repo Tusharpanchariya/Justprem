@@ -1,8 +1,12 @@
 import { requireStudentApi } from "@/lib/student/apiAuth";
 import { lessonVideoFile } from "@/lib/student/level1Pdfs";
 import { getCourseCurriculumData } from "@/lib/student/studentRepository";
+import { isReadyIn } from "@/lib/i18n/lessonMedia";
+import { voiceFor, voiceId } from "@/lib/i18n/voices";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
+/** Everyone may hear the first lesson in every language. */
+const FREE_LESSON = "1.1";
 const COURSE_ID = "recorded-bhakti-foundation";
 const NO_STORE = { "Cache-Control": "no-store" };
 const failed = (status: number) => new Response("The video could not be opened", { status, headers: NO_STORE });
@@ -31,13 +35,17 @@ async function getLessonLink(file: string, accessToken?: string): Promise<string
   }
 }
 
-export async function redirectToLessonVideo(file: string, accessToken?: string) {
-  const link = await getLessonLink(file, accessToken);
+/** The first lesson, open for everyone, in the language of the page when it is there and in English when it is not. */
+export async function redirectToFreeLesson(language?: string | null) {
+  const file = lessonVideoFile(FREE_LESSON);
+  const voice = isReadyIn(FREE_LESSON, language) ? voiceFor(language) : null;
+  let link = voice ? await getLessonLink(`${file}.${voice}`) : failed(404);
+  if (typeof link !== "string") link = await getLessonLink(file);
   return typeof link === "string" ? new Response(null, { status: 302, headers: { ...NO_STORE, Location: link } }) : link;
 }
 
 /** The private link of a lesson for the signed-in student, or the response that refuses it. */
-export async function getStudentLessonLink(request: Request, lessonId: string) {
+export async function getStudentLessonLink(request: Request, lessonId: string, language?: string | null) {
   const auth = await requireStudentApi(request);
   if (!auth.ok) return auth.response;
 
@@ -51,6 +59,13 @@ export async function getStudentLessonLink(request: Request, lessonId: string) {
 
   const supabase = await createSupabaseServerClient();
   const { data } = await supabase.auth.getSession();
-  const link = await getLessonLink(lessonVideoFile(lesson.id), data.session?.access_token);
+  const token = data.session?.access_token;
+  const file = lessonVideoFile(lesson.id);
+  // Other languages are stored beside the English file, as 01.02.es.mp4, and are bought apart from the course.
+  // Without them the lesson plays in English, with subtitles. The storage function checks the purchase again.
+  const voice = isReadyIn(lesson.id, language) ? voiceFor(language) : null;
+  const mayHear = voice && (lesson.id === FREE_LESSON || auth.ctx.isEnrolledInCourse(voiceId(voice)));
+  let link = mayHear ? await getLessonLink(`${file}.${voice}`, token) : failed(404);
+  if (typeof link !== "string") link = await getLessonLink(file, token);
   return typeof link === "string" ? { link, lesson, userId: auth.ctx.userId } : link;
 }

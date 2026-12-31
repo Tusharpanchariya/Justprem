@@ -1,6 +1,6 @@
 import { BOOK_ID, LEVEL_1_ID, LEVEL_2_ID } from "@/lib/coursePricing";
 import { jsonWithDeviceCookie, requireStudentApi } from "@/lib/student/apiAuth";
-import { getAvailableLevel1Pdfs } from "@/lib/student/level1PdfFiles";
+import { getAvailableLevel1Pdfs, getLevel1PdfLanguages } from "@/lib/student/level1PdfFiles";
 import { mayOpenLevel1Pdf } from "@/lib/student/level1Pdfs";
 import { getCachedCourseCatalog } from "@/lib/student/studentRepository";
 
@@ -13,8 +13,9 @@ export async function GET(request: Request) {
   const ownsBook = ctx.isEnrolledInCourse(BOOK_ID);
   const hasLevel2 = ctx.isEnrolledInCourse(LEVEL_2_ID);
 
-  const [files, level2] = await Promise.all([
+  const [files, languages, level2] = await Promise.all([
     enrolled || ownsBook ? getAvailableLevel1Pdfs() : [],
+    enrolled ? getLevel1PdfLanguages() : {},
     hasLevel2 ? getCachedCourseCatalog(LEVEL_2_ID) : null,
   ]);
   return jsonWithDeviceCookie(ctx, {
@@ -22,6 +23,7 @@ export async function GET(request: Request) {
     ownsBook,
     hasLevel2,
     available: files.filter((key) => mayOpenLevel1Pdf(key, { course: enrolled, book: ownsBook })),
+    languages,
     level2: [...(level2?.moduleResources ?? []), ...(level2?.lessonResources ?? [])].map(({ id, title, scope, module_id, lesson_id }) => ({ id, title, scope, moduleId: module_id, lessonId: lesson_id })),
   });
 }

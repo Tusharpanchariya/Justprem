@@ -1,4 +1,5 @@
 "use client";
+import { CheckoutVoices } from "@/components/course/VoiceOffer";
 import { courseHome } from "@/lib/academy/courseHome";
 
 import { shippingLine } from "@/lib/shippingTime";
@@ -15,7 +16,7 @@ import { useCoursePrice, useLivePrices } from "@/hooks/useLivePrices";
 import { getCoursePrice } from "@/lib/livePrices";
 import { CARD_PAYMENTS_ENABLED, courseQuote, EURO_METHODS, displayPrice, formatMoney, hasRupeePrice, DIGITAL_POLICY_VERSION, digitalTerms, paymentDefaults, transferCode, type CourseMethod } from "@/lib/academy/courseCheckout";
 import { LEVEL_1_ID, formatEUR, isCourseProduct, PAYPAL_COURSE_FEE_PERCENT } from "@/lib/coursePricing";
-import { courseWiseUrl, wiseLinkFor } from "@/lib/wiseLinks";
+import { courseWiseUrl } from "@/lib/wiseLinks";
 import { INSTALLMENT_COURSE_ID, installmentDay, installmentDue, installmentsOf, installmentTerms, rupeeInstallmentsOf } from "@/lib/installments";
 import { visitFromIndia, visitSource } from "@/lib/visitSource";
 import { COLLABORATION_REFERRAL, getDeliveryFee, getPayPalFee, type OrderDiscount } from "@/lib/pricing";
@@ -273,7 +274,7 @@ export default function CheckoutPage() {
         if (!reservation.ok) { setCheckoutError(reservationData.error || "Unable to reserve your order."); return; }
         const emailFlag = reservationData.emailSent ? "1" : "0";
         clearCart();
-        router.push(`/checkout/success?payment_id=${encodeURIComponent(result.consentId)}&consent_id=${encodeURIComponent(result.consentId)}&method=wise&email_sent=${emailFlag}${reservationData.payLater ? "&later=1" : ""}${courseFlag}${wiseLinkFor(items, orderTotal) ? `&total=${orderTotal}` : ""}`);
+        router.push(`/checkout/success?payment_id=${encodeURIComponent(result.consentId)}&consent_id=${encodeURIComponent(result.consentId)}&method=wise&email_sent=${emailFlag}${reservationData.payLater ? "&later=1" : ""}${courseFlag}&total=${orderTotal}`);
       } catch (error) { setCheckoutError(error instanceof Error ? error.message : "Unable to continue."); }
       finally { setIsProcessing(false); }
       return;
@@ -672,6 +673,7 @@ export default function CheckoutPage() {
               ))}
             </div>
             
+            {!indian && <CheckoutVoices />}
             <div className="border-t border-charcoal/10 pt-6 pb-6">
               <label htmlFor="coupon-code" className="block text-xs uppercase tracking-widest text-charcoal/60 mb-3">Do you have a code?</label>
               <div className="flex gap-2">

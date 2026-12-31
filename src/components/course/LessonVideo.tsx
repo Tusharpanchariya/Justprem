@@ -2,7 +2,10 @@
 
 import { useEffect, useImperativeHandle, useRef, useState, type KeyboardEvent, type ReactNode, type Ref } from "react";
 import { getImageProps } from "next/image";
-import { Maximize, Minimize, Pause, Play, RotateCcw, RotateCw, Volume2, VolumeX } from "lucide-react";
+import { Captions, CaptionsOff, Maximize, Minimize, Pause, Play, RotateCcw, RotateCw, Volume2, VolumeX } from "lucide-react";
+import { useLanguage } from "@/components/i18n/LanguageProvider";
+import { languageTag } from "@/lib/i18n/languages";
+import { hasCaptions, isReadyIn, loadCaptions, type Caption } from "@/lib/i18n/lessonMedia";
 
 const POSTER = getImageProps({ src: "/course_images/108-harmonium-course-poster.jpg", alt: "", width: 960, height: 540 }).props.src;
 const SPEEDS = [1, 1.25, 1.5, 0.75];
@@ -25,6 +28,8 @@ type LessonVideoProps = {
   onEnded?: () => void;
   /** Shown beside "Watch again" when the video ends. */
   endAction?: ReactNode;
+  /** With this the video follows the language of the page, when the lesson is ready in it. */
+  lessonId?: string;
 };
 
 /** The lesson player: store colours, and a glow behind the picture that follows the video. */
@@ -40,7 +45,11 @@ export function LessonVideo({
   onPause,
   onEnded,
   endAction,
+  lessonId = "",
 }: LessonVideoProps) {
+  const { language } = useLanguage();
+  const translated = hasCaptions(lessonId, language);
+  const source = isReadyIn(lessonId, language) ? `${src}?lang=${language}` : src;
   const frame = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const glow = useRef<HTMLCanvasElement>(null);
@@ -61,7 +70,10 @@ export function LessonVideo({
   const [muted, setMuted] = useState(false);
   const [speed, setSpeed] = useState(1);
   const [full, setFull] = useState(false);
+  const [captions, setCaptions] = useState<Caption[]>([]);
+  const [captionsOn, setCaptionsOn] = useState(true);
   const playing = state === "playing";
+  const caption = captionsOn && translated && state !== "new" && state !== "ended" ? captions.findLast(([start]) => start <= time)?.[1] : undefined;
 
   const wake = () => {
     setAwake(true);
@@ -146,6 +158,32 @@ export function LessonVideo({
     };
   }, []);
 
+  // Another language goes on from the same second, playing if it was playing.
+  const shownSource = useRef(source);
+  const wasPlaying = useRef(false);
+  useEffect(() => {
+    wasPlaying.current = playing;
+  }, [playing]);
+  useEffect(() => {
+    if (shownSource.current === source) return;
+    shownSource.current = source;
+    retry.current = { count: 0, at: lastTime.current };
+    if (wasPlaying.current) video.current?.play().catch(() => {});
+  }, [source]);
+
+  useEffect(() => {
+    if (!translated) return;
+    let left = false;
+    loadCaptions(lessonId, language)
+      .then((lines) => {
+        if (!left) setCaptions(lines);
+      })
+      .catch(() => {});
+    return () => {
+      left = true;
+    };
+  }, [translated, lessonId, language]);
+
   // A tiny copy of the picture, blurred by CSS, is enough for the glow.
   useEffect(() => {
     if (!playing || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -175,10 +213,10 @@ export function LessonVideo({
           full && playing && !awake ? "cursor-none" : ""
         }`}
       >
-        <div className={`relative ${full ? "h-full" : "aspect-video"}`}>
+        <div className={`@container relative ${full ? "h-full" : "aspect-video"}`}>
         <video
           ref={video}
-          src={src}
+          src={source}
           poster={poster}
           preload={preload}
           playsInline
@@ -249,6 +287,18 @@ export function LessonVideo({
           onCanPlay={() => setWaiting(false)}
           className={`h-full w-full ${full ? "object-contain" : "object-cover"}`}
         />
+
+        {caption && (
+          <p
+            lang={languageTag(language)}
+            data-no-translate
+            className={`jp-caption pointer-events-none absolute inset-x-[6%] text-balance text-center transition-[bottom] duration-300 ${
+              full && (!playing || awake) ? "bottom-[max(6rem,10.5%)]" : "bottom-[10.5%]"
+            }`}
+          >
+            <span>{caption}</span>
+          </p>
+        )}
 
         {waiting && playing && (
           <span role="status" aria-label="Loading" className="jp-player-wait pointer-events-none absolute left-1/2 top-1/2" />
@@ -346,6 +396,17 @@ export function LessonVideo({
             >
               {speed}x
             </button>
+            {translated && (
+              <button
+                type="button"
+                onClick={() => setCaptionsOn(!captionsOn)}
+                aria-label="Subtitles"
+                aria-pressed={captionsOn}
+                className={CONTROL}
+              >
+                {captionsOn ? <Captions className="h-5 w-5" /> : <CaptionsOff className="h-5 w-5" />}
+              </button>
+            )}
             <button type="button" onClick={toggleFull} aria-label={full ? "Leave full screen" : "Full screen"} className={CONTROL}>
               {full ? <Minimize className="h-5 w-5" /> : <Maximize className="h-5 w-5" />}
             </button>

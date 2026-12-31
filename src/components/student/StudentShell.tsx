@@ -1,5 +1,6 @@
 "use client";
 
+import { LanguageMenu } from "@/components/i18n/LanguageMenu";
 import { ChoosePassword } from "@/components/student/ChoosePassword";
 import { ThemeChoices } from "@/components/student/ThemeChoices";
 import { isThemeColour, type ThemeColour } from "@/lib/student/themeColours";
@@ -770,6 +771,12 @@ function StudentShellFrame({
                     </div>
                   )}
                 </div>
+
+                <LanguageMenu
+                  icon
+                  request
+                  className="flex h-10 w-10 cursor-pointer items-center justify-center gap-2 rounded-full border border-[var(--jp-border)] bg-[var(--jp-bg)] text-[var(--jp-ink)] transition hover:border-[var(--jp-accent)] sm:h-9 sm:w-auto sm:px-3"
+                />
 
                 {/* Student Avatar Pill */}
                 <Link

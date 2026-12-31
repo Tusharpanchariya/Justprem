@@ -3,7 +3,7 @@
 import { useCart } from "@/lib/context/CartContext";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { BOOK_ID, isCourseProduct, LEVEL_1_ID } from "@/lib/coursePricing";
+import { BOOK_ID, formatEUR, isCourseProduct, LEVEL_1_ID } from "@/lib/coursePricing";
 import { wiseLinkFor } from "@/lib/wiseLinks";
 import { courseHome } from "@/lib/academy/courseHome";
 
@@ -47,11 +47,14 @@ function CheckoutSuccessContent() {
   // "1" is how links from before Level 2 named the first course.
   const courseId = searchParams.get("course") === "1" ? LEVEL_1_ID : searchParams.get("course");
   // Only our own links are ever shown here, and only for the amount they ask for.
-  const wiseLink = paymentMethod === "wise" && courseId ? wiseLinkFor([{ id: courseId, quantity: 1 }], Number(searchParams.get("total"))) : null;
+  const total = Number(searchParams.get("total"));
+  const wiseLink = paymentMethod === "wise" && courseId && searchParams.get("more") !== "1" ? wiseLinkFor([{ id: courseId, quantity: 1 }], total) : null;
   const paidCourse = paymentMethod !== "wise" && courseId && isCourseProduct(courseId) ? courseId : null;
   // The email belongs to an account from before, so its link goes to the inbox.
   const byEmail = searchParams.get("by_email") === "1";
   const courseOnly = Boolean(paidCourse) && searchParams.get("more") !== "1";
+  /** A course that waits for a bank transfer: there is nothing to ship. */
+  const reservedCourse = paymentMethod === "wise" && !payLater && courseId && isCourseProduct(courseId) && searchParams.get("more") !== "1";
 
   const invoiceDownloadUrl =
     consentId && paymentId
@@ -123,22 +126,28 @@ function CheckoutSuccessContent() {
             <div className="bg-white/80 p-8 rounded-lg border border-charcoal/10 text-left max-w-lg mx-auto mb-8 shadow-sm">
               <h3 className="font-medium text-lg text-charcoal mb-4 border-b border-charcoal/10 pb-2">Wise Bank Transfer Instructions</h3>
               <p className="text-sm text-charcoal/80 mb-4">
-                {payLater ? "Nothing to pay now. When your harmonium has arrived, or whenever you are ready, please transfer the total to this bank account." : "Payment has not been received yet. Please transfer the total shown in your checkout to the following bank account."} Include your <strong>Order ID</strong> in the reference.
+                {payLater
+                  ? "Nothing to pay now. When your harmonium has arrived, or whenever you are ready, please transfer the total to this bank account."
+                  : "We have not received your payment yet. Please transfer the amount below to this bank account."}{" "}
+                <strong>Please write your Order ID in the reference.</strong>
               </p>
               {wiseLink && (
                 <div className="mb-6">
-                  <a href={wiseLink} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 items-center bg-forest px-6 text-xs uppercase tracking-[.18em] text-ivory hover:bg-forest/90">Pay €{searchParams.get("total")} with Wise</a>
+                  <a href={wiseLink} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 items-center bg-forest px-6 text-xs uppercase tracking-[.18em] text-ivory hover:bg-forest/90">Pay {formatEUR(total)} with Wise</a>
                   <p className="mt-4 text-sm text-charcoal/80">Or transfer it to this account:</p>
                 </div>
               )}
               <div className="space-y-3 text-sm text-charcoal mb-6">
+                {total > 0 && <div className="grid grid-cols-2"><span className="text-charcoal/60">Amount:</span> <span className="font-medium" data-no-translate>{formatEUR(total)}</span></div>}
                 <div className="grid grid-cols-2"><span className="text-charcoal/60">Account Name:</span> <span className="font-medium">vitthal prem travels llp</span></div>
                 <div className="grid grid-cols-2"><span className="text-charcoal/60">IBAN:</span> <span className="font-medium font-mono">BE75 9059 5938 2951</span></div>
                 <div className="grid grid-cols-2"><span className="text-charcoal/60">Swift/BIC:</span> <span className="font-medium font-mono">TRWIBEB1XXX</span></div>
                 <div className="grid grid-cols-2"><span className="text-charcoal/60">Bank Address:</span> <span className="font-medium">Wise, Rue du Trône 100, Brussels, 1050, Belgium</span></div>
               </div>
               <p className="text-xs text-charcoal/60 italic">
-                {payLater ? "We start preparing your harmonium now. An email tells you everything about our collaboration." : "Your order will not ship until we receive the funds. It may take 1-2 business days for international transfers to clear."}
+                {payLater ? "We start preparing your harmonium now. An email tells you everything about our collaboration." : reservedCourse
+                    ? "Your course opens when the transfer arrives, and we tell you by email. An international transfer can take 1 to 2 business days."
+                    : "Your order will not ship until we receive the funds. It may take 1-2 business days for international transfers to clear."}
               </p>
             </div>
           ) : (
