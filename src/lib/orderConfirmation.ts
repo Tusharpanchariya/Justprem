@@ -1,4 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
+import { transferCode } from "@/lib/academy/courseCheckout";
 import { requireCheckoutConsent } from "@/lib/checkoutConsent";
 import { sendOrderEmail, type OrderDetails } from "@/lib/email";
 import { installmentDay, installmentDue, installmentPath, type InstallmentMark } from "@/lib/installments";
@@ -89,6 +90,7 @@ export function buildOrderDetailsFromConsent(
     deliveryFee: snapshot.deliveryFee || 0,
     paypalFee: snapshot.paypalFee || 0,
     paymentId,
+    ...(paymentMethod === "wise" ? { transferCode: transferCode(order.id) } : {}),
     paymentMethod,
     policyVersion: consent.policy_version,
     acceptedCourseTerms: consent.policy_snapshot?.terms,

@@ -47,9 +47,9 @@ export function LessonVideo({
   endAction,
   lessonId = "",
 }: LessonVideoProps) {
-  const { language } = useLanguage();
+  const { language, voices } = useLanguage();
   const translated = hasCaptions(lessonId, language);
-  const source = isReadyIn(lessonId, language) ? `${src}?lang=${language}` : src;
+  const source = voices && isReadyIn(lessonId, language) ? `${src}?lang=${language}` : src;
   const frame = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const glow = useRef<HTMLCanvasElement>(null);

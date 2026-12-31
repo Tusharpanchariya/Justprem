@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import { useLanguage } from "@/components/i18n/LanguageProvider";
 import { PortalButton, PortalSurface } from "@/components/student/PortalUI";
 import { languageTag, OFFERED } from "@/lib/i18n/languages";
-import { voiceFor, VOICES_ENABLED } from "@/lib/i18n/voices";
+import { voiceFor } from "@/lib/i18n/voices";
 import { studentApiFetch } from "@/lib/student/clientDataCache";
 
 /** Translated already, but not spoken yet. */
@@ -12,11 +12,11 @@ const NOT_SPOKEN = OFFERED.filter(({ id }) => id !== "en" && !voiceFor(id));
 
 /** A student asks for the lessons in one more spoken language. Nothing is paid here: the team answers by email. */
 export function LanguageRequest() {
-  const { language } = useLanguage();
+  const { language, voices } = useLanguage();
   const [typed, setTyped] = useState<string | null>(null);
   const [state, setState] = useState<"idle" | "sending" | "sent">("idle");
   const [error, setError] = useState("");
-  if (!VOICES_ENABLED) return null;
+  if (!voices) return null;
   const wish = typed ?? NOT_SPOKEN.find(({ id }) => id === language)?.name ?? "";
 
   const send = async (event: FormEvent<HTMLFormElement>) => {

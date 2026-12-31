@@ -1,4 +1,5 @@
 "use client";
+import { useLanguage } from "@/components/i18n/LanguageProvider";
 import { CheckoutVoices } from "@/components/course/VoiceOffer";
 import { courseHome } from "@/lib/academy/courseHome";
 
@@ -16,7 +17,7 @@ import { useCoursePrice, useLivePrices } from "@/hooks/useLivePrices";
 import { getCoursePrice } from "@/lib/livePrices";
 import { CARD_PAYMENTS_ENABLED, courseQuote, EURO_METHODS, displayPrice, formatMoney, hasRupeePrice, DIGITAL_POLICY_VERSION, digitalTerms, paymentDefaults, transferCode, type CourseMethod } from "@/lib/academy/courseCheckout";
 import { LEVEL_1_ID, formatEUR, isCourseProduct, PAYPAL_COURSE_FEE_PERCENT } from "@/lib/coursePricing";
-import { courseWiseUrl } from "@/lib/wiseLinks";
+import { courseWiseUrl, wiseLinkFor } from "@/lib/wiseLinks";
 import { hasInstallments, INSTALLMENT_CHOICES, installmentDay, installmentDue, installmentsOf, installmentTerms, rupeeInstallmentsOf } from "@/lib/installments";
 import { visitFromIndia, visitSource } from "@/lib/visitSource";
 import { COLLABORATION_REFERRAL, getDeliveryFee, getPayPalFee, type OrderDiscount } from "@/lib/pricing";
@@ -43,6 +44,7 @@ declare global {
 }
 
 export default function CheckoutPage() {
+  const { open: languages } = useLanguage();
   const { items, cartTotal, clearCart, removeItem } = useCart();
   const [isProcessing, setIsProcessing] = useState(false);
   const [chosenMethod,setPaymentMethod]=useState<CourseMethod>();
@@ -112,6 +114,8 @@ export default function CheckoutPage() {
   const paidByLoves = appliedCoupon?.kind === "loves" && orderTotal === 0;
   const nothingToPay = freeByCode || paidByLoves;
   const checkoutFingerprint = JSON.stringify([items.map(({ id, quantity }) => [id, quantity]), paymentMethod, splitting ? parts.length : 0, currency, orderTotal, appliedCoupon?.code, appliedCoupon?.loves, referralCode.trim(), email, name, fullPhone, address, city, region, country, countryCode, postalCode]);
+  /** Null when no link asks for exactly this amount, for example with a discount code. */
+  const wiseUrl=courseWiseUrl(items,orderTotal,settings.wiseUrl,getCoursePrice(LEVEL_1_ID,prices,now).offerPriceEUR);
   const wiseOrder=transfer?.fingerprint===checkoutFingerprint?transfer:null;
   const termsAreCurrent = termsAccepted && acceptedFingerprint === checkoutFingerprint;
   const consentInput = { accepted: termsAreCurrent, policyVersion: courseOnly?DIGITAL_POLICY_VERSION:HARMONIUM_POLICY_VERSION, shownCurrency:paidByLoves ? 'EUR' : currency, countryCode, country, email, name, phone: courseOnly?"":fullPhone, address, city, region, postalCode, referralCode: referralCode.trim(), paymentMethod: paidByLoves ? "loves" : paymentMethod, shownTotal: orderTotal, ...(splitting ? { installments: parts.length } : {}), loves: appliedCoupon?.loves };
@@ -271,11 +275,11 @@ export default function CheckoutPage() {
         const result = (await response.json()) as { consentId?: string; error?: string };
         if (!response.ok || !result.consentId) { setCheckoutError(result.error || "We could not record your terms acceptance."); return; }
         const reservation = await fetch("/api/checkout/wise", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ consentId: result.consentId }) });
-        const reservationData = (await reservation.json()) as { emailSent?: boolean; payLater?: boolean; error?: string };
+        const reservationData = (await reservation.json()) as { code?: string; emailSent?: boolean; payLater?: boolean; error?: string };
         if (!reservation.ok) { setCheckoutError(reservationData.error || "Unable to reserve your order."); return; }
         const emailFlag = reservationData.emailSent ? "1" : "0";
         clearCart();
-        router.push(`/checkout/success?payment_id=${encodeURIComponent(result.consentId)}&consent_id=${encodeURIComponent(result.consentId)}&method=wise&email_sent=${emailFlag}${reservationData.payLater ? "&later=1" : ""}${courseFlag}&total=${orderTotal}`);
+        router.push(`/checkout/success?payment_id=${encodeURIComponent(result.consentId)}&consent_id=${encodeURIComponent(result.consentId)}&method=wise&order=${encodeURIComponent(reservationData.code ?? "")}&email_sent=${emailFlag}${reservationData.payLater ? "&later=1" : ""}${courseFlag}${languages || wiseLinkFor(items, orderTotal) ? `&total=${orderTotal}` : ""}`);
       } catch (error) { setCheckoutError(error instanceof Error ? error.message : "Unable to continue."); }
       finally { setIsProcessing(false); }
       return;
@@ -611,11 +615,11 @@ export default function CheckoutPage() {
               {checkoutError && <p role="alert" className="border border-red-200 bg-red-50 p-4 text-sm text-red-800">{checkoutError}</p>}
               
               {wiseOrder&&termsAreCurrent&&<div className="space-y-3 rounded-lg border border-forest/30 p-5">
-                <h3 className="font-serif text-xl">Pay {formatEUR(orderTotal)} with Wise</h3>
-                <p>1. Open Wise and pay {formatEUR(orderTotal)}. Include this order number in your message.</p>
-                <strong className="block break-all">{wiseOrder.order}</strong>
-                <a href={courseWiseUrl(items, orderTotal, settings.wiseUrl)} target="_blank" rel="noopener noreferrer" className="inline-block bg-forest px-5 py-3 text-ivory">Open Wise</a>
-                <p>2. Come back and press “I have paid”. Your course opens when your money arrives, and we send your access by email.</p>
+                <h3 className="font-serif text-xl"><span>Pay with Wise:</span> <span data-no-translate>{formatEUR(orderTotal)}</span></h3>
+                <p>{wiseUrl ? "Open Wise and pay this amount. Write this order number in the message." : "Transfer this amount to the bank account below. Write this order number in the reference."}</p>
+                <strong className="block break-all" data-no-translate>{wiseOrder.order}</strong>
+                {wiseUrl ? <a href={wiseUrl} target="_blank" rel="noopener noreferrer" className="inline-block bg-forest px-5 py-3 text-ivory">Open Wise</a> : <p className="text-sm leading-6" data-no-translate>vitthal prem travels llp<br />IBAN BE75 9059 5938 2951<br />BIC TRWIBEB1XXX</p>}
+                <p>Then come back and press “I have paid”. Your course opens when your money arrives, and we send your access by email.</p>
                 <p className="text-sm text-charcoal/75">Your order is saved. These steps are in your email too.</p>
               </div>}
               {!courseOnly && !termsAreCurrent && <p className="text-sm text-charcoal/80">To continue to payment, please accept the terms above.</p>}

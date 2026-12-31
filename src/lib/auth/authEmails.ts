@@ -91,7 +91,7 @@ export async function sendStudentOtpEmail(input: { email: string; fullName: stri
         <table role="presentation" width="560" align="center" cellspacing="0" cellpadding="0" style="max-width:560px;width:100%;background:#fdfcf9;border:1px solid #e2d9c8">
           <tr><td align="center" style="padding:24px"><img src="${escapeHtml(siteUrl())}/email/academy/logo.png" width="54" alt="JustPrem" style="display:block;border:0"></td></tr>
           <tr>
-            <td style="background:#3f604b;padding:24px 28px;color:#fbf9f4">
+            <td style="background:#567262;padding:24px 28px;color:#fbf9f4">
               <p style="margin:0;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#efd09a">JustPrem Academy</p>
               <h1 style="margin:8px 0 0;font-family:Georgia,serif;font-size:24px;font-weight:normal">${input.signIn ? "Your Sign-in Code" : "Verify Your Email"}</h1>
             </td>
@@ -141,7 +141,7 @@ export async function sendStudentPasswordResetEmail(input: { email: string; rese
         <table role="presentation" width="560" align="center" cellspacing="0" cellpadding="0" style="max-width:560px;width:100%;background:#fdfcf9;border:1px solid #e2d9c8">
           <tr><td align="center" style="padding:24px"><img src="${escapeHtml(siteUrl())}/email/academy/logo.png" width="54" alt="JustPrem" style="display:block;border:0"></td></tr>
           <tr>
-            <td style="background:#3f604b;padding:24px 28px;color:#fbf9f4">
+            <td style="background:#567262;padding:24px 28px;color:#fbf9f4">
               <p style="margin:0;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#efd09a">JustPrem Academy</p>
               <h1 style="margin:8px 0 0;font-family:Georgia,serif;font-size:24px;font-weight:normal">Reset Your Password</h1>
             </td>
@@ -152,7 +152,7 @@ export async function sendStudentPasswordResetEmail(input: { email: string; rese
                 We received a request to reset the password for your JustPrem student account.
               </p>
               <p style="margin:24px 0">
-                <a href="${safeUrl}" style="display:inline-block;background:#3f604b;color:#ffffff;text-decoration:none;padding:12px 24px;font-size:12px;letter-spacing:1.6px;text-transform:uppercase">
+                <a href="${safeUrl}" style="display:inline-block;background:#567262;color:#ffffff;text-decoration:none;padding:12px 24px;font-size:12px;letter-spacing:1.6px;text-transform:uppercase">
                   Reset Password
                 </a>
               </p>

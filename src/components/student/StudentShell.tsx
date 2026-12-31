@@ -12,6 +12,7 @@ import { LIVE_LESSONS_ENABLED, PRACTICE_STUDIO_ENABLED } from "@/lib/features";
 import { clearSavedLessons, removeDownloadedLessons } from "@/lib/student/savedLessons";
 import { clearStudentApiCache, studentApiFetch, warmStudentPage } from "@/lib/student/clientDataCache";
 import {
+  BookImage,
   BookOpen,
   Bookmark,
   BookmarkCheck,
@@ -98,6 +99,7 @@ const PRIMARY_NAV_ITEMS = [
   { label: "My Courses", href: "/student", icon: BookOpen, matchExact: true },
   ...(LIVE_LESSONS_ENABLED ? [{ label: "Live lessons", href: "/student/live-classes", icon: Video, matchExact: false }] : []),
   { label: "Kirtan Guide", href: "/student/kirtan-guide", icon: Music, matchExact: false },
+  { label: "Pictures and stories", href: "/student/pictures-and-stories", icon: BookImage, matchExact: false },
   { label: "My Library", href: "/student/library", icon: Bookmark, matchExact: false },
   // NOTEBOOK-PAUSED: My Notebook is switched off for now. Search for this word to find every place, and take the comments away to bring it back.
   // { label: "My Notebook", href: "/student/notebook", icon: NotebookPen, matchExact: false },
@@ -453,6 +455,7 @@ function StudentShellFrame({
     if (currentPageContext) return currentPageContext;
     if (pathname?.startsWith("/student/courses/")) return "Lesson Player";
     if (pathname?.startsWith("/student/kirtan-guide")) return "Kirtan Guide";
+    if (pathname?.startsWith("/student/pictures-and-stories")) return "Pictures and stories";
     if (pathname?.startsWith("/student/studio")) return "Practice Studio";
     if (pathname?.startsWith("/student/library")) return "Personal Library";
     // NOTEBOOK-PAUSED: if (pathname?.startsWith("/student/notebook")) return "My Notebook";

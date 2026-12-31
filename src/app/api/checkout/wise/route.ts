@@ -1,5 +1,6 @@
 import { after, NextResponse } from "next/server";
 import { reportTransfer } from "@/lib/academy/transferOrder";
+import { transferCode } from "@/lib/academy/courseCheckout";
 import { LEVEL_1_ID } from "@/lib/coursePricing";
 import { checkRateLimit } from "@/lib/security/rateLimit";
 import {
@@ -32,7 +33,7 @@ export async function POST(request: Request) {
         throw Error("Please try again later.");
     }
     // A transfer opens nothing by itself: the team confirms it in admin first.
-    await updateCheckoutPayment(consentId, {
+    const orderId = await updateCheckoutPayment(consentId, {
       provider: "wise",
       status: "awaiting_payment",
       reference: String(consentId || ""),
@@ -61,6 +62,7 @@ export async function POST(request: Request) {
     return NextResponse.json({
       success: true,
       consentId,
+      code: transferCode(orderId),
       emailSent,
       emailError,
       payLater: snapshot.collaboration === true,

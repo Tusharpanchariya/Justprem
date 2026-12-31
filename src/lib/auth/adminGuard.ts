@@ -1,6 +1,6 @@
 import { timingSafeEqual } from "crypto";
 import { NextResponse } from "next/server";
-import { createSupabaseAdminClient, getAuthenticatedStudent } from "@/lib/supabase/server";
+import { getAuthenticatedStudent } from "@/lib/supabase/server";
 
 function safeTokenEquals(provided: string, expected: string): boolean {
   const a = Buffer.from(provided, "utf8");
@@ -13,17 +13,6 @@ export type AdminIdentity = {
   userId: string | null;
   authMethod: "supabase_admin" | "admin_token";
 };
-
-/** The person behind an access token, confirmed by Supabase, and their roles. */
-async function userOfToken(token: string) {
-  const nobody = { user: null, roles: [] as string[] };
-  const admin = createSupabaseAdminClient();
-  if (!admin) return nobody;
-  const { data, error } = await admin.auth.getUser(token);
-  if (error || !data.user) return nobody;
-  const { data: rows } = await admin.from("user_roles").select("role").eq("user_id", data.user.id);
-  return { user: data.user, roles: (rows ?? []).map((row) => row.role as string) };
-}
 
 export async function requireAdminApi(request: Request): Promise<
   | { ok: true; adminIdentity: AdminIdentity }
@@ -42,9 +31,8 @@ export async function requireAdminApi(request: Request): Promise<
     };
   }
 
-  // 2. Check authenticated Supabase session + server-verified 'admin' role in user_roles.
-  // The website sends the session as a cookie, Abhishek's panel sends it in the Authorization header.
-  const { user, roles } = bearerToken.split(".").length === 3 ? await userOfToken(bearerToken) : await getAuthenticatedStudent();
+  // 2. Check authenticated Supabase session + server-verified 'admin' role in user_roles
+  const { user, roles } = await getAuthenticatedStudent();
   if (!user) {
     return {
       ok: false,

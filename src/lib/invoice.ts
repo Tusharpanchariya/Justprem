@@ -54,7 +54,7 @@ export function createInvoicePdf(details: OrderDetails) {
   text("Payment method", 318, 620, 9);
   text(details.paymentMethod.toUpperCase(), 430, 620, 9, true);
   text("Order reference", 318, 602, 9);
-  wrapText(details.paymentId, 26).slice(0, 2).forEach((line, index) => text(line, 430, 602 - index * 14, 8));
+  wrapText(details.transferCode ?? details.paymentId, 26).slice(0, 2).forEach((line, index) => text(line, 430, 602 - index * 14, 8));
 
   const currency = details.currency ?? "EUR";
   let y = 520;

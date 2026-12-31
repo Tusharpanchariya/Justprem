@@ -1,6 +1,7 @@
 import { requireStudentApi } from "@/lib/student/apiAuth";
 import { lessonVideoFile } from "@/lib/student/level1Pdfs";
 import { getCourseCurriculumData } from "@/lib/student/studentRepository";
+import { voicesOpenFor, voicesOpenForVisitor } from "@/lib/i18n/access";
 import { isReadyIn } from "@/lib/i18n/lessonMedia";
 import { voiceFor, voiceId } from "@/lib/i18n/voices";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -38,7 +39,7 @@ async function getLessonLink(file: string, accessToken?: string): Promise<string
 /** The first lesson, open for everyone, in the language of the page when it is there and in English when it is not. */
 export async function redirectToFreeLesson(language?: string | null) {
   const file = lessonVideoFile(FREE_LESSON);
-  const voice = isReadyIn(FREE_LESSON, language) ? voiceFor(language) : null;
+  const voice = isReadyIn(FREE_LESSON, language) && (await voicesOpenForVisitor()) ? voiceFor(language) : null;
   let link = voice ? await getLessonLink(`${file}.${voice}`) : failed(404);
   if (typeof link !== "string") link = await getLessonLink(file);
   return typeof link === "string" ? new Response(null, { status: 302, headers: { ...NO_STORE, Location: link } }) : link;
@@ -63,7 +64,7 @@ export async function getStudentLessonLink(request: Request, lessonId: string, l
   const file = lessonVideoFile(lesson.id);
   // Other languages are stored beside the English file, as 01.02.es.mp4, and are bought apart from the course.
   // Without them the lesson plays in English, with subtitles. The storage function checks the purchase again.
-  const voice = isReadyIn(lesson.id, language) ? voiceFor(language) : null;
+  const voice = isReadyIn(lesson.id, language) && voicesOpenFor(auth.ctx.enrolledCourseIds) ? voiceFor(language) : null;
   const mayHear = voice && (lesson.id === FREE_LESSON || auth.ctx.isEnrolledInCourse(voiceId(voice)));
   let link = mayHear ? await getLessonLink(`${file}.${voice}`, token) : failed(404);
   if (typeof link !== "string") link = await getLessonLink(file, token);

@@ -1,5 +1,6 @@
 "use client";
 
+import { isVoice, VOICES_FOR_ALL } from "@/lib/i18n/voices";
 import { useEffect, useMemo, useState } from "react";
 import { ADMIN_BUTTON, ADMIN_CARD, ADMIN_FIELD, ADMIN_LIGHT, AdminPage, adminDate } from "@/components/admin/AdminPage";
 import { useAdminData } from "@/hooks/useAdminData";
@@ -78,7 +79,7 @@ export default function AdminStudentsPage() {
         <div className="mt-4 grid gap-4 sm:grid-cols-3">
           <label className="block text-sm font-medium">Course
             <select value={form.courseId} onChange={(event) => setForm({ ...form, courseId: event.target.value })} className={ADMIN_FIELD}>
-              {Object.keys(COURSES).map((id) => <option key={id} value={id}>{courseLabel(id)}</option>)}
+              {Object.keys(COURSES).filter((id) => VOICES_FOR_ALL || !isVoice(id)).map((id) => <option key={id} value={id}>{courseLabel(id)}</option>)}
             </select>
           </label>
           <label className="block text-sm font-medium">Reason <span className="font-normal text-[#5b645e]">only we see this</span>
