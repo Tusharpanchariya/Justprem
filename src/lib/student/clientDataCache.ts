@@ -192,6 +192,7 @@ const PAGE_DATA: Record<string, string> = {
   "/student/resources": "/api/student/dashboard",
   "/student/progress": "/api/student/progress",
   "/student/kirtan-guide": "/api/student/studio",
+  "/student/pictures-and-stories": "/api/student/dashboard",
   "/student/library": "/api/student/library",
   "/student/profile": "/api/student/profile",
   "/student/settings": "/api/student/settings",
