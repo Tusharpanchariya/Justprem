@@ -86,7 +86,7 @@ export function CartDrawer() {
                           {isCourseProduct(item.id) ? (
                             <div className="mb-2 text-xs tracking-widest text-charcoal/60">
                               <CoursePrice courseId={item.id} className="text-base text-charcoal" />
-                              <CourseOfferNote courseId={item.id} className="mt-1 tracking-normal text-[#567262]" />
+                              <CourseOfferNote courseId={item.id} className="mt-1 tracking-normal text-[#3f604b]" />
                             </div>
                           ) : (
                             <>

@@ -17,7 +17,7 @@ import { getCoursePrice } from "@/lib/livePrices";
 import { CARD_PAYMENTS_ENABLED, courseQuote, EURO_METHODS, displayPrice, formatMoney, hasRupeePrice, DIGITAL_POLICY_VERSION, digitalTerms, paymentDefaults, transferCode, type CourseMethod } from "@/lib/academy/courseCheckout";
 import { LEVEL_1_ID, formatEUR, isCourseProduct, PAYPAL_COURSE_FEE_PERCENT } from "@/lib/coursePricing";
 import { courseWiseUrl } from "@/lib/wiseLinks";
-import { INSTALLMENT_COURSE_ID, installmentDay, installmentDue, installmentsOf, installmentTerms, rupeeInstallmentsOf } from "@/lib/installments";
+import { hasInstallments, INSTALLMENT_CHOICES, installmentDay, installmentDue, installmentsOf, installmentTerms, rupeeInstallmentsOf } from "@/lib/installments";
 import { visitFromIndia, visitSource } from "@/lib/visitSource";
 import { COLLABORATION_REFERRAL, getDeliveryFee, getPayPalFee, type OrderDiscount } from "@/lib/pricing";
 import { LovesLine } from "@/components/commerce/LovesLine";
@@ -49,7 +49,8 @@ export default function CheckoutPage() {
   const [settings,configure]=useState(paymentDefaults);
   const [transfer,reserve]=useState<{fingerprint:string;consentId:string;order:string}>();
   const [openedLesson,showLesson]=useState<string>();
-  const [inParts, setInParts] = useState(false);
+  /** 0: all at once. */
+  const [inParts, setInParts] = useState(0);
   const [pendingAccess, setPendingAccess] = useState<"" | "paid" | "wise">("");
   useEffect(()=>{fetch("/api/checkout/course-settings").then(r=>r.ok?r.json():null).then(data=>{if(data)configure(data)}).catch(()=>{});},[]);
   const router = useRouter();
@@ -98,11 +99,11 @@ export default function CheckoutPage() {
   const currency=quote?.currency??"EUR";
   const methods:CourseMethod[]=indian?["upi",...EURO_METHODS]:EURO_METHODS;
   const labels={razorpay:"Card · by Razorpay",upi:"UPI · for India, by Razorpay",wise:"Wise",paypal:"PayPal"};
-  // Level 2 on its own can be paid in parts. The number of parts follows the live price.
-  const canSplit = courseOnly && items.length === 1 && courseKey === INSTALLMENT_COURSE_ID;
-  const splitPrice = getCoursePrice(INSTALLMENT_COURSE_ID, prices, now);
-  const parts = !canSplit ? [] : byUpi && upiINR ? rupeeInstallmentsOf(upiINR, splitPrice) : installmentsOf(splitPrice);
-  const splitting = canSplit && inParts && !appliedCoupon;
+  // Level 2 on its own can be paid in parts. The buyer chooses the number of parts.
+  const canSplit = courseOnly && items.length === 1 && hasInstallments(courseKey);
+  const partsFor = (count: number) => (byUpi && upiINR ? rupeeInstallmentsOf(upiINR, courseKey, offerActive, count) : installmentsOf(getCoursePrice(courseKey, prices, now).priceEUR, count));
+  const splitting = canSplit && inParts > 0 && !appliedCoupon;
+  const parts = splitting ? partsFor(inParts) : [];
   const paypalFee = getPayPalFee(items, appliedCoupon, paymentMethod);
   const payPalExtra = getPayPalFee(items, appliedCoupon, "paypal");
   const orderTotal = splitting ? parts[0] : quote?.total ?? Math.max(0, cartTotal + deliveryFee - (appliedCoupon?.discount || 0)) + paypalFee;
@@ -163,7 +164,7 @@ export default function CheckoutPage() {
   }, [upiINR]);
   // From "Pay in installments" on the course page.
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).get("plan") === "installments") queueMicrotask(() => setInParts(true));
+    if (new URLSearchParams(window.location.search).get("plan") === "installments") queueMicrotask(() => setInParts(INSTALLMENT_CHOICES[0]));
   }, []);
   // From "I have a code": the code is in the address already.
   const codeFromAddress = useRef(false);
@@ -480,17 +481,17 @@ export default function CheckoutPage() {
               {canSplit && <section>
                 <h2 className="mb-6 text-xs uppercase tracking-widest text-charcoal/50">All at once or in installments</h2>
                 <div className="space-y-4">
-                  {[false, true].map((split) => (
-                    <label key={String(split)} className={`flex items-start gap-4 rounded-lg border p-4 transition-colors ${splitting === split ? "border-forest bg-forest/5" : "border-charcoal/20"} ${split && appliedCoupon ? "opacity-60" : "cursor-pointer hover:border-charcoal/40"}`}>
-                      <input type="radio" name="payment_plan" checked={splitting === split} disabled={split && Boolean(appliedCoupon)} onChange={() => { setInParts(split); setCheckoutError(""); }} className="mt-1 accent-forest" />
+                  {[0, ...INSTALLMENT_CHOICES].map((split) => (
+                    <label key={split} className={`flex items-start gap-4 rounded-lg border p-4 transition-colors ${(splitting ? inParts : 0) === split ? "border-forest bg-forest/5" : "border-charcoal/20"} ${split && appliedCoupon ? "opacity-60" : "cursor-pointer hover:border-charcoal/40"}`}>
+                      <input type="radio" name="payment_plan" checked={(splitting ? inParts : 0) === split} disabled={split > 0 && Boolean(appliedCoupon)} onChange={() => { setInParts(split); setCheckoutError(""); }} className="mt-1 accent-forest" />
                       <span className="flex-1">
-                        <span className="block font-medium text-charcoal">{split ? `In ${parts.length} monthly installments` : "All at once"}</span>
+                        <span className="block font-medium text-charcoal">{split ? `In ${split} monthly installments` : "All at once"}</span>
                         {split ? (
                           <span className="mt-2 block space-y-1 text-sm text-charcoal/75">
-                            {parts.map((amount, index) => (
+                            {partsFor(split).map((amount, index) => (
                               <span key={index} className="flex justify-between gap-4"><span>{index ? installmentDay(installmentDue(now, index + 1)) : "Today"}</span><strong className="font-medium">{formatMoney(amount, currency)}</strong></span>
                             ))}
-                            <span className="block pt-1 text-xs text-charcoal/65">{appliedCoupon ? "A code or loves can only be used when you pay at once." : "No extra cost. Your course opens after the first installment."}</span>
+                            <span className="block pt-1 text-xs text-charcoal/65">{appliedCoupon ? "A code or loves can only be used when you pay at once." : "No extra cost. Your place is yours after the first installment."}</span>
                           </span>
                         ) : <span className="mt-1 block text-sm text-charcoal/75">{formatMoney(quote?.total ?? Math.max(0, cartTotal - (appliedCoupon?.discount ?? 0)), currency)}</span>}
                       </span>
@@ -657,7 +658,7 @@ export default function CheckoutPage() {
                     <div>
                       <h3 className="font-serif text-charcoal">{item.name}</h3>
                       {!isCourseProduct(item.id) && <p className="mt-1 text-xs leading-relaxed text-charcoal/70">{shippingLine(!prices.inStock.includes(item.id))}</p>}
-                      {isCourseProduct(item.id) && <CourseOfferNote courseId={item.id} className="mt-1 text-xs text-[#567262]" />}
+                      {isCourseProduct(item.id) && <CourseOfferNote courseId={item.id} className="mt-1 text-xs text-[#3f604b]" />}
                     </div>
                   </div>
                   <div className="shrink-0 pl-3 text-right text-sm tracking-widest">

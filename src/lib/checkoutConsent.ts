@@ -10,7 +10,7 @@ import { isVoice, VOICES_ENABLED } from "@/lib/i18n/voices";
 import { BOOK_ID, COURSES, isCourseProduct, isLevel2, LEVEL_1_ID } from "@/lib/coursePricing";
 import { getCoursePrice, type LivePrices } from "@/lib/livePrices";
 import { getLivePrices } from "@/lib/livePricesServer";
-import { INSTALLMENT_COURSE_ID, installmentName, installmentsOf, installmentTerms, rupeeInstallmentsOf, type InstallmentMark } from "@/lib/installments";
+import { hasInstallments, INSTALLMENT_CHOICES, installmentName, installmentsOf, installmentTerms, rupeeInstallmentsOf, type InstallmentMark } from "@/lib/installments";
 import { codeDiscount, giftDiscount, refuseUsedCoupon } from "@/lib/orderDiscount";
 import { COLLABORATION_REFERRAL, calculateOrderPricing, getPayPalFee, type OrderDiscount } from "@/lib/pricing";
 import { createSupabaseAdminClient, getAuthenticatedStudent } from "@/lib/supabase/server";
@@ -158,12 +158,13 @@ export async function recordCheckoutConsent(input: CheckoutConsentInput, { inInd
 
   let installment: InstallmentMark | undefined;
   if (input.installments) {
-    if (lines.length !== 1 || courseIds[0] !== INSTALLMENT_COURSE_ID) throw new Error("Only Level 2 with live lessons can be paid in installments.");
+    if (lines.length !== 1 || !hasInstallments(courseIds[0])) throw new Error("Only Level 2 can be paid in installments.");
     if (input.couponCode || wantsLoves) throw new Error("A code or loves can only be used when you pay at once.");
-    const price = getCoursePrice(INSTALLMENT_COURSE_ID, prices);
-    const inEuros = installmentsOf(price);
-    const amounts = byUpi ? rupeeInstallmentsOf((await getAcademySettings()).upiINR, price) : inEuros;
-    if (amounts.length !== input.installments) throw new Error("The price has changed since you opened this page. Please reload it and check the installments before paying.");
+    // Whether the price is still the one on the screen is checked below, with the first part.
+    if (!INSTALLMENT_CHOICES.includes(input.installments)) throw new Error("Please choose 2 or 3 monthly installments.");
+    const { priceEUR, offerActive } = getCoursePrice(courseIds[0], prices);
+    const inEuros = installmentsOf(priceEUR, input.installments);
+    const amounts = byUpi ? rupeeInstallmentsOf((await getAcademySettings()).upiINR, courseIds[0], offerActive, input.installments) : inEuros;
     installment = { part: 1, of: amounts.length, amounts, ...(byUpi ? { currency: "INR" as const } : {}), startedAt: new Date().toISOString() };
     lines[0] = { id: lines[0].id, name: installmentName(lines[0].name, 1, amounts.length), quantity: 1, priceEUR: inEuros[0] };
   }

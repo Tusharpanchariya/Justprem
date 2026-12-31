@@ -1333,7 +1333,7 @@
 }
 
 .jp-practice-card:hover:not(:disabled) {
-  border-color: #567262;
+  border-color: #3f604b;
   background: #fafcf9;
   transform: translateY(-2px);
   box-shadow: 0 6px 16px rgba(46, 68, 52, 0.08);

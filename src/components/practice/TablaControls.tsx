@@ -29,7 +29,7 @@ export function TablaControls({
         <div className="flex items-center justify-between">
           <label className={styles["jp-tanpura-field-label"]}>
             <span className="flex items-center gap-1.5">
-              <Timer className="w-3.5 h-3.5 text-[#567262]" />
+              <Timer className="w-3.5 h-3.5 text-[#3f604b]" />
               Tempo &amp; Laya
             </span>
             <strong>

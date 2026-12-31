@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { courseQuote, digitalTerms, rupeesFor, paymentDefaults, displayPrice } from "../src/lib/academy/courseCheckout.ts";
 import { hasIncludedLessons, LEVEL_1_ID, LEVEL_2_ID, LEVEL_2_RECORDED_ID, opensCourse } from "../src/lib/coursePricing.ts";
 import { CODE_PRICES, getCoursePrice, pricesFromRows } from "../src/lib/livePrices.ts";
+import { installmentsOf, rupeeInstallmentsOf } from "../src/lib/installments.ts";
 import { wiseLinkFor } from "../src/lib/wiseLinks.ts";
 
 for (const method of ["razorpay", "paypal", "wise", "upi"]) {
@@ -34,4 +35,8 @@ assert.ok(!opensCourse([LEVEL_1_ID], LEVEL_2_ID));
 assert.ok(hasIncludedLessons([LEVEL_2_ID]) && !hasIncludedLessons([LEVEL_2_RECORDED_ID]));
 assert.ok(digitalTerms([LEVEL_2_ID]).includes("withdraw within 14 days") && digitalTerms([LEVEL_2_RECORDED_ID]).includes("lose my 14-day right"));
 assert.equal(wiseLinkFor([{ id: LEVEL_2_RECORDED_ID, quantity: 1 }], 300), null);
+assert.deepEqual([installmentsOf(300, 2), installmentsOf(300, 3), installmentsOf(450, 2), installmentsOf(450, 3)], [[150, 150], [100, 100, 100], [225, 225], [150, 150, 150]]);
+assert.deepEqual(installmentsOf(650, 3), [216.66, 216.66, 216.68]);
+assert.deepEqual(rupeeInstallmentsOf(2700, LEVEL_2_RECORDED_ID, false, 3), [5000, 5000, 5000]);
+assert.equal(rupeeInstallmentsOf(2700, LEVEL_2_ID, true, 3).reduce((sum, amount) => sum + amount), 21250);
 console.log("PASS: Level 1 prices, currencies, independent settings and discounts.");

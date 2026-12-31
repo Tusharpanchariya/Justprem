@@ -10,7 +10,7 @@ import { COURSES } from "@/lib/coursePricing";
 import { getCoursePrice } from "@/lib/livePrices";
 import { getHarmoniumImageUrl } from "@/lib/media/harmoniumImages";
 
-const FIELD = "mt-1 w-full border border-charcoal/20 bg-ivory/60 px-3.5 py-2.5 text-base focus:border-[#567262] focus:outline-none";
+const FIELD = "mt-1 w-full border border-charcoal/20 bg-ivory/60 px-3.5 py-2.5 text-base focus:border-[#3f604b] focus:outline-none";
 const SENT_NOTE = "We have sent you an email. The button in it opens your first lesson.";
 
 function CodeForm() {
@@ -47,7 +47,7 @@ function CodeForm() {
   return (
     <main className="min-h-screen bg-ivory px-4 pb-10 pt-24 text-charcoal sm:px-6 sm:pt-28">
       <div className="mx-auto max-w-md border border-charcoal/15 bg-white/70 p-5 shadow-sm sm:p-8">
-        <LogoHeart className="mb-4 h-12 text-[#567262]" />
+        <LogoHeart className="mb-4 h-12 text-[#3f604b]" />
         {note ? (
           <div role="status">
             <h1 className="font-serif text-3xl leading-tight">{COURSE_OPEN_TEXT}</h1>
@@ -62,7 +62,7 @@ function CodeForm() {
               <label className="block text-sm text-charcoal/75">Your name<input required minLength={2} maxLength={120} autoComplete="name" value={form.name} onChange={change("name")} className={FIELD} /></label>
               <label className="block text-sm text-charcoal/75">Email<input required type="email" autoComplete="email" value={form.email} onChange={change("email")} className={FIELD} /></label>
               <label className="block text-sm text-charcoal/75">Code<input required maxLength={100} autoComplete="off" autoCapitalize="characters" value={form.code} onChange={change("code")} className={FIELD} /></label>
-              <button type="submit" disabled={busy} className="min-h-12 w-full cursor-pointer bg-[#567262] px-5 text-base text-ivory transition-colors hover:bg-forest disabled:opacity-60">{busy ? "One moment" : "Open my course"}</button>
+              <button type="submit" disabled={busy} className="min-h-12 w-full cursor-pointer bg-[#3f604b] px-5 text-base text-ivory transition-colors hover:bg-forest disabled:opacity-60">{busy ? "One moment" : "Open my course"}</button>
             </form>
           </>
         )}
