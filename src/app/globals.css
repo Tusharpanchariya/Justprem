@@ -548,20 +548,19 @@ button, a, input, select, textarea {
 
 /* Languages: the subtitles of a lesson, and typefaces for letters that the website fonts do not have. */
 .jp-caption {
-  color: #fff;
+  color: #f8f4ea;
   font-family: var(--font-inter), "Noto Sans SC", "PingFang SC", "Microsoft YaHei", "Noto Sans Devanagari", "Kohinoor Devanagari", "Nirmala UI", sans-serif;
   font-size: clamp(0.8125rem, 2.35cqw, 2.5rem);
   font-weight: 500;
-  line-height: 1.35;
-  text-shadow: 0 1px 2px rgb(0 0 0 / 0.85), 0 0 10px rgb(0 0 0 / 0.65);
+  line-height: 1.65;
 }
 /* The English words are printed into the picture along the bottom, so this line sits just above them. */
 .jp-caption > span {
-  background: rgb(0 0 0 / 0.55);
-  border-radius: 0.2em;
+  background: rgb(14 27 16 / 0.82);
+  border-radius: 0.35em;
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
-  padding: 0.08em 0.4em;
+  padding: 0.22em 0.7em;
 }
 .jp-caption:lang(zh-Hant) {
   font-family: var(--font-inter), "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
