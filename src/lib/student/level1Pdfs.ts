@@ -111,6 +111,7 @@ export const PDF_LANGUAGES = [
   { id: "es", name: "Español", fileName: "Spanish" },
   { id: "fr", name: "Français", fileName: "French" },
   { id: "it", name: "Italiano", fileName: "Italian" },
+  { id: "de", name: "Deutsch", fileName: "German" },
   { id: "ru", name: "Русский", fileName: "Russian" },
   { id: "zh-Hans", name: "简体中文", fileName: "Chinese Simplified" },
   { id: "zh-Hant", name: "繁體中文", fileName: "Chinese Traditional" },
