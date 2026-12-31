@@ -35,7 +35,7 @@ ${button ? `<tr><td align="center" style="padding:6px 32px 26px;font-family:Aria
   return { fromName: "JustPrem", to, replyTo: TEAM_EMAIL, subject: subject.replace(/[\r\n]+/g, " "), html, text, attachments };
 }
 
-type Transfer = { to: string; name?: string | null; course: string; amount: string; code: string; wiseUrl: string; attachments?: MailAttachment[] };
+type Transfer = { to: string; name?: string | null; course: string; amount: string; code: string; wiseUrl: string | null; attachments?: MailAttachment[] };
 
 /** A course order by bank transfer: what to pay, and what happens next. */
 export const transferEmail = ({ to, name, course, amount, code, wiseUrl, attachments }: Transfer) =>
@@ -45,9 +45,9 @@ export const transferEmail = ({ to, name, course, amount, code, wiseUrl, attachm
     heading: `Thank you, ${firstNameOf(name)}`,
     paragraphs: [
       `Your place in ${course} is saved. We are happy that you want to sing with us.`,
-      `Please pay ${amount} with Wise and write ${code} in the message. If you have paid already, there is nothing else to do.`,
+      `Please ${wiseUrl ? `pay ${amount} with Wise` : `transfer ${amount} to the bank account below`} and write ${code} in the message. If you have paid already, there is nothing else to do.`,
     ],
-    button: { label: `Pay ${amount} with Wise`, url: wiseUrl },
+    ...(wiseUrl ? { button: { label: `Pay ${amount} with Wise`, url: wiseUrl } } : {}),
     rows: [
       ["Course", course],
       ["Amount", amount],

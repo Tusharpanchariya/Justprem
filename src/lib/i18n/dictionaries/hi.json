@@ -1,5 +1,17 @@
 {
  "text": {
+  "Pay with Wise:": "Wise से भुगतान करें:",
+  "Open Wise and pay this amount. Write this order number in the message.": "Wise खोलें और यह राशि भेजें। संदेश में यह ऑर्डर नंबर लिखें।",
+  "Transfer this amount to the bank account below. Write this order number in the reference.": "यह राशि नीचे दिए बैंक खाते में भेजें। संदर्भ में यह ऑर्डर नंबर लिखें।",
+  "Open Wise": "Wise खोलें",
+  "Then come back and press “I have paid”. Your course opens when your money arrives, and we send your access by email.": "फिर वापस आकर “मैंने भुगतान कर दिया है” दबाएँ। पैसे पहुँचते ही आपका कोर्स खुल जाता है, और हम ईमेल से एक्सेस भेजते हैं।",
+  "Your order is saved. These steps are in your email too.": "आपका ऑर्डर सुरक्षित है। ये चरण आपके ईमेल में भी हैं।",
+  "I have paid": "मैंने भुगतान कर दिया है",
+  "Continue to Wise": "Wise पर जाएँ",
+  "Continue to get your Wise link and order number.": "अपना Wise लिंक और ऑर्डर नंबर पाने के लिए आगे बढ़ें।",
+  "Thank you. We are checking your transfer.": "धन्यवाद। हम आपका ट्रांसफ़र देख रहे हैं।",
+  "Your course opens as soon as the money arrives. We will email you then, so please do not pay again.": "पैसे पहुँचते ही आपका कोर्स खुल जाएगा। तब हम आपको ईमेल करेंगे, इसलिए कृपया दोबारा भुगतान न करें।",
+  "Resend Invoice Email": "बिल ईमेल से दोबारा भेजें",
   "Collection": "कलेक्शन",
   "Course": "कोर्स",
   "Our Story": "हमारी कहानी",

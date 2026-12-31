@@ -44,6 +44,10 @@ async function main() {
   const andrea = order("1a2b3c4d", "Clara Field"), ben = order("aaaaaaaa", "Ben Moss");
   assert.equal(orderForNotice(notice(), [andrea, ben]), andrea, "amount and name");
   assert.equal(orderForNotice(notice({ payer: "A Friend", reference: "jp 1a2b3c4d thanks" }), [andrea, ben]), andrea, "amount and order number");
+  const older = order("ffffffff", "Clara Field", { payment_reference: "9e8d7c6b-0000-4000-8000-000000000000" });
+  assert.equal(orderForNotice(notice({ payer: "A Friend", reference: "9e8d7c6b-0000-4000-8000-000000000000" }), [older, ben]), older, "the number that was shown before");
+  const spoken = order("12345678", "Clara Field", { order_total: 20, order_snapshot: { items: [{ id: "level-1-voice-es" }] } as never });
+  assert.equal(orderForNotice(notice({ payer: "A Friend", amount: 20, reference: "JP-12345678" }), [andrea, spoken]), spoken, "a spoken language");
   assert.equal(orderForNotice(notice({ amount: 50 }), [andrea]), null, "wrong amount");
   assert.equal(orderForNotice(notice({ currency: "USD" }), [andrea]), null, "wrong currency");
   assert.equal(orderForNotice(notice({ payer: "A Friend" }), [andrea]), null, "unknown payer");

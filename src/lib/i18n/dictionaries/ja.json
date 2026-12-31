@@ -1,5 +1,17 @@
 {
  "text": {
+  "Pay with Wise:": "Wiseで支払う：",
+  "Open Wise and pay this amount. Write this order number in the message.": "Wiseを開いて、この金額をお支払いください。メッセージにこの注文番号をご記入ください。",
+  "Transfer this amount to the bank account below. Write this order number in the reference.": "この金額を下の銀行口座へお振り込みください。参照欄にこの注文番号をご記入ください。",
+  "Open Wise": "Wiseを開く",
+  "Then come back and press “I have paid”. Your course opens when your money arrives, and we send your access by email.": "そのあと、ここに戻って「支払いました」を押してください。入金が届くとコースが開き、アクセス方法をメールでお送りします。",
+  "Your order is saved. These steps are in your email too.": "ご注文は保存されました。この手順はメールにも書いてあります。",
+  "I have paid": "支払いました",
+  "Continue to Wise": "Wiseへ進む",
+  "Continue to get your Wise link and order number.": "続けると、Wiseのリンクと注文番号が表示されます。",
+  "Thank you. We are checking your transfer.": "ありがとうございます。お振り込みを確認しています。",
+  "Your course opens as soon as the money arrives. We will email you then, so please do not pay again.": "入金が届きしだいコースが開きます。そのときメールでお知らせしますので、二重にお支払いにならないようお願いします。",
+  "Resend Invoice Email": "請求書をメールで再送する",
   "Collection": "コレクション",
   "Course": "コース",
   "Our Story": "私たちの物語",

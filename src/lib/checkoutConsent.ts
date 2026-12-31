@@ -148,6 +148,7 @@ export async function recordCheckoutConsent(input: CheckoutConsentInput, { inInd
   const typedEmail = input.email.trim().toLowerCase();
   const student = signedIn?.email && (courseIds.length || wantsLoves || signedIn.email.toLowerCase() === typedEmail) ? signedIn : null;
   const email = student?.email?.toLowerCase() ?? typedEmail;
+  if (new Set(courseIds).size !== courseIds.length) throw new Error("A course is in your cart twice. Please take one out before paying.");
   if (courseIds.length) {
     const owner = student?.id ?? (await lookupAuthUserStatusByEmail(email))?.userId;
     if (owner) await refuseOwnedCourses(courseIds, owner);
@@ -231,12 +232,18 @@ export async function requirePayableOrder(consentId: unknown, provider: "razorpa
     id: string;
     accepted_at: string;
     order_total: number;
-    checkout_orders: { id: string; payment_status: string; order_snapshot: OrderSnapshot };
+    checkout_orders: { id: string; customer_email: string; payment_status: string; order_snapshot: OrderSnapshot };
   };
-  const { id: orderId, payment_status: status, order_snapshot: snapshot } = consent.checkout_orders;
+  const { id: orderId, customer_email: email, payment_status: status, order_snapshot: snapshot } = consent.checkout_orders;
   if (!snapshot?.items?.length) throw new Error("Your cart is empty.");
   if(snapshot.method && (snapshot.method==="upi"?"razorpay":snapshot.method)!==provider)throw new Error("Please accept the terms for this payment method.");
   if (status !== "pending" && status !== "awaiting_payment") throw new Error("This order has already been paid.");
+  // The same course or language, paid from another tab after the terms of this order were accepted.
+  const courseIds = snapshot.items.map(({ id }) => id).filter(isCourseProduct);
+  if (courseIds.length && !snapshot.installment) {
+    const owner = snapshot.studentId ?? (await lookupAuthUserStatusByEmail(email))?.userId;
+    if (owner) await refuseOwnedCourses(courseIds, owner);
+  }
   // The same part, paid from another tab or with another way of paying in the meantime.
   if (snapshot.installment?.firstOrderId) {
     const { count } = await database().from("checkout_orders").select("id", { head: true, count: "exact" }).eq("payment_status", "paid")

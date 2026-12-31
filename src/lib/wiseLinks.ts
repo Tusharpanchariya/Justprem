@@ -16,6 +16,9 @@ export function wiseLinkFor(items: { id?: string; quantity: number }[], totalEUR
   return WISE_LINKS.find((link) => link.courseId === items[0].id && link.amountEUR === totalEUR)?.url ?? null;
 }
 
-/** The link for an order of Level 1: the one made for this amount, or else the one from the admin settings. */
-export const courseWiseUrl = (items: { id?: string; quantity: number }[], totalEUR: number, settingsUrl: string) =>
-  wiseLinkFor(items, totalEUR) ?? settingsUrl;
+/**
+ * The link for an order of Level 1: the one made for this amount, or the one from the admin settings, which asks for the offer price.
+ * Null for every other amount, such as with a discount code: a link would ask for too much, so the bank details are shown.
+ */
+export const courseWiseUrl = (items: { id?: string; quantity: number }[], totalEUR: number, settingsUrl: string, offerPriceEUR: number) =>
+  wiseLinkFor(items, totalEUR) ?? (totalEUR === offerPriceEUR ? settingsUrl : null);

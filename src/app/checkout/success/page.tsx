@@ -50,6 +50,8 @@ function CheckoutSuccessContent() {
   // Only our own links are ever shown here, and only for the amount they ask for.
   const { open: languages } = useLanguage();
   const total = Number(searchParams.get("total"));
+  /** What the buyer writes on the bank transfer, such as JP-1A2B3C4D. */
+  const orderCode = paymentMethod === "wise" ? searchParams.get("order")?.match(/^JP-[0-9A-F]{8}$/)?.[0] : undefined;
   const wiseLink = paymentMethod === "wise" && courseId && searchParams.get("more") !== "1" ? wiseLinkFor([{ id: courseId, quantity: 1 }], total) : null;
   const paidCourse = paymentMethod !== "wise" && courseId && isCourseProduct(courseId) ? courseId : null;
   // The email belongs to an account from before, so its link goes to the inbox.
@@ -122,7 +124,7 @@ function CheckoutSuccessContent() {
             </svg>
           </div>
           <h1 className="font-serif text-4xl text-forest mb-2">{paymentMethod === "wise" ? "Order Reserved" : "Order Successful!"}</h1>
-          <p className="text-charcoal/80 mb-2">Order ID: <span className="font-mono font-medium">{paymentId}</span></p>
+          <p className="text-charcoal/80 mb-2">Order ID: <span className="font-mono font-medium">{orderCode ?? paymentId}</span></p>
           
           {paymentMethod === 'wise' ? (
             <div className="bg-white/80 p-8 rounded-lg border border-charcoal/10 text-left max-w-lg mx-auto mb-8 shadow-sm">

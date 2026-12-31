@@ -1,5 +1,17 @@
 {
  "text": {
+  "Pay with Wise:": "Paga con Wise:",
+  "Open Wise and pay this amount. Write this order number in the message.": "Apri Wise e paga questo importo. Scrivi questo numero d’ordine nel messaggio.",
+  "Transfer this amount to the bank account below. Write this order number in the reference.": "Trasferisci questo importo sul conto bancario qui sotto. Scrivi questo numero d’ordine nella causale.",
+  "Open Wise": "Apri Wise",
+  "Then come back and press “I have paid”. Your course opens when your money arrives, and we send your access by email.": "Poi torna qui e premi «Ho pagato». Il tuo corso si apre quando arriva il denaro, e ti inviamo l’accesso per email.",
+  "Your order is saved. These steps are in your email too.": "Il tuo ordine è salvato. Trovi questi passaggi anche nella tua email.",
+  "I have paid": "Ho pagato",
+  "Continue to Wise": "Continua su Wise",
+  "Continue to get your Wise link and order number.": "Continua per ricevere il link di Wise e il numero d’ordine.",
+  "Thank you. We are checking your transfer.": "Grazie. Stiamo controllando il tuo bonifico.",
+  "Your course opens as soon as the money arrives. We will email you then, so please do not pay again.": "Il tuo corso si apre appena arriva il denaro. Ti scriveremo in quel momento, quindi non pagare di nuovo.",
+  "Resend Invoice Email": "Invia di nuovo la fattura per email",
   "Collection": "Collezione",
   "Course": "Corso",
   "Our Story": "La nostra storia",

@@ -4,7 +4,10 @@ import { transferEmail } from "@/lib/academy/transferEmail";
 import { academyMail } from "@/lib/academyMail";
 import { getAcademySettings } from "@/lib/academySettings";
 import { requireCheckoutConsent } from "@/lib/checkoutConsent";
+import { LEVEL_1_ID } from "@/lib/coursePricing";
 import { createInvoicePdf } from "@/lib/invoice";
+import { getCoursePrice } from "@/lib/livePrices";
+import { getLivePrices } from "@/lib/livePricesServer";
 import { sendTransactionalEmails } from "@/lib/mailer";
 import { buildOrderDetailsFromConsent } from "@/lib/orderConfirmation";
 import { siteUrl } from "@/lib/siteUrl";
@@ -79,7 +82,7 @@ export async function sendTransferMails(consentId: string) {
       course: order.order_snapshot.items.map((item) => courseTitle(item.id)).join(", "),
       amount,
       code: transferCode(order.id),
-      wiseUrl: courseWiseUrl(order.order_snapshot.items, Number(consent.order_total), wiseUrl),
+      wiseUrl: courseWiseUrl(order.order_snapshot.items, Number(consent.order_total), wiseUrl, getCoursePrice(LEVEL_1_ID, await getLivePrices()).offerPriceEUR),
       attachments: [{ filename: invoice.filename, content: invoice.content, contentType: "application/pdf" }],
     });
     const sent = await sendTransactionalEmails([buyer, ...(await teamMails(claimed, false))]);

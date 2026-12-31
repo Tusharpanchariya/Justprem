@@ -47,7 +47,7 @@ export function collaborationEmail(details: OrderDetails): Omit<TransactionalMes
     ["IBAN", "BE75 9059 5938 2951"],
     ["Swift/BIC", "TRWIBEB1XXX"],
     ["Amount", total],
-    ["Reference", details.paymentId],
+    ["Reference", details.transferCode ?? details.paymentId],
   ];
   const address = [details.name, details.address, [details.postalCode, details.city, details.region].filter(Boolean).join(", "), details.country, details.phone].filter(Boolean);
   const bye = "If you have a question, just reply to this email. We read every message.";

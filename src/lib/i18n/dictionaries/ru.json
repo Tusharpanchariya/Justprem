@@ -1,5 +1,17 @@
 {
  "text": {
+  "Pay with Wise:": "Оплатить через Wise:",
+  "Open Wise and pay this amount. Write this order number in the message.": "Откройте Wise и оплатите эту сумму. Напишите этот номер заказа в сообщении.",
+  "Transfer this amount to the bank account below. Write this order number in the reference.": "Переведите эту сумму на банковский счёт ниже. Укажите этот номер заказа в назначении платежа.",
+  "Open Wise": "Открыть Wise",
+  "Then come back and press “I have paid”. Your course opens when your money arrives, and we send your access by email.": "Затем вернитесь и нажмите «Я оплатил(а)». Ваш курс откроется, когда придут деньги, и мы пришлём доступ по электронной почте.",
+  "Your order is saved. These steps are in your email too.": "Ваш заказ сохранён. Эти шаги есть и в вашем письме.",
+  "I have paid": "Я оплатил(а)",
+  "Continue to Wise": "Перейти к Wise",
+  "Continue to get your Wise link and order number.": "Продолжите, чтобы получить ссылку Wise и номер заказа.",
+  "Thank you. We are checking your transfer.": "Спасибо. Мы проверяем ваш перевод.",
+  "Your course opens as soon as the money arrives. We will email you then, so please do not pay again.": "Ваш курс откроется, как только придут деньги. Тогда мы напишем вам, поэтому не платите ещё раз.",
+  "Resend Invoice Email": "Отправить счёт ещё раз",
   "Collection": "Коллекция",
   "Course": "Курс",
   "Our Story": "Наша история",

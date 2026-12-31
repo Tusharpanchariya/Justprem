@@ -65,7 +65,7 @@ export function sameName(one: string, other: string) {
   return short.length > 1 && short.every((word) => long.includes(word));
 }
 
-export type WaitingOrder = { id: string; customer_email: string; customer_name: string | null; order_total: number; currency: string; order_snapshot: OrderSnapshot & { wiseNotice?: string }; created_at: string };
+export type WaitingOrder = { id: string; customer_email: string; customer_name: string | null; order_total: number; currency: string; order_snapshot: OrderSnapshot & { wiseNotice?: string }; created_at: string; /** The number that was shown before 31 December 2026. */ payment_reference?: string | null };
 
 /** The one order this money belongs to. Null when the amount, the buyer or the reference leaves any doubt. */
 export function orderForNotice(notice: Notice, orders: WaitingOrder[]) {
@@ -77,7 +77,7 @@ export function orderForNotice(notice: Notice, orders: WaitingOrder[]) {
       Math.abs(Number(order.order_total) - notice.amount) < 0.005 &&
       Date.parse(order.created_at) < notice.date.getTime() + 60_000,
   );
-  const byCode = fits.filter((order) => reference.includes(transferCode(order.id).slice(3)));
+  const byCode = fits.filter((order) => [order.id, order.payment_reference].some((id) => id && reference.includes(transferCode(id).slice(3))));
   const chosen = byCode.length ? byCode : fits.filter((order) => sameName(notice.payer, order.customer_name ?? ""));
   // The same buyer may have started twice for the same course; two different buyers are for the team.
   const same = new Set(chosen.map((order) => `${order.customer_email.toLowerCase()} ${order.order_snapshot.items.map((item) => item.id).sort()}`));
@@ -91,7 +91,7 @@ export async function handleNotice(admin: SupabaseClient, notice: Notice) {
 
   const { data, error } = await admin
     .from("checkout_orders")
-    .select("id,customer_email,customer_name,order_total,currency,order_snapshot,created_at")
+    .select("id,customer_email,customer_name,order_total,currency,order_snapshot,created_at,payment_reference")
     .eq("payment_provider", "wise")
     .eq("payment_status", "awaiting_payment")
     .gte("created_at", new Date(notice.date.getTime() - 14 * 86_400_000).toISOString())
