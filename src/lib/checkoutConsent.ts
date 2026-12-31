@@ -52,6 +52,8 @@ export type OrderSnapshot = {
   level1Gift?: Level1Gift;
   /** Set when this order pays one private lesson. */
   lessonId?: string;
+  /** Set when this order pays a package of private lessons. */
+  lessonPack?: string;
 };
 
 export type CheckoutConsentInput = {

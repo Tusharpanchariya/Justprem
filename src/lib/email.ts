@@ -4,7 +4,8 @@ import { wiseLinkFor } from "@/lib/wiseLinks";
 import { escapeHtml } from "@/lib/escapeHtml";
 import path from "path";
 import { readFile } from "fs/promises";
-import { isLevel2, isTaught, level2IsLive, level2OpensText, LIVE_LESSON_ID } from "@/lib/coursePricing";
+import { siteUrl } from "@/lib/siteUrl";
+import { isLevel2, isTaught, level2IsLive, lessonPack, level2OpensText, LIVE_LESSON_ID } from "@/lib/coursePricing";
 import { createInvoicePdf } from "@/lib/invoice";
 import {
   resolveAdminEmail,
@@ -95,13 +96,16 @@ function createCustomerEmail(details: OrderDetails, adminEmail: string, hasBanne
   // A course is not shipped, so its email leaves out the harmonium, delivery and warranty lines.
   const courseOnly = details.items.length > 0 && details.items.every((item) => isTaught(item.id));
   const lesson = details.items.some((item) => item.id === LIVE_LESSON_ID);
-  const heading = lesson ? "Your lesson is paid" : courseOnly ? "Your course order" : "A new instrument, a new journey.";
+  const pack = details.items.some((item) => lessonPack(item.id));
+  const heading = pack ? "Your lessons are ready" : lesson ? "Your lesson is paid" : courseOnly ? "Your course order" : "A new instrument, a new journey.";
   const nextStep = isPending
     ? "Your order is reserved while we await your transfer."
     : details.installment && details.installment.part > 1
       ? `Installment ${details.installment.part} of ${details.installment.of} has arrived.${details.installment.next ? "" : " Your course is now fully paid."}`
     : lesson
       ? "A second email brings the time and the way to Zoom."
+    : pack
+      ? `Now choose your first time on <a href="${safe(`${siteUrl()}/student/live-classes?tab=book`)}" style="color:#0e1b10">your lessons page</a>.`
     : courseOnly
       ? !level2IsLive(Date.now()) && details.items.some((item) => isLevel2(item.id))
         ? `Your place in Level 2 is saved. ${level2OpensText(details.items.map((item) => item.id))} A second email brings your way in.`

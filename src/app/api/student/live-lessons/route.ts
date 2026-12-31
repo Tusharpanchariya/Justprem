@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { visitorInIndia } from "@/lib/academy/courseCheckout";
-import { answerOffer, askForLesson, LessonError, mayAskForLessons, studentLessons, takeBack, tickHomework, writeMessage } from "@/lib/academy/liveLessons";
+import { answerOffer, askForLesson, callOff, LessonError, mayAskForLessons, moveLesson, studentLessons, takeBack, tickHomework, writeMessage } from "@/lib/academy/liveLessons";
 import { hasIncludedLessons } from "@/lib/coursePricing";
 import { LIVE_LESSONS_ENABLED } from "@/lib/features";
 import { checkRateLimit } from "@/lib/security/rateLimit";
@@ -13,7 +13,9 @@ export const maxDuration = 60;
 const id = z.uuid();
 const teacher = z.string().min(1).max(80);
 const schema = z.discriminatedUnion("action", [
-  z.object({ action: z.literal("ask"), teacherId: teacher, startsAt: z.iso.datetime(), note: z.string().trim().max(1000).default(""), zone: z.string().max(60) }),
+  z.object({ action: z.literal("ask"), teacherId: teacher, startsAt: z.iso.datetime(), note: z.string().trim().max(1000).default(""), zone: z.string().max(60), record: z.boolean().default(false) }),
+  z.object({ action: z.literal("move"), id, startsAt: z.iso.datetime() }),
+  z.object({ action: z.literal("call_off"), id }),
   z.object({ action: z.literal("answer"), id, yes: z.boolean() }),
   z.object({ action: z.literal("take_back"), id }),
   z.object({ action: z.literal("homework"), id, done: z.array(z.number().int().min(0).max(30)).max(31) }),
@@ -68,6 +70,8 @@ export async function POST(request: Request) {
   try {
     if (input.action === "ask") await askForLesson(db, ctx.userId, ctx.enrolledCourseIds, input);
     else if (input.action === "answer") await answerOffer(db, ctx.userId, input.id, input.yes);
+    else if (input.action === "move") await moveLesson(db, ctx.userId, input.id, input.startsAt);
+    else if (input.action === "call_off") await callOff(db, ctx.userId, input.id);
     else if (input.action === "take_back") await takeBack(db, ctx.userId, input.id);
     else if (input.action === "homework") await tickHomework(db, ctx.userId, input.id, input.done);
     else {

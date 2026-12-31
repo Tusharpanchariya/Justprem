@@ -69,7 +69,9 @@ const SECTIONS: Array<{ id: string; title: string; body: React.ReactNode[] }> = 
     title: "Live lessons",
     body: [
       ...(LIVE_LESSONS_ENABLED
-        ? [<>A student can also add a single private lesson. You ask for a time, your teacher says yes, and the lesson is booked when it is paid. If you live in the EU or the United Kingdom, you can withdraw within 14 days, but not after the lesson has taken place.</>]
+        ? [<>A student can also add a single private lesson. You choose a time, and the lesson is booked when it is paid. If you live in the EU or the United Kingdom, you can withdraw within 14 days, but not after the lesson has taken place.</>,
+           <>Private lessons can also be bought as a package. You can move or cancel a lesson on your lessons page until 24 hours before it starts, and it is not lost. If you withdraw from a package within 14 days, you pay only for the lessons that have already taken place.</>,
+           <>A lesson is recorded only if you agree to it when you book. The recording is private, and you can watch it for 90 days.</>]
         : []),
       <>If you cannot come to a private lesson, tell us as early as you can and we look for another time together. If a teacher has to cancel, you get a new time.</>,
     ],

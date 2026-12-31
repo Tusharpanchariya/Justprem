@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { addLevel1OfLevel2 } from "@/lib/bundles";
 import { closeCourse, grantCourse, type AccessSource } from "@/lib/academy/access";
 import { updateCheckoutPayment, type OrderSnapshot } from "@/lib/checkoutConsent";
-import { bookPaidLesson, cancelRefundedLesson } from "@/lib/academy/liveLessons";
+import { addPaidPack, bookPaidLesson, cancelRefundedLesson, takeBackPack } from "@/lib/academy/liveLessons";
 import { isCourseProduct, isTaught, LEVEL_1_ID } from "@/lib/coursePricing";
 import { sendOrderConfirmationOnce } from "@/lib/orderConfirmation";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
@@ -50,6 +50,7 @@ export async function openOrder(admin: SupabaseClient, orderId: string, giftWith
     opened.push({ courseId, ...granted });
   }
   if (snapshot?.lessonId) await bookPaidLesson(admin, snapshot.lessonId, order.id);
+  if (snapshot?.lessonPack && snapshot.studentId) await addPaidPack(admin, snapshot.studentId, snapshot.lessonPack, order.id);
   await Promise.all([
     snapshot?.codeCourseId && snapshot.couponCode
       ? admin.rpc("use_course_code", { p_code: snapshot.couponCode, p_email: order.customer_email, p_user_id: opened[0]?.userId ?? null, p_order_id: order.id })
@@ -115,6 +116,7 @@ export async function refundOrder(admin: SupabaseClient, orderId: string) {
   await Promise.all([
     ...(data ?? []).map((row) => closeCourse(admin, row.user_id, row.course_id)),
     cancelRefundedLesson(admin, orderId),
+    takeBackPack(admin, orderId),
     admin.from("student_gift_uses").update({ status: "returned", updated_at: new Date().toISOString() }).eq("order_id", orderId),
   ]);
 }

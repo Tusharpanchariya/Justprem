@@ -43,6 +43,20 @@ export const LIVE_LESSON = { priceEUR: 50, priceINR: 5000, minutes: 90, included
 /** The id of a private lesson on an order. It is not a course: it opens nothing, it books one time. */
 export const LIVE_LESSON_ID = "live-lesson";
 
+/** Several lessons at once. The price is the same for each lesson until the owner decides on a better one. */
+export const LESSON_PACKS = [
+  { id: "live-lessons-5", lessons: 5, priceEUR: 250, priceINR: 25000 },
+  { id: "live-lessons-10", lessons: 10, priceEUR: 500, priceINR: 50000 },
+] as const;
+export const lessonPack = (id: string) => LESSON_PACKS.find((pack) => pack.id === id);
+/** Until this many hours before a lesson, a student can move or cancel it on the page. */
+export const CHANGE_HOURS = 24;
+/** How long a recording can be watched. */
+export const RECORDING_DAYS = 90;
+
+/** What a student agrees to before paying a package. */
+export const PACK_TERMS = `I have read and accept the Course Terms & Refund Policy. I can move or cancel a lesson until ${CHANGE_HOURS} hours before it starts, and it is not lost. If I live in the EU or the UK, I can withdraw within 14 days, but I pay for the lessons that have already taken place.`;
+
 /** What a student agrees to before paying one lesson. Shown on the page and saved with the order. */
 export const LESSON_TERMS = "I have read and accept the Course Terms & Refund Policy. If I need another time, I tell my teacher as early as I can. If I live in the EU or the UK, I can withdraw within 14 days, but not after the lesson has taken place.";
 
@@ -128,7 +142,7 @@ export const hasIncludedLessons = (ownedIds: string[]) => ownedIds.includes(LEVE
 export const isCourseProduct = (id: string) => Object.hasOwn(COURSES, id);
 
 /** Everything that is taught and not shipped. All the rest of the shop is harmoniums. */
-export const isTaught = (id: string) => isCourseProduct(id) || id === LIVE_LESSON_ID;
+export const isTaught = (id: string) => isCourseProduct(id) || id === LIVE_LESSON_ID || Boolean(lessonPack(id));
 
 export const formatEUR = (amount: number) =>
   `€${amount.toLocaleString("en-US", { minimumFractionDigits: Number.isInteger(amount) ? 0 : 2, maximumFractionDigits: 2 })}`;

@@ -2,24 +2,27 @@
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { Video } from "lucide-react";
+import { CalendarPlus, FileText, Headphones, Play, Video } from "lucide-react";
 import { LessonPayment } from "@/components/student/LessonPayment";
-import { PortalBadge, PortalBanner, PortalButton, PortalCard, PortalEmptyState, PortalLinkButton, PortalLoadingSkeleton, PortalPageHeading, PortalTabs } from "@/components/student/PortalUI";
+import { PortalBadge, PortalBanner, PortalButton, PortalCard, PortalEmptyState, PortalLinkButton, PortalLoadingSkeleton, PortalPageHeading, PortalProgress, PortalTabs } from "@/components/student/PortalUI";
 import { useLanguage } from "@/components/i18n/LanguageProvider";
 import { ZoneChoice } from "@/components/student/ZoneChoice";
 import { StudentShell } from "@/components/student/StudentShell";
 import type { StudentLessons } from "@/lib/academy/liveLessons";
-import { formatEUR, LIVE_LESSON } from "@/lib/coursePricing";
+import { CHANGE_HOURS, formatEUR, LESSON_PACKS, LIVE_LESSON } from "@/lib/coursePricing";
 import { languageTag } from "@/lib/i18n/languages";
 import { usableZone, zonePlace as place } from "@/lib/lessonZones";
 import { studentApiFetch } from "@/lib/student/clientDataCache";
 
 type Data = StudentLessons & { name: string; avatarUrl: string | null; mayAsk: boolean; included: boolean; inIndia: boolean };
 type Lesson = Data["lessons"][number];
-export type Tab = "book" | "lessons" | "homework" | "messages";
+export type Tab = "home" | "book" | "lessons" | "homework" | "messages";
 type Send = (body: Record<string, unknown>, done?: string) => Promise<boolean>;
 
 const API = "/api/student/live-lessons";
+/** Every click is checked there: only the student of this lesson gets through. */
+const opened = (what: "recording" | "calendar" | "file", lesson: string) => `${API}/open?what=${what}&lesson=${lesson}`;
+const LINK = "jp-button jp-button--secondary jp-button--sm";
 const rightNow = () => Date.now();
 const DAY = 86_400_000;
 const FIELD = "mt-2 block w-full rounded-lg border border-[var(--jp-border)] bg-[var(--jp-surface)] p-3 text-base text-[var(--jp-ink)]";
@@ -97,7 +100,13 @@ export function LiveClasses({ initialTab }: { initialTab: Tab }) {
     setTab(next);
     setError("");
     setNote("");
-    window.history.replaceState(null, "", next === "book" ? "/student/live-classes" : `/student/live-classes?tab=${next}`);
+    window.history.replaceState(null, "", next === "home" ? "/student/live-classes" : `/student/live-classes?tab=${next}`);
+  };
+
+  /** Goes to a tab and keeps the message about what was just done. */
+  const stay = (next: Tab) => {
+    setTab(next);
+    window.history.replaceState(null, "", `/student/live-classes?tab=${next}`);
   };
 
   const lessons = data?.lessons ?? [];
@@ -107,12 +116,12 @@ export function LiveClasses({ initialTab }: { initialTab: Tab }) {
   // Until the student chooses: the teacher of their newest lesson, or else the first one.
   const open = data?.teachers.filter(({ active }) => active) ?? [];
   const teacher = [picked, lessons[0]?.teacher_id].find((id) => open.some((one) => one.id === id)) ?? open[0]?.id ?? "";
-  const props = { lang, teacher, setTeacher, data: data!, zone, busy, send, go, now };
+  const props = { lang, teacher, setTeacher, data: data!, zone, busy, send, go, stay, now };
 
   return (
-    <StudentShell studentName={data?.name || "Student"} avatarUrl={data?.avatarUrl} mode="authenticated" pageContext="Live sessions">
+    <StudentShell studentName={data?.name || "Student"} avatarUrl={data?.avatarUrl} mode="authenticated" pageContext="My Learning Studio">
       <div className="space-y-6">
-        <PortalPageHeading title="Live sessions" description={`One to one on Zoom, ${LIVE_LESSON.minutes} minutes.`} />
+        <PortalPageHeading title="My Learning Studio" description={`One to one on Zoom, ${LIVE_LESSON.minutes} minutes.`} />
         {error && <PortalBanner tone="danger">{error}</PortalBanner>}
         {note && <PortalBanner tone="success">{note}</PortalBanner>}
         {!data ? (
@@ -127,21 +136,27 @@ export function LiveClasses({ initialTab }: { initialTab: Tab }) {
                   <h2 className="font-serif text-2xl text-[var(--jp-ink)]">{when(next.starts_at, zone, lang)}</h2>
                   <p className="mt-1 text-base text-[var(--jp-muted)]">{`Your next lesson · ${place(zone)}`}{!next.zoom_url && <span className="block">The Zoom link comes by email.</span>}</p>
                 </div>
-                {next.zoom_url && <a href={next.zoom_url} target="_blank" rel="noopener noreferrer" className="jp-button jp-button--primary"><Video className="h-4 w-4" aria-hidden="true" />Join on Zoom</a>}
+                <div className="flex flex-wrap items-center gap-2.5">
+                  {next.zoom_url && <a href={next.zoom_url} target="_blank" rel="noopener noreferrer" className="jp-button jp-button--primary"><Video className="h-4 w-4" aria-hidden="true" /><span>Join on Zoom</span></a>}
+                  <a href={opened("calendar", next.id)} className={LINK}><CalendarPlus className="h-4 w-4" aria-hidden="true" /><span>Add to calendar</span></a>
+                  {tab !== "lessons" && <PortalButton variant="quiet" size="sm" onClick={() => go("lessons")}>Change the time</PortalButton>}
+                </div>
               </PortalCard>
             )}
             <PortalTabs
-              ariaLabel="Live sessions"
+              ariaLabel="My Learning Studio"
               activeId={tab}
               onChange={go}
               tabs={[
+                { id: "home", label: "Overview" },
                 { id: "book", label: "Book a lesson" },
                 { id: "lessons", label: "My lessons", badge: waiting || undefined },
                 { id: "homework", label: "Homework", badge: todo || undefined },
                 { id: "messages", label: "Messages" },
               ]}
             />
-            {tab === "book" && <BookTab {...props} setZone={setZone} />}
+            {tab === "home" && <HomeTab {...props} />}
+            {tab === "book" && <BookTab {...props} setZone={setZone} bought={() => { setNote("Thank you. Your lessons are ready. Choose your first time."); void load(); }} />}
             {tab === "lessons" && <LessonsTab {...props} paid={() => { setNote("Thank you. Your lesson is paid."); void load(); }} />}
             {tab === "homework" && <HomeworkTab {...props} />}
             {tab === "messages" && <MessagesTab {...props} />}
@@ -149,6 +164,152 @@ export function LiveClasses({ initialTab }: { initialTab: Tab }) {
         )}
       </div>
     </StudentShell>
+  );
+}
+
+/** Everything at a glance: how many lessons, what was last, and what to practise. */
+function HomeTab({ lang, data, zone, go, now }: TabProps) {
+  const { completed, reserved, left, total } = data.stats;
+  const percent = total ? Math.round((completed / total) * 100) : 0;
+  const over = data.lessons.filter((lesson) => isOver(lesson, now)).slice(0, 3);
+  const work = data.lessons.filter(({ homework, homework_done }) => homework.length > homework_done.length).slice(0, 2);
+  const figures: [string, number][] = [["Completed", completed], ["Booked", reserved], ["Still to book", left]];
+  return (
+    <div className="grid items-start gap-5 lg:grid-cols-2">
+      <PortalCard as="section" aria-label="Your lessons" className="p-5 sm:p-6 lg:col-span-2">
+        <dl className="grid grid-cols-3 divide-x divide-[var(--jp-border)] text-center">
+          {figures.map(([label, count]) => (
+            <div key={label} className="flex flex-col-reverse justify-end px-2">
+              <dt className="text-sm text-[var(--jp-muted)] sm:text-base">{label}</dt>
+              <dd className="font-serif text-4xl tabular-nums text-[var(--jp-ink)] sm:text-5xl">{count}</dd>
+            </div>
+          ))}
+        </dl>
+        {total > 0 && (
+          <div className="mt-6 flex items-center gap-4">
+            <div className="flex-1"><PortalProgress value={percent} label="Your progress" /></div>
+            <p className="text-sm tabular-nums text-[var(--jp-muted)]" data-no-translate>{percent}%</p>
+          </div>
+        )}
+        <div className="mt-6"><PortalButton onClick={() => go("book")}>{completed + reserved ? "Book my next lesson" : "Book my first lesson"}</PortalButton></div>
+      </PortalCard>
+
+      <PortalCard as="section" aria-label="Previous lessons" className="p-5 sm:p-6">
+        <h2 className="font-serif text-2xl text-[var(--jp-ink)]">Previous lessons</h2>
+        {over.length === 0 && <p className="mt-3 text-base leading-7 text-[var(--jp-muted)]">After your first lesson, you find its recording and your notes here.</p>}
+        <ul className="mt-2 divide-y divide-[var(--jp-border)]">
+          {over.map((lesson) => (
+            <li key={lesson.id} className="py-4">
+              <p className="text-base text-[var(--jp-ink)]" data-no-translate>{day(lesson.starts_at, zone, lang)}</p>
+              <Recording lesson={lesson} zone={zone} lang={lang} />
+            </li>
+          ))}
+        </ul>
+      </PortalCard>
+
+      <PortalCard as="section" aria-label="My homework" className="p-5 sm:p-6">
+        <h2 className="font-serif text-2xl text-[var(--jp-ink)]">My homework</h2>
+        {work.length === 0 && <p className="mt-3 text-base leading-7 text-[var(--jp-muted)]">Nothing is waiting for you.</p>}
+        {work.map((lesson) => (
+          <div key={lesson.id} className="mt-3 space-y-3">
+            {lesson.goal && <Goal>{lesson.goal}</Goal>}
+            <ul className="list-disc space-y-1 pl-5 text-base leading-7 text-[var(--jp-ink)]">
+              {lesson.homework.filter((_, index) => !lesson.homework_done.includes(index)).slice(0, 4).map((line, index) => <li key={index} data-no-translate>{line}</li>)}
+            </ul>
+            <Files lesson={lesson} />
+          </div>
+        ))}
+        {work.length > 0 && <div className="mt-4"><PortalButton size="sm" variant="secondary" onClick={() => go("homework")}>Open my homework</PortalButton></div>}
+      </PortalCard>
+    </div>
+  );
+}
+
+const isOver = ({ status, ends_at, completed }: Lesson, now: number) => status === "booked" && (completed || Date.parse(ends_at) < now);
+
+const Goal = ({ children }: { children: string }) => <p className="border-l-[3px] border-[var(--jp-copper)] pl-3 text-base leading-7 text-[var(--jp-ink)]"><span className="text-[var(--jp-muted)]">Your goal:</span>{" "}<span data-no-translate>{children}</span></p>;
+
+function Recording({ lesson: { id, recording, recording_until, recording_pass }, zone, lang }: { lesson: Lesson; zone: string; lang: string }) {
+  if (recording === "none") return null;
+  if (recording === "processing") return <p className="mt-2 text-base text-[var(--jp-muted)]">The recording is being prepared. You get an email when it is ready.</p>;
+  if (recording === "gone") return <p className="mt-2 text-base text-[var(--jp-muted)]">The recording is no longer available.</p>;
+  return (
+    <div className="mt-2">
+      <a href={opened("recording", id)} target="_blank" rel="noopener noreferrer" className={LINK}><Play className="h-4 w-4" aria-hidden="true" /><span>Watch the recording</span></a>
+      {recording_until && <p className="mt-2 text-sm text-[var(--jp-muted)]"><span>Available until:</span>{" "}<span data-no-translate>{day(recording_until, zone, lang)}</span></p>}
+      {recording_pass && <p className="text-sm text-[var(--jp-muted)]"><span>Passcode, if Zoom asks:</span>{" "}<span data-no-translate className="select-all font-mono">{recording_pass}</span></p>}
+    </div>
+  );
+}
+
+function Files({ lesson }: { lesson: Lesson }) {
+  if (!lesson.files.length) return null;
+  const link = (file: string) => `${opened("file", lesson.id)}&file=${file}`;
+  return (
+    <ul className="space-y-2.5">
+      {lesson.files.map(({ id, name, audio }) => (
+        <li key={id} className="text-base text-[var(--jp-ink)]">
+          {audio ? (
+            <>
+              <p className="flex items-center gap-2"><Headphones className="h-4 w-4 shrink-0" aria-hidden="true" /><span data-no-translate className="break-words">{name}</span></p>
+              <audio controls preload="none" src={link(id)} aria-label={name} className="mt-2 w-full max-w-md" />
+            </>
+          ) : (
+            <a href={link(id)} className="inline-flex min-h-11 items-center gap-2 underline underline-offset-4"><FileText className="h-4 w-4 shrink-0" aria-hidden="true" /><span data-no-translate className="break-words">{name}</span></a>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Several lessons at once. They stay with the student until they are booked. */
+function Packs({ inIndia, bought }: { inIndia: boolean; bought: () => void }) {
+  const [picked, setPicked] = useState("");
+  const pack = LESSON_PACKS.find(({ id }) => id === picked);
+  return (
+    <PortalCard as="section" aria-label="Lesson packages" className="p-5 sm:p-6">
+      <h2 className="font-serif text-2xl text-[var(--jp-ink)]">Lesson packages</h2>
+      <p className="mt-2 text-base leading-7 text-[var(--jp-muted)]">Pay once, and book each lesson whenever it suits you.</p>
+      <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
+        {LESSON_PACKS.map(({ id, lessons, priceEUR, priceINR }) => (
+          <button key={id} type="button" aria-pressed={id === picked} onClick={() => setPicked(id === picked ? "" : id)} className={`flex min-h-14 cursor-pointer items-center justify-between gap-4 rounded-lg border px-4 text-left text-base text-[var(--jp-ink)] ${id === picked ? "border-[var(--jp-accent)] bg-[var(--jp-surface-soft)]" : "border-[var(--jp-border)] hover:border-[var(--jp-accent)]"}`}>
+            <span>{`${lessons} lessons`}</span>
+            <strong className="font-medium tabular-nums" data-no-translate>{inIndia ? `₹${priceINR.toLocaleString("en-IN")}` : formatEUR(priceEUR)}</strong>
+          </button>
+        ))}
+      </div>
+      {pack && <LessonPayment key={pack.id} pack={pack} inIndia={inIndia} onPaid={() => { setPicked(""); bought(); }} />}
+    </PortalCard>
+  );
+}
+
+/** Another free time of the same teacher for a booked lesson, or no lesson at all. */
+function MoveLesson({ lesson, data, zone, lang, busy, send, close }: Pick<TabProps, "data" | "zone" | "lang" | "busy" | "send"> & { lesson: Lesson; close: () => void }) {
+  const [time, setTime] = useState("");
+  const [sure, setSure] = useState(false);
+  const free = data.free[lesson.teacher_id] ?? [];
+  const chosen = free.includes(time) ? time : "";
+  return (
+    <div className="mt-4 max-w-xl space-y-4 rounded-lg bg-[var(--jp-surface-soft)] p-4">
+      {free.length > 0 && (
+        <label className="block text-base text-[var(--jp-ink)]">
+          <span>Choose a new time</span>
+          <select value={chosen} onChange={(event) => setTime(event.target.value)} className={FIELD}>
+            <option value="">…</option>
+            {free.map((iso) => <option key={iso} value={iso} data-no-translate>{when(iso, zone, lang)}</option>)}
+          </select>
+        </label>
+      )}
+      <div className="flex flex-wrap gap-2.5">
+        {free.length > 0 && <PortalButton size="sm" disabled={busy || !chosen} onClick={async () => { if (await send({ action: "move", id: lesson.id, startsAt: chosen }, "Your new time is booked.")) close(); }}>Book the new time</PortalButton>}
+        {sure
+          ? <PortalButton size="sm" variant="danger" disabled={busy} onClick={async () => { if (await send({ action: "call_off", id: lesson.id }, "Your lesson is cancelled. It is not lost.")) close(); }}>Yes, cancel this lesson</PortalButton>
+          : <PortalButton size="sm" variant="secondary" onClick={() => setSure(true)}>Cancel the lesson</PortalButton>}
+        <PortalButton size="sm" variant="quiet" onClick={close}>Keep it as it is</PortalButton>
+      </div>
+      <p className="text-sm leading-6 text-[var(--jp-muted)]">A cancelled lesson is not lost. You can use it for another time.</p>
+    </div>
   );
 }
 
@@ -171,12 +332,13 @@ function TeacherChoice({ teachers, value, onChange }: { teachers: Data["teachers
   );
 }
 
-type TabProps = { lang: string; teacher: string; setTeacher: (id: string) => void; data: Data; zone: string; busy: boolean; send: Send; go: (tab: Tab) => void; now: number };
+type TabProps = { lang: string; teacher: string; setTeacher: (id: string) => void; data: Data; zone: string; busy: boolean; send: Send; go: (tab: Tab) => void; stay: (tab: Tab) => void; now: number };
 
-function BookTab({ lang, teacher, setTeacher, data, zone, setZone, busy, send, go }: TabProps & { setZone: (zone: string) => void }) {
+function BookTab({ lang, teacher, setTeacher, data, zone, setZone, busy, send, go, stay, bought }: TabProps & { setZone: (zone: string) => void; bought: () => void }) {
   const [week, setWeek] = useState(0);
   const [picked, setPicked] = useState("");
   const [wish, setWish] = useState("");
+  const [record, setRecord] = useState(false);
   const request = useRef<HTMLDivElement>(null);
 
   const free = data.free[teacher] ?? [];
@@ -190,7 +352,12 @@ function BookTab({ lang, teacher, setTeacher, data, zone, setZone, busy, send, g
   }
   // Someone else may have taken the time while the page was open.
   const chosen = free.includes(picked) ? picked : "";
-  const cost = data.left > 0 ? `Included for you. You have ${data.left} ${data.left === 1 ? "lesson" : "lessons"} left.` : `${price(data.inIndia)}. You pay only after your teacher says yes.`;
+  // A teacher with "auto" agreed to all free times already, so nobody has to wait for an answer.
+  const auto = Boolean(data.teachers.find(({ id }) => id === teacher)?.auto);
+  const cost = data.left > 0
+    ? <><span>Nothing more to pay. Lessons you have left:</span>{" "}<strong className="font-medium" data-no-translate>{data.left}</strong></>
+    : auto ? <><strong className="font-medium" data-no-translate>{price(data.inIndia)}</strong>{" · "}<span>You pay in the next step, and then the lesson is booked.</span></>
+    : `${price(data.inIndia)}. You pay only after your teacher says yes.`;
 
   return (
     <div className="space-y-5">
@@ -238,10 +405,10 @@ function BookTab({ lang, teacher, setTeacher, data, zone, setZone, busy, send, g
             className="space-y-5"
             onSubmit={async (event) => {
               event.preventDefault();
-              if (await send({ action: "ask", teacherId: teacher, startsAt: chosen, note: wish, zone })) {
+              if (await send({ action: "ask", teacherId: teacher, startsAt: chosen, note: wish, zone, record }, !auto ? "" : data.left > 0 ? "Your lesson is booked." : "This time is held for you. Please pay to book it.")) {
                 setPicked("");
                 setWish("");
-                go("lessons");
+                stay("lessons");
               }
             }}
           >
@@ -250,19 +417,24 @@ function BookTab({ lang, teacher, setTeacher, data, zone, setZone, busy, send, g
               What would you like to work on?
               <textarea rows={4} maxLength={1000} value={wish} onChange={(event) => setWish(event.target.value)} placeholder="A kirtan, your voice, a question…" className={FIELD} />
             </label>
+            <label className="flex cursor-pointer items-start gap-3 text-base leading-7 text-[var(--jp-ink)]">
+              <input type="checkbox" checked={record} onChange={(event) => setRecord(event.target.checked)} className="mt-1.5 h-5 w-5 shrink-0 accent-[var(--jp-accent)]" />
+              <span>Yes, record this lesson for me. Only my teacher and I can watch it, for 90 days.</span>
+            </label>
             <p className="text-base leading-7 text-[var(--jp-ink)]">{cost}</p>
-            <PortalButton type="submit" disabled={busy} className="w-full">{busy ? "One moment…" : "Ask for this time"}</PortalButton>
+            <PortalButton type="submit" disabled={busy} className="w-full">{busy ? "One moment…" : auto ? "Book this time" : "Ask for this time"}</PortalButton>
           </form>
         ) : (
           <>
             <h2 className="font-serif text-2xl text-[var(--jp-ink)]">Choose a time</h2>
-            <p className="mt-3 text-base leading-7 text-[var(--jp-ink)]">Your teacher gets your request and answers you by email. The time is held for you until then.</p>
+            <p className="mt-3 text-base leading-7 text-[var(--jp-ink)]">{auto ? "You get an email with the Zoom link and a file for your calendar." : "Your teacher gets your request and answers you by email. The time is held for you until then."}</p>
             <p className="mt-3 text-base leading-7 text-[var(--jp-ink)]">{cost}</p>
           </>
         )}
       </PortalCard>
       </div>
     </div>
+    <Packs inIndia={data.inIndia} bought={bought} />
     </div>
   );
 }
@@ -279,12 +451,14 @@ const STATE: Record<Lesson["status"], [string, "forest" | "sage" | "copper" | "n
 
 function LessonsTab({ lang, setTeacher, data, zone, busy, send, go, now, paid }: TabProps & { paid: () => void }) {
   const [paying, setPaying] = useState("");
+  const [moving, setMoving] = useState("");
   if (!data.lessons.length) return <PortalEmptyState title="No lessons yet" description="Choose a time and ask for your first lesson." action={<PortalButton size="sm" onClick={() => go("book")}>See the free times</PortalButton>} />;
   return (
     <PortalCard as="section" aria-label="My lessons" className="divide-y divide-[var(--jp-border)] px-5 sm:px-6">
       {data.lessons.map((lesson) => {
         const { id, status } = lesson;
-        const past = status === "booked" && Date.parse(lesson.ends_at) < now;
+        const past = isOver(lesson, now);
+        const movable = status === "booked" && Date.parse(lesson.starts_at) > now + CHANGE_HOURS * 3_600_000;
         const hint = status === "accepted" && lesson.pay_until ? <>Your time is held until:{" "}<span data-no-translate>{when(lesson.pay_until, zone, lang)}</span></> : status === "offered" ? "Does this time fit you?" : status === "moving" ? "Your lesson is not lost. Your teacher offers you a new time." : "";
         return (
           <article key={id} className="py-5">
@@ -304,9 +478,13 @@ function LessonsTab({ lang, setTeacher, data, zone, busy, send, go, now, paid }:
                 </>
               )}
               {(status === "asked" || status === "accepted") && <PortalButton size="sm" variant="secondary" disabled={busy} onClick={() => void send({ action: "take_back", id }, "Your request is taken back.")}>Take back</PortalButton>}
-              {(status === "moving" || (status === "booked" && !past)) && <PortalButton size="sm" variant="secondary" onClick={() => { setTeacher(lesson.teacher_id); go("messages"); }}>{status === "moving" ? "Write which days fit you" : "Change the time"}</PortalButton>}
-              {lesson.homework.length > 0 && <PortalButton size="sm" variant="secondary" onClick={() => go("homework")}>Homework</PortalButton>}
+              {status === "booked" && !past && <a href={opened("calendar", id)} className={LINK}><CalendarPlus className="h-4 w-4" aria-hidden="true" /><span>Add to calendar</span></a>}
+              {movable && moving !== id && <PortalButton size="sm" variant="secondary" onClick={() => setMoving(id)}>Change or cancel</PortalButton>}
+              {(status === "moving" || (status === "booked" && !past && !movable)) && <PortalButton size="sm" variant="secondary" onClick={() => { setTeacher(lesson.teacher_id); go("messages"); }}>{status === "moving" ? "Write which days fit you" : "Change the time"}</PortalButton>}
+              {(lesson.homework.length > 0 || lesson.files.length > 0) && <PortalButton size="sm" variant="secondary" onClick={() => go("homework")}>Homework</PortalButton>}
             </div>
+            {past && <Recording lesson={lesson} zone={zone} lang={lang} />}
+            {movable && moving === id && <MoveLesson lesson={lesson} data={data} zone={zone} lang={lang} busy={busy} send={send} close={() => setMoving("")} />}
             {status === "accepted" && paying === id && <LessonPayment lessonId={id} inIndia={data.inIndia} onPaid={paid} />}
           </article>
         );
@@ -320,9 +498,14 @@ function HomeworkTab({ lang, data, zone, busy, send }: TabProps) {
   if (!given.length) return <PortalEmptyState title="No homework yet" description="After a lesson, your teacher writes down what to practise. It stays here for you." />;
   return (
     <div className="space-y-5">
-      {given.map(({ id, starts_at, homework, homework_done }) => (
+      {given.map((lesson) => { const { id, starts_at, homework, homework_done, feedback, goal } = lesson; return (
         <PortalCard as="section" key={id} className="p-5 sm:p-6">
           <h2 className="font-serif text-2xl text-[var(--jp-ink)]">{day(starts_at, zone, lang)}</h2>
+          <div className="mt-3 space-y-3 empty:hidden">
+            {feedback && <p className="whitespace-pre-line text-base leading-7 text-[var(--jp-ink)]"><span className="text-[var(--jp-muted)]">Your teacher writes:</span>{" "}<span data-no-translate>{feedback}</span></p>}
+            {goal && <Goal>{goal}</Goal>}
+            <Files lesson={lesson} />
+          </div>
           <ul className="mt-3 divide-y divide-[var(--jp-border)]">
             {homework.map((line, index) => {
               const done = homework_done.includes(index);
@@ -338,7 +521,7 @@ function HomeworkTab({ lang, data, zone, busy, send }: TabProps) {
           </ul>
           <p className="mt-3 text-sm text-[var(--jp-muted)]"><span>Practised:</span> {homework_done.length} / {homework.length}</p>
         </PortalCard>
-      ))}
+      ); })}
     </div>
   );
 }

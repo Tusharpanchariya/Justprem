@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { acceptLesson, declineLesson, giveHomework, knowsStudent, LessonError, offerTime, ownLesson, saveTeacher, setRoom, setTimes, setZoomLink, teacherLessons, writeMessage, type Scope } from "@/lib/academy/liveLessons";
+import { acceptLesson, completeLesson, declineLesson, finishFile, giveCredits, giveHomework, hideFile, knowsStudent, LessonError, offerTime, ownLesson, saveTeacher, sendAgain, setRecording, setRoom, startFile, setTimes, setZoomLink, teacherLessons, writeMessage, type Scope } from "@/lib/academy/liveLessons";
 import { requireAdminApi } from "@/lib/auth/adminGuard";
 import { panelPerson } from "@/lib/auth/panelPerson";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
@@ -21,8 +21,15 @@ const schema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("zoom"), id, link: zoomLink }),
   z.object({ action: z.literal("room"), teacher, link: z.union([z.literal(""), zoomLink]) }),
   z.object({ action: z.literal("homework"), id, lines: z.array(z.string().trim().min(1).max(500)).min(1).max(30) }),
+  z.object({ action: z.literal("complete"), id, lines: z.array(z.string().trim().min(1).max(500)).min(1).max(30), feedback: z.string().trim().max(4000).default(""), goal: z.string().trim().max(300).default(""), files: z.array(id).max(20).default([]) }),
+  z.object({ action: z.literal("recording"), id, link: z.union([z.literal(""), zoomLink]), pass: z.string().trim().max(100).default("") }),
+  z.object({ action: z.literal("file_start"), teacher, name: z.string().trim().min(1).max(160), type: z.string().max(60), size: z.number().int().positive() }),
+  z.object({ action: z.literal("file_done"), id }),
+  z.object({ action: z.literal("file_hide"), id }),
+  z.object({ action: z.literal("email_again"), id }),
+  z.object({ action: z.literal("credits"), userId: id, lessons: z.number().int().min(-50).max(50).refine((count) => count !== 0, "Please write a number."), note: z.string().trim().max(300).default("") }),
   z.object({ action: z.literal("message"), teacher, userId: id, body: z.string().trim().min(1).max(2000) }),
-  z.object({ action: z.literal("teacher"), id: z.string().trim().min(1).max(80), name: z.string().trim().min(1).max(80), teaches: z.string().trim().max(80).default(""), email: z.union([z.literal(""), z.email().max(200)]), active: z.boolean() }),
+  z.object({ action: z.literal("teacher"), id: z.string().trim().min(1).max(80), name: z.string().trim().min(1).max(80), teaches: z.string().trim().max(80).default(""), email: z.union([z.literal(""), z.email().max(200)]), active: z.boolean(), auto: z.boolean().optional() }),
 ]);
 
 const refuse = (error: string, status: number) => NextResponse.json({ error }, { status });
@@ -67,10 +74,17 @@ export async function POST(request: Request) {
   try {
     if (input.action === "teacher") {
       if (scope !== "all") return refuse("Only the owner changes the teachers.", 403);
-      await saveTeacher(db, { id: input.id, name: input.name, teaches: input.teaches, email: input.email, active: input.active });
+      await saveTeacher(db, { id: input.id, name: input.name, teaches: input.teaches, email: input.email, active: input.active, ...(input.auto === undefined ? {} : { auto_book: input.auto }) });
     } else if (input.action === "times") await setTimes(db, whose, input.add, input.remove);
     else if (input.action === "room") await setRoom(db, scope, whose, input.link);
-    else if (input.action === "message") {
+    else if (input.action === "file_start") return NextResponse.json({ ...(await teacherLessons(db, scope)), upload: await startFile(db, whose, input) });
+    else if (input.action === "file_done") await finishFile(db, scope, input.id);
+    else if (input.action === "file_hide") await hideFile(db, scope, input.id);
+    else if (input.action === "email_again") await sendAgain(db, scope, input.id);
+    else if (input.action === "credits") {
+      if (scope !== "all") return refuse("Only the owner gives lessons.", 403);
+      await giveCredits(db, input.userId, input.lessons, input.note);
+    } else if (input.action === "message") {
       if (scope !== "all" && !(await knowsStudent(db, whose, input.userId))) return refuse("This student has no lesson with you.", 403);
       await writeMessage(db, input.userId, whose, input.body, true);
     } else {
@@ -79,6 +93,8 @@ export async function POST(request: Request) {
       else if (input.action === "offer") await offerTime(db, scope, input.id, input.startsAt, input.reply);
       else if (input.action === "decline") await declineLesson(db, scope, input.id, input.reply);
       else if (input.action === "zoom") await setZoomLink(db, scope, input.id, input.link);
+      else if (input.action === "complete") await completeLesson(db, scope, input.id, input);
+      else if (input.action === "recording") await setRecording(db, scope, input.id, input.link, input.pass);
       else await giveHomework(db, input.id, input.lines);
     }
     return NextResponse.json(await teacherLessons(db, scope));
