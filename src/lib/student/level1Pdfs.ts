@@ -133,9 +133,6 @@ export const TRANSLATED_PDF_KEYS: string[] = LEVEL_1_LESSON_PDFS.filter((pdf) =>
 export const mayOpenLevel1Pdf = (key: string, owns: { course: boolean; book: boolean }) =>
   owns.course || (owns.book && LEVEL_1_BOOK_COVERS.some((cover) => cover.key === key));
 
-/** One PDF for the whole module, shown at the top of it. */
-export const MODULE_PDF_KEYS: Record<string, string> = { "module-2": HARMONIUM };
-
 export type LessonPdfLink = { key: string; page: number; label: string };
 
 const own = (key: string, page = 1): LessonPdfLink => ({ key, page, label: "Lesson PDF" });

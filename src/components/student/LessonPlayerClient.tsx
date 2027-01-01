@@ -88,7 +88,7 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
     [initialData.module?.id || "module-1"]: true,
   }));
   const [outlineOpen, setOutlineOpen] = useState(true);
-  const [activeTab, setActiveTab] = useState<BelowTab>("overview");
+  const [chosenTab, setChosenTab] = useState<BelowTab | null>(null);
 
   const [concurrentBlockedMsg, setConcurrentBlockedMsg] = useState<string | null>(null);
   const [downloadMessage, setDownloadMessage] = useState("");
@@ -160,7 +160,7 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
       if (video && video.currentTime > 1) void saveProgress(leavingLessonId, readVideo(video), { force: true, keepalive: true });
       setConcurrentBlockedMsg(null);
       setDownloadMessage("");
-      setActiveTab("overview");
+      setChosenTab(null);
     },
     [saveProgress],
   );
@@ -388,6 +388,8 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
   const totalPdfs = current.lessonResources.length + current.moduleResources.length;
   const { available: availablePdfs, languages: pdfLanguages, enrolled } = useLevel1Pdfs();
   const lessonPdfs = (LESSON_PDF_LINKS[current.lesson.id] ?? []).filter((link) => availablePdfs.has(link.key));
+  // The lesson PDF opens by itself under the video, until the student picks another tab.
+  const activeTab: BelowTab = chosenTab ?? (lessonPdfs.length > 0 ? "lesson-pdf" : "overview");
   const { language: siteLanguage, open: languagesOpen } = useLanguage();
   const firstPdf = lessonPdfs.find((link) => link.key !== "handbook")?.key;
   const firstPdfLanguages = firstPdf ? pdfLanguages[firstPdf] : undefined;
@@ -509,7 +511,7 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
                     title={current.lesson.title}
                     poster={lessonThumb(current.lesson.id)}
                     onLoadedMetadata={() => {
-                      // NOTEBOOK-PAUSED: if(new URLSearchParams(window.location.search).has("notes"))setActiveTab("notes");
+                      // NOTEBOOK-PAUSED: if(new URLSearchParams(window.location.search).has("notes"))setChosenTab("notes");
                       const timestamp = new URLSearchParams(window.location.search).get("t");
                       if(videoRef.current && timestamp && Number.isFinite(Number(timestamp))) {
                         videoRef.current.currentTime=Math.max(0,Number(timestamp));
@@ -656,10 +658,10 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
             {justFinishedId === current.lesson.id && (
               <PortalBanner tone="success" icon={<CheckCircle2 aria-hidden="true" className="h-4 w-4 text-[var(--jp-accent-ink)]" />}>
                 {Boolean(lessonLoves) && <p>{lessonLoves === 10 ? "Ten" : lessonLoves} loves for you. Thank you for staying with it.</p>}
-                {/* NOTEBOOK-PAUSED: <button className="block underline" onClick={()=>setActiveTab("notes")}>What do you want to remember from this lesson?</button> */}
+                {/* NOTEBOOK-PAUSED: <button className="block underline" onClick={()=>setChosenTab("notes")}>What do you want to remember from this lesson?</button> */}
                 {enrolled && moduleEnd && (
                   <>
-                    <button className="block underline" onClick={() => setActiveTab("ask")}>
+                    <button className="block underline" onClick={() => setChosenTab("ask")}>
                       You have finished {current.module?.title}. What did you love most? Was anything not clear?
                     </button>
                     <a href="/student/progress" className="block underline">Close this module with practice</a>
@@ -702,12 +704,12 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
               <PortalTabs
                 ariaLabel="Lesson workspace tabs"
                 activeId={activeTab}
-                onChange={setActiveTab}
+                onChange={setChosenTab}
                 tabs={[
+                  ...(lessonPdfs.length > 0 ? [{ id: "lesson-pdf" as const, label: "Lesson PDF" }] : []),
                   { id: "overview", label: "Overview" },
                   // NOTEBOOK-PAUSED: {id:"notes",label:"My notes"},
                   ...(enrolled?[{id:"ask" as const,label:"Ask & Share"}]:[]),
-                  ...(lessonPdfs.length > 0 ? [{ id: "lesson-pdf" as const, label: "Lesson PDF" }] : []),
                   {
                     id: "curriculum",
                     label: "Lessons",
