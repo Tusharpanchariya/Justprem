@@ -984,6 +984,7 @@
   "Your Country": "Ваша страна",
   "Select country / region": "Выберите страну или регион",
   "Payment Method": "Способ оплаты",
+  "The price is the same with Wise and with PayPal.": "Цена одинакова при оплате через Wise и через PayPal.",
   "Manual Bank Transfer (Wise)": "Банковский перевод вручную (Wise)",
   "Manual Bank Transfer": "Банковский перевод вручную",
   "Best for international customers. We will provide our Wise account details.": "Удобно для клиентов из других стран. Мы дадим реквизиты нашего счёта Wise.",

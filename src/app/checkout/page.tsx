@@ -605,6 +605,7 @@ export default function CheckoutPage() {
                     </div>
                   </label>
                   </>}
+                  <p className="text-sm leading-6 text-charcoal/75">The price is the same with Wise and with PayPal.</p>
                 </div>
               </section>
               
