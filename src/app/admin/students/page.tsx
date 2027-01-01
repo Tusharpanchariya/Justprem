@@ -8,6 +8,7 @@ import { transferCode } from "@/lib/academy/courseCheckout";
 import { courseLabel } from "@/lib/academy/courseHome";
 import { ACCESS_REASONS, SOURCE_LABELS } from "@/lib/academy/reasons";
 import { formatMoney } from "@/lib/academy/courseCheckout";
+import type { RecentLogin } from "@/lib/student/recentLogins";
 import { COURSES, formatEUR, LEVEL_1_ID } from "@/lib/coursePricing";
 
 type StudentRow = {
@@ -16,10 +17,19 @@ type StudentRow = {
 };
 type Transfer = {reported:boolean; id: string; email: string; name: string; total: number; currency: string; byUpi: boolean; items: string; createdAt: string };
 type Installment = { orderId: string; currency: string; name: string; email: string; courseId: string; amounts: number[]; paid: number[]; waiting: number[]; next: { part: number; amount: number; due: string }; link: string };
-type Data = { students: StudentRow[]; paidWaiting: number; transfers: Transfer[]; installments: Installment[] };
+type Data = { students: StudentRow[]; paidWaiting: number; transfers: Transfer[]; installments: Installment[]; logins: RecentLogin[] | null };
 
 const STATUS = { active: "Active", sent: "Email sent", open: "Open", closed: "Closed" };
 const PAGE = 100;
+const LOGINS = 15;
+const loginTime = (value: string) => new Date(value).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true });
+const countryName = (code: string) => {
+  try {
+    return new Intl.DisplayNames(["en"], { type: "region" }).of(code) ?? code;
+  } catch {
+    return code;
+  }
+};
 const LINK = "inline-flex min-h-11 cursor-pointer items-center underline underline-offset-4 disabled:opacity-50";
 
 export default function AdminStudentsPage() {
@@ -30,6 +40,7 @@ export default function AdminStudentsPage() {
   const [search, setSearch] = useState("");
   const [source, setSource] = useState("");
   const [shown, setShown] = useState(PAGE);
+  const [allLogins, setAllLogins] = useState(false);
 
   useEffect(() => {
     if (!data || !/^#(student|order)-/.test(location.hash)) return;
@@ -138,6 +149,26 @@ export default function AdminStudentsPage() {
           </ul>
         </section>
       )}
+
+      <section>
+        <h2 className="font-serif text-2xl">Who logged in</h2>
+        <p className="mt-2 max-w-2xl text-base leading-7">The last one active is on top. Times are in your own time zone. The country comes from the internet connection, so it can be wrong with a VPN.</p>
+        {!data?.logins ? <p className="mt-3 text-sm">The logins could not be loaded. Please load the page again.</p> : (
+          <>
+            <ul className="mt-3 divide-y divide-[#dfe3db] border-y border-[#dfe3db] bg-white">
+              {data.logins.slice(0, allLogins ? undefined : LOGINS).map((login) => (
+                <li key={login.userId} className="grid gap-x-6 gap-y-1 px-4 py-3 text-sm lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1.6fr)_7rem] lg:items-center">
+                  <span className="min-w-0 break-words"><strong className="font-medium">{login.name || login.email}</strong>{login.name && <><br />{login.email}</>}</span>
+                  <span>Active {loginTime(login.lastActive)}{login.lastLogin && <><br /><span className="text-[#5b645e]">Logged in {loginTime(login.lastLogin)}</span></>}</span>
+                  <span>{login.devices.length ? login.devices.map((device) => <span key={`${device.name}:${device.country}`} className="block">{device.name}{device.country && `, ${countryName(device.country)}`} <span className="text-[#5b645e]">{loginTime(device.lastActive)}</span></span>) : <span className="text-[#5b645e]">Device not recorded</span>}</span>
+                  <span>{login.blocked ? <strong className="font-medium text-[#8F3229]">Blocked</strong> : login.hasCourse ? "Has a course" : "No course"}</span>
+                </li>
+              ))}
+            </ul>
+            {data.logins.length > LOGINS && <button type="button" className={`${ADMIN_LIGHT} mt-4`} onClick={() => setAllLogins(!allLogins)}>{allLogins ? "Show fewer" : `Show all ${data.logins.length}`}</button>}
+          </>
+        )}
+      </section>
 
       <section>
         <div className="flex flex-wrap items-end gap-4">

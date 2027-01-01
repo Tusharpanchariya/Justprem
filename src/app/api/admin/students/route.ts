@@ -9,6 +9,7 @@ import { ACCESS_REASONS } from "@/lib/academy/reasons";
 import { requireAdminApi } from "@/lib/auth/adminGuard";
 import type { OrderSnapshot } from "@/lib/checkoutConsent";
 import { COURSES } from "@/lib/coursePricing";
+import { recentLogins } from "@/lib/student/recentLogins";
 import { studentPeople } from "@/lib/student/studentPeople";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 
@@ -74,16 +75,17 @@ export async function GET(request: Request) {
   const admin = createSupabaseAdminClient();
   if (!admin) return NextResponse.json({ error: "The database is not connected." }, { status: 503 });
   after(recheckPaymentsNowAndThen);
-  const [students, waiting, installments] = await Promise.all([
+  const [students, waiting, installments, logins] = await Promise.all([
     listStudents(admin),
     waitingOrders(admin),
     openInstallments(admin).catch((error) => {
       console.error("Installments:", error);
       return [];
     }),
+    recentLogins(admin),
   ]);
   if (!students) return NextResponse.json({ error: "The students could not be loaded. Has the new SQL file been run?" }, { status: 503 });
-  return NextResponse.json({ students, ...waiting, installments });
+  return NextResponse.json({ students, ...waiting, installments, logins });
 }
 
 export async function POST(request: Request) {
