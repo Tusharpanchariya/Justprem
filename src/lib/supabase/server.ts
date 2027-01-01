@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
+import { isClosedAccount } from "@/lib/auth/closedAccounts";
 
 export function getSupabasePublicEnv() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -71,7 +72,7 @@ export async function getAuthenticatedStudent<T = null>(
     loadRelated ? loadRelated(userId, supabase) : null,
   ]);
 
-  if (error || !user || user.id !== userId) {
+  if (error || !user || user.id !== userId || isClosedAccount(user)) {
     return { supabase, user: null, roles: [] as string[], related: null };
   }
 
