@@ -306,8 +306,10 @@ button, a, input, select, textarea {
   line-height: 1.2;
 }
 
+/* A row that moves sideways only. Left to itself the browser lets it move up and down too, and a row one pixel too tall then holds the finger and the page stands still. */
 .jp-scroll-x {
   overflow-x: auto;
+  overflow-y: hidden;
   overscroll-behavior-x: contain;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
@@ -346,6 +348,7 @@ button, a, input, select, textarea {
     padding-top: calc(var(--jp-top-bar) + var(--jp-main-pad));
     padding-bottom: calc(var(--jp-bottom-bar) + var(--jp-main-pad));
     scroll-padding: var(--jp-top-bar) 0 var(--jp-bottom-bar);
+    overscroll-behavior-y: contain; /* At the end, iPhone Safari must not pass the finger on to the document, which cannot scroll. */
   }
 }
 @media (min-width: 768px) {

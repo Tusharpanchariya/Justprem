@@ -168,7 +168,7 @@ export function CourseDashboardClient({ initialData: data }: { initialData: Dash
     >
       {/* A student who only has Level 2 sees only Level 2. */}
       {hasLevel2 && !data.enrolled ? <div className="grid gap-5"><Level2Strip withLessons={withLessons} />{LIVE_LESSONS_ENABLED && <LiveLessonsCard included={withLessons} />}</div> : (
-      <div className="flex h-full min-h-[34rem] flex-col gap-4 lg:gap-5">
+      <div className="flex min-h-[34rem] flex-col gap-4 lg:gap-5">
         {hasLevel2 && <Level2Strip withLessons={withLessons} />}
         <section
           aria-label="Continue"
@@ -243,7 +243,7 @@ export function CourseDashboardClient({ initialData: data }: { initialData: Dash
           </div>
         </section>
 
-        <nav aria-label="Modules" className="flex shrink-0 gap-1 overflow-x-auto border-b border-[var(--jp-border)]">
+        <nav aria-label="Modules" className="jp-scroll-x flex shrink-0 gap-1 border-b border-[var(--jp-border)]">
           {data.modules.map((mod) => {
             const active = !showMantras && mod.id === current?.id;
             return (
@@ -256,7 +256,7 @@ export function CourseDashboardClient({ initialData: data }: { initialData: Dash
                 }}
                 aria-pressed={active}
                 aria-label={`Module ${Number(mod.module_number)}, ${moduleTitle(mod)}`}
-                className={`-mb-px flex min-h-11 min-w-11 flex-1 shrink-0 cursor-pointer items-center justify-center gap-2 border-b-[3px] px-2 text-base transition-colors lg:flex-none ${
+                className={`flex min-h-11 min-w-11 flex-1 shrink-0 cursor-pointer items-center justify-center gap-2 border-b-[3px] px-2 text-base transition-colors lg:flex-none ${
                   active
                     ? "border-[var(--jp-copper)] text-[var(--jp-ink)]"
                     : "border-transparent text-[var(--jp-muted)] hover:text-[var(--jp-ink)]"
@@ -273,7 +273,7 @@ export function CourseDashboardClient({ initialData: data }: { initialData: Dash
               onClick={() => setModuleId(MANTRAS_TAB)}
               aria-pressed={showMantras}
               aria-label="Essential Mantras"
-              className={`-mb-px flex min-h-11 min-w-11 flex-1 shrink-0 cursor-pointer items-center justify-center gap-2 border-b-[3px] px-2 text-base transition-colors lg:flex-none ${
+              className={`flex min-h-11 min-w-11 flex-1 shrink-0 cursor-pointer items-center justify-center gap-2 border-b-[3px] px-2 text-base transition-colors lg:flex-none ${
                 showMantras
                   ? "border-[var(--jp-copper)] text-[var(--jp-ink)]"
                   : "border-transparent text-[var(--jp-muted)] hover:text-[var(--jp-ink)]"
