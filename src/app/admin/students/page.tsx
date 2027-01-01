@@ -14,7 +14,7 @@ type StudentRow = {
   enrollmentId: string; paidINR?: number; userId: string; name: string; email: string; courseId: string; source: keyof typeof SOURCE_LABELS; price: number | null; reason: string | null;
   status: "active" | "sent" | "open" | "closed"; since: string; allLessonsOpen: boolean;
 };
-type Transfer = {reported:boolean; id: string; email: string; name: string; total: number; items: string; createdAt: string };
+type Transfer = {reported:boolean; id: string; email: string; name: string; total: number; currency: string; byUpi: boolean; items: string; createdAt: string };
 type Installment = { orderId: string; currency: string; name: string; email: string; courseId: string; amounts: number[]; paid: number[]; waiting: number[]; next: { part: number; amount: number; due: string }; link: string };
 type Data = { students: StudentRow[]; paidWaiting: number; transfers: Transfer[]; installments: Installment[] };
 
@@ -105,13 +105,13 @@ export default function AdminStudentsPage() {
 
       {Boolean(data?.transfers.length) && (
         <section className={ADMIN_CARD}>
-          <h2 className="font-serif text-2xl">Waiting for a bank transfer</h2>
+          <h2 className="font-serif text-2xl">Waiting for a bank transfer or UPI</h2>
           <ul className="mt-3 divide-y divide-[#dfe3db]">
             {data?.transfers.map((order) => (
               <li key={order.id} id={"order-"+order.id} className="scroll-mt-32 target:bg-amber-50 flex flex-wrap items-center gap-x-6 gap-y-2 py-3 text-sm">
                 <span className="min-w-0 flex-1 basis-56"><strong className="font-medium">{order.name || order.email}</strong><br />{order.email}</span>
                 <span className="basis-56">{order.items}<br />{transferCode(order.id)}</span>
-                <span>{formatEUR(order.total)}, {adminDate(order.createdAt)}</span>
+                <span>{formatMoney(order.total, order.currency)}{order.byUpi ? " by UPI" : ""}, {adminDate(order.createdAt)}</span>
                 {order.reported?<div className="flex flex-wrap gap-2"><span className="w-full break-all">{order.id}</span>
                 <button className={ADMIN_BUTTON} disabled={busy} onClick={()=>window.confirm("Confirm Wise payment for "+order.email+"?")&&void send({action:"review_wise",orderId:order.id,received:true})}>Money received</button>
                 <button className={ADMIN_LIGHT} disabled={busy} onClick={()=>window.confirm("Close Level 1 access for "+order.email+"? Their progress will be kept.")&&void send({action:"review_wise",orderId:order.id,received:false})}>Not received, close the course</button></div>:

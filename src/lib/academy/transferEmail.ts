@@ -35,24 +35,24 @@ ${button ? `<tr><td align="center" style="padding:6px 32px 26px;font-family:Aria
   return { fromName: "JustPrem", to, replyTo: TEAM_EMAIL, subject: subject.replace(/[\r\n]+/g, " "), html, text, attachments };
 }
 
-type Transfer = { to: string; name?: string | null; course: string; /** What starts when, for Level 2 before the day it goes live. */ opens: string | null; amount: string; code: string; wiseUrl: string | null; attachments?: MailAttachment[] };
+type Transfer = { to: string; name?: string | null; course: string; /** What starts when, for Level 2 before the day it goes live. */ opens: string | null; amount: string; code: string; wiseUrl: string | null; /** Set when the buyer pays by UPI, in place of Wise. */ upiTo?: string; attachments?: MailAttachment[] };
 
 /** A course order by bank transfer: what to pay, and what happens next. */
-export const transferEmail = ({ to, name, course, opens, amount, code, wiseUrl, attachments }: Transfer) =>
+export const transferEmail = ({ to, name, course, opens, amount, code, wiseUrl, upiTo, attachments }: Transfer) =>
   photoMail({
     to,
     subject: `Thank you, your place is saved (${code})`,
     heading: `Thank you, ${firstNameOf(name)}`,
     paragraphs: [
       `Your place in ${course} is saved. We are happy that you want to sing with us.`,
-      `Please ${wiseUrl ? `pay ${amount} with Wise` : `transfer ${amount} to the bank account below`} and write ${code} in the message. If you have paid already, there is nothing else to do.`,
+      `Please ${upiTo ? `pay ${amount} by UPI to ${upiTo}` : wiseUrl ? `pay ${amount} with Wise` : `transfer ${amount} to the bank account below`} and write ${code} in the message. If you have paid already, there is nothing else to do.`,
     ],
     ...(wiseUrl ? { button: { label: `Pay ${amount} with Wise`, url: wiseUrl } } : {}),
     rows: [
       ["Course", course],
       ["Amount", amount],
       ["Order number", code],
-      ["Bank transfer", "vitthal prem travels llp, IBAN BE75 9059 5938 2951, BIC TRWIBEB1XXX"],
+      upiTo ? ["UPI", upiTo] : ["Bank transfer", "vitthal prem travels llp, IBAN BE75 9059 5938 2951, BIC TRWIBEB1XXX"],
       ["Your login", to],
     ],
     after: [opens ? `When your money arrives, we send you another email with your way in. ${opens}` : "When your money arrives, your course opens and we send you another email with the button to your first lesson.", "A question? Just reply to this email."],

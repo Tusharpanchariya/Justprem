@@ -167,7 +167,7 @@ export async function openRecentPaid(admin: SupabaseClient, since: Date) {
 export async function waitingOrders(admin: SupabaseClient) {
   const [{ data: paid }, { data: transfers }] = await Promise.all([
     admin.from("checkout_orders").select("order_snapshot").in("payment_status", ["paid", "wise_review"]).is("opened_at", null).limit(1000),
-    admin.from("checkout_orders").select("id,customer_email,customer_name,order_total,order_snapshot,created_at,payment_status").eq("payment_provider", "wise").in("payment_status", ["awaiting_payment","wise_review"]).order("created_at", { ascending: false }).limit(200),
+    admin.from("checkout_orders").select("id,customer_email,customer_name,order_total,currency,order_snapshot,created_at,payment_status").eq("payment_provider", "wise").in("payment_status", ["awaiting_payment","wise_review"]).order("created_at", { ascending: false }).limit(200),
   ]);
   return {
     paidWaiting: ((paid ?? []) as Pick<OrderRow, "order_snapshot">[]).filter(hasCourse).length,
@@ -177,6 +177,8 @@ export async function waitingOrders(admin: SupabaseClient) {
       name: (order.customer_name as string | null) ?? "",
       reported: order.payment_status==="wise_review",
       total: Number(order.order_total),
+      currency: order.currency as string,
+      byUpi: Boolean((order.order_snapshot as OrderSnapshot).upiTo),
       items: ((order.order_snapshot as OrderSnapshot).items ?? []).map((item) => item.name).join(", "),
       createdAt: order.created_at as string,
     })),

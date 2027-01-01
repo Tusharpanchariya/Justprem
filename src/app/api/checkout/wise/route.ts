@@ -17,9 +17,10 @@ export async function POST(request: Request) {
     const { snapshot } = await requirePayableOrder(consentId, "wise");
     const foundation =
       snapshot.items.length === 1 && snapshot.items[0].id === LEVEL_1_ID;
-    if (foundation) {
-      if (reported !== true || snapshot.method !== "wise")
-        throw Error("Confirm the Wise transfer to continue.");
+    const upi = Boolean(snapshot.upiTo);
+    if (foundation || upi) {
+      if (reported !== true || (snapshot.method !== "wise" && !upi))
+        throw Error("Confirm the transfer to continue.");
       if (
         !checkRateLimit(
           "wise:" +
@@ -39,7 +40,7 @@ export async function POST(request: Request) {
       reference: String(consentId || ""),
     });
 
-    if (foundation) {
+    if (foundation || upi) {
       after(() => reportTransfer(String(consentId)));
       return NextResponse.json({ success: true, consentId });
     }

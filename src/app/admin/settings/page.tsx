@@ -6,6 +6,7 @@ import { useAdminData } from "@/hooks/useAdminData";
 import { courseLabel } from "@/lib/academy/courseHome";
 import { LEVEL_1_ID } from "@/lib/coursePricing";
 import type { AcademySettings, CourseSettings } from "@/lib/academySettings";
+import { UPI_ID } from "@/lib/academy/courseCheckout";
 
 type NumberKey = { [Key in keyof CourseSettings]: CourseSettings[Key] extends number ? Key : never }[keyof CourseSettings];
 type SwitchKey = { [Key in keyof CourseSettings]: CourseSettings[Key] extends boolean ? Key : never }[keyof CourseSettings];
@@ -47,6 +48,8 @@ function SettingsForm({ start, busy, onSave }: { start: AcademySettings; busy: b
         <h2 className="font-serif text-2xl">Level 1 checkout</h2>
         <label className="block">Level 1 price in rupees, for India<input required className={ADMIN_FIELD} type="number" min="1" value={settings.upiINR||""} onChange={e=>setSettings({...settings,upiINR:Number(e.target.value)})}/></label>
         <p>The rupee prices only follow the number above: ₹2,700 for Level 1 makes ₹21,250 for Level 2, whatever the price in euros is. Only visitors in India who pay by UPI get them. In euros every way of paying costs the same.</p>
+        <label className="block">UPI ID for India, such as name@bank, or a mobile number with 10 digits<input className={ADMIN_FIELD} type="text" pattern={UPI_ID.source} title="A UPI ID such as name@bank, or a mobile number with 10 digits" value={settings.upiId} onChange={e=>setSettings({...settings,upiId:e.target.value.trim()})}/></label>
+        <p>With a UPI ID here, buyers in India pay you directly, and you open the course in Students when the money is there. Empty: UPI goes through Razorpay.</p>
         <label className="block">Wise payment link<input required className={ADMIN_FIELD} type="url" value={settings.wiseUrl} onChange={e=>setSettings({...settings,wiseUrl:e.target.value})}/></label>
         <label className="block">New student alerts · separate addresses with commas<input required className={ADMIN_FIELD} value={recipients} onChange={e=>setRecipients(e.target.value)}/></label>
       </section>

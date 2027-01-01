@@ -44,16 +44,19 @@ type Claimed = NonNullable<Awaited<ReturnType<typeof claim>>>;
 async function teamMails({ order, amount }: Claimed, reported: boolean) {
   const { studentRecipients } = await getAcademySettings();
   const name = order.customer_snapshot.name || order.customer_email;
+  const upi = Boolean(order.order_snapshot.upiTo);
+  const way = upi ? "UPI" : "Wise";
+  const place = upi ? "your UPI account" : "Wise";
   return studentRecipients.map((to) =>
     academyMail({
       to,
       signed: false,
-      subject: (reported ? `${name} says the Wise payment is done, ${amount}` : `New course order by Wise: ${name}, ${amount}`).replace(/[\r\n]+/g, " "),
-      heading: reported ? "Please look in Wise" : "A new course order",
+      subject: (reported ? `${name} says the ${way} payment is done, ${amount}` : `New course order by ${way}: ${name}, ${amount}`).replace(/[\r\n]+/g, " "),
+      heading: reported ? `Please look in ${place}` : "A new course order",
       paragraphs: [
         reported
-          ? "The buyer pressed “I have paid”. When the money is in Wise, press the button below. The course opens and the buyer gets the welcome email."
-          : "The buyer chose Wise. The order is saved and the course is still closed. When the money is in Wise, press the button below. The course opens and the buyer gets the welcome email.",
+          ? `The buyer pressed “I have paid”. When the money is in ${place}, press the button below. The course opens and the buyer gets the welcome email.`
+          : `The buyer chose ${way}. The order is saved and the course is still closed. When the money is in ${place}, press the button below. The course opens and the buyer gets the welcome email.`,
         [
           `Name: ${name}`,
           `Email: ${order.customer_email}`,
@@ -68,14 +71,15 @@ async function teamMails({ order, amount }: Claimed, reported: boolean) {
   );
 }
 
-/** Right after "Continue to Wise": the buyer gets the steps by email, and the team sees the order. */
+/** Right after "Continue to Wise" or "Continue to UPI": the buyer gets the steps by email, and the team sees the order. */
 export async function sendTransferMails(consentId: string) {
   try {
     const claimed = await claim(consentId, "transferMailAt");
     if (!claimed) return;
     const { consent, order, amount, release } = claimed;
+    const { upiTo } = order.order_snapshot;
     const { wiseUrl } = await getAcademySettings();
-    const invoice = createInvoicePdf(buildOrderDetailsFromConsent(consent, consentId, "wise"));
+    const invoice = createInvoicePdf(buildOrderDetailsFromConsent(consent, consentId, upiTo ? "upi" : "wise"));
     const buyer = transferEmail({
       to: order.customer_email,
       name: order.customer_snapshot.name,
@@ -83,7 +87,8 @@ export async function sendTransferMails(consentId: string) {
       opens: !level2IsLive(Date.now()) && order.order_snapshot.items.some((item) => isLevel2(item.id)) ? level2OpensText(order.order_snapshot.items.map((item) => item.id)) : null,
       amount,
       code: transferCode(order.id),
-      wiseUrl: courseWiseUrl(order.order_snapshot.items, Number(consent.order_total), wiseUrl, getCoursePrice(LEVEL_1_ID, await getLivePrices()).offerPriceEUR),
+      upiTo,
+      wiseUrl: upiTo ? null : courseWiseUrl(order.order_snapshot.items, Number(consent.order_total), wiseUrl, getCoursePrice(LEVEL_1_ID, await getLivePrices()).offerPriceEUR),
       attachments: [{ filename: invoice.filename, content: invoice.content, contentType: "application/pdf" }],
     });
     const sent = await sendTransactionalEmails([buyer, ...(await teamMails(claimed, false))]);

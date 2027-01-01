@@ -1,5 +1,5 @@
 import { revalidateTag, unstable_cache } from "next/cache";
-import { paymentDefaults } from "@/lib/academy/courseCheckout";
+import { paymentDefaults, UPI_ID } from "@/lib/academy/courseCheckout";
 import { TEAM_EMAIL } from "@/lib/teamEmail";
 import { z } from "zod";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
@@ -36,6 +36,8 @@ export const academySettingsSchema = z.object({
     .positive()
     .max(1000000)
     .default(paymentDefaults.upiINR),
+  /** Where buyers in India pay by UPI themselves. Empty: UPI goes through Razorpay. */
+  upiId: z.string().trim().regex(UPI_ID).or(z.literal("")).default(""),
   wiseUrl: z
     .url()
     .regex(/^https:\/\/wise\.com\/pay\/r\/[A-Za-z0-9_-]+$/)

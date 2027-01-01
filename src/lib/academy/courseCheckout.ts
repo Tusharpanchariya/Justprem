@@ -21,6 +21,11 @@ export const paymentDefaults = {
   upiINR: 2700,
   wiseUrl: "https://wise.com/pay/r/lw_kgbTJn2OdBuk",
 };
+/** A UPI ID such as name@bank, or the ten digits of an Indian mobile number. */
+export const UPI_ID = /^(?:[A-Za-z0-9][A-Za-z0-9._-]{1,255}@[A-Za-z][A-Za-z0-9]{1,63}|[6-9][0-9]{9})$/;
+/** Opens the UPI app on a phone with the amount and the order number filled in. A mobile number has no such link: the buyer types it. */
+export const upiLink = (upiTo: string, amountINR: number, code: string) =>
+  upiTo.includes("@") ? `upi://pay?pa=${upiTo}&pn=${encodeURIComponent("Vitthal Prem Travels")}&am=${amountINR.toFixed(2)}&cu=INR&tn=${encodeURIComponent(code)}` : null;
 /** The short order number a buyer writes in a bank transfer. */
 export const transferCode = (orderId: string) => "JP-" + orderId.replace(/-/g, "").slice(0, 8).toUpperCase();
 /** Card payments by Razorpay are off until Abhishek has checked them with a real card. UPI for India, also by Razorpay, stays on. */

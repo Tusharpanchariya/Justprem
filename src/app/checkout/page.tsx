@@ -25,6 +25,7 @@ import { courseWiseUrl, wiseLinkFor } from "@/lib/wiseLinks";
 import { hasInstallments, INSTALLMENT_CHOICES, installmentDay, installmentDue, installmentsOf, installmentTerms, rupeeInstallmentsOf } from "@/lib/installments";
 import { visitFromIndia, visitSource } from "@/lib/visitSource";
 import { COLLABORATION_REFERRAL, getDeliveryFee, getPayPalFee, type OrderDiscount } from "@/lib/pricing";
+import { UpiSteps } from "@/components/commerce/UpiSteps";
 import { LovesLine } from "@/components/commerce/LovesLine";
 import { PurchaseTermsAgreement } from "@/components/commerce/PurchaseTermsAgreement";
 import { HARMONIUM_POLICY_VERSION } from "@/lib/harmoniumPurchasePolicies";
@@ -64,8 +65,8 @@ export default function CheckoutPage() {
   };
   const [isProcessing, setIsProcessing] = useState(false);
   const [chosenMethod,setPaymentMethod]=useState<CourseMethod>();
-  const [settings,configure]=useState(paymentDefaults);
-  const [transfer,reserve]=useState<{fingerprint:string;consentId:string;order:string}>();
+  const [settings,configure]=useState({ ...paymentDefaults, upiByHand: false });
+  const [transfer,reserve]=useState<{fingerprint:string;consentId:string;order:string;upiTo?:string}>();
   const [openedLesson,showLesson]=useState<string>();
   /** 0: all at once. */
   const [inParts, setInParts] = useState(0);
@@ -115,10 +116,12 @@ export default function CheckoutPage() {
   const paymentMethod=chosenMethod==="upi"&&!indian?EURO_METHODS[0]:chosenMethod??(indian?"upi":EURO_METHODS[0]);
   const quoteFor=(method:string)=>courseQuote({...settings,upiINR:upiINR??settings.upiINR},method,cartTotal,appliedCoupon?.discount??0,offerActive,courseKey);
   const byUpi=paymentMethod==="upi";
+  /** The buyer sends the money to our UPI ID, and the team confirms it. */
+  const upiByHand=byUpi&&settings.upiByHand;
   const quote=foundation||byUpi?quoteFor(paymentMethod):null;
   const currency=quote?.currency??"EUR";
   const methods:CourseMethod[]=indian?["upi",...EURO_METHODS]:EURO_METHODS;
-  const labels={razorpay:"Card · by Razorpay",upi:"UPI · for India, by Razorpay",wise:"Wise",paypal:"PayPal"};
+  const labels={razorpay:"Card · by Razorpay",upi:settings.upiByHand?"UPI · for India":"UPI · for India, by Razorpay",wise:"Wise",paypal:"PayPal"};
   // Level 2 on its own can be paid in parts. The buyer chooses the number of parts.
   const canSplit = courseOnly && items.length === 1 && hasInstallments(courseKey);
   const partsFor = (count: number) => (byUpi && upiINR ? rupeeInstallmentsOf(upiINR, courseKey, offerActive, count) : installmentsOf(getCoursePrice(courseKey, prices, now).priceEUR, count));
@@ -259,7 +262,7 @@ export default function CheckoutPage() {
     if (!termsAreCurrent) { setTermsError(true); return; }
     if (!checkoutFormRef.current?.reportValidity()) return;
 
-    if (!paidByLoves && (paymentMethod === "razorpay" || paymentMethod==="upi") && !window.Razorpay) {
+    if (!paidByLoves && (paymentMethod === "razorpay" || (byUpi && !upiByHand)) && !window.Razorpay) {
       alert("Razorpay is still loading. Please try again in a moment.");
       return;
     }
@@ -281,18 +284,21 @@ export default function CheckoutPage() {
       return;
     }
 
-    if(foundation&&paymentMethod==="wise"){
+    if((foundation&&paymentMethod==="wise")||upiByHand){
       try{
         if(!wiseOrder){
           const res=await fetch("/api/checkout/accept-terms",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...consentInput,utm:visitSource(),items,couponCode:appliedCoupon?.code})});
           const result=await res.json();
           if(!res.ok) throw Error(result.error);
-          reserve({fingerprint:checkoutFingerprint,consentId:result.consentId,order:transferCode(result.orderId)});
+          // The way to pay by UPI was changed in the panel a moment ago.
+          if(!result.orderId) throw Error("Please reload the page and try again.");
+          reserve({fingerprint:checkoutFingerprint,consentId:result.consentId,order:transferCode(result.orderId),upiTo:result.upiTo});
           return;
         }
         const res=await fetch("/api/checkout/wise",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({consentId:wiseOrder.consentId,reported:true})});
         const result=await res.json();
         if(!res.ok)throw Error(result.error);
+        if(upiByHand){setPendingAccess("wise");clearCart();return;}
         await finish(wiseOrder.consentId,wiseOrder.consentId,"wise",result);
       }catch(e){setCheckoutError(e instanceof Error?e.message:"Please retry.");}finally{setIsProcessing(false)}
       return;
@@ -604,7 +610,7 @@ export default function CheckoutPage() {
               
               <div className="bg-white/50 p-6 rounded-lg border border-charcoal/10">
                 <h3 className="font-medium text-charcoal mb-2">Secure Payment</h3>
-                {foundation || byUpi ? <p>{paymentMethod==="wise"?"Continue to get your Wise link and order number.":"Your course opens when payment is confirmed."}</p> : paymentMethod === 'razorpay' ? (
+                {foundation || byUpi ? <p>{upiByHand?"Continue to get our UPI ID and your order number.":paymentMethod==="wise"?"Continue to get your Wise link and order number.":"Your course opens when payment is confirmed."}</p> : paymentMethod === 'razorpay' ? (
                   <>
                     <p className="text-charcoal/80 text-sm leading-relaxed mb-4">
                       Your payment is processed securely via Razorpay. We support all major Credit/Debit cards, UPI, and Netbanking.
@@ -643,10 +649,12 @@ export default function CheckoutPage() {
               {checkoutError && <p role="alert" className="border border-red-200 bg-red-50 p-4 text-sm text-red-800">{checkoutError}</p>}
               
               {wiseOrder&&termsAreCurrent&&<div className="space-y-3 rounded-lg border border-forest/30 p-5">
+                {wiseOrder.upiTo ? <UpiSteps upiTo={wiseOrder.upiTo} amount={orderTotal} code={wiseOrder.order} /> : <>
                 <h3 className="font-serif text-xl"><span>Pay with Wise:</span> <span data-no-translate>{formatEUR(orderTotal)}</span></h3>
                 <p>{wiseUrl ? "Open Wise and pay this amount. Write this order number in the message." : "Transfer this amount to the bank account below. Write this order number in the reference."}</p>
                 <strong className="block break-all" data-no-translate>{wiseOrder.order}</strong>
                 {wiseUrl ? <a href={wiseUrl} target="_blank" rel="noopener noreferrer" className="inline-block bg-forest px-5 py-3 text-ivory">Open Wise</a> : <p className="text-sm leading-6" data-no-translate>vitthal prem travels llp<br />IBAN BE75 9059 5938 2951<br />BIC TRWIBEB1XXX</p>}
+                </>}
                 <p>Then come back and press “I have paid”. Your course opens when your money arrives, and we send your access by email.</p>
                 <p className="text-sm text-charcoal/75">Your order is saved. These steps are in your email too.</p>
               </div>}
@@ -667,7 +675,7 @@ export default function CheckoutPage() {
                   disabled={isProcessing || (!freeByCode && !termsAreCurrent)}
                   className="w-full py-4 bg-forest text-ivory uppercase tracking-widest text-xs hover:bg-forest/90 transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
                 >
-                  {isProcessing ? "Processing..." : freeByCode ? "Open my course" : wiseOrder ? "I have paid" : foundation && paymentMethod==="wise" ? "Continue to Wise" : paidByLoves ? "Agree & Use my loves" : "Agree & Continue to Payment"}
+                  {isProcessing ? "Processing..." : freeByCode ? "Open my course" : wiseOrder ? "I have paid" : upiByHand ? "Continue to UPI" : foundation && paymentMethod==="wise" ? "Continue to Wise" : paidByLoves ? "Agree & Use my loves" : "Agree & Continue to Payment"}
                 </button>
               )}
             </form>

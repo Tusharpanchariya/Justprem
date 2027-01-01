@@ -25,6 +25,7 @@ type StoredOrderConsent = {
       currency?: string;
       discount: number;
       paypalFee?: number;
+      upiTo?: string;
       couponCode?: string | null;
       referralCode?: string | null;
       installment?: InstallmentMark;
@@ -90,7 +91,7 @@ export function buildOrderDetailsFromConsent(
     deliveryFee: snapshot.deliveryFee || 0,
     paypalFee: snapshot.paypalFee || 0,
     paymentId,
-    ...(paymentMethod === "wise" ? { transferCode: transferCode(order.id) } : {}),
+    ...(["wise", "upi"].includes(paymentMethod) ? { transferCode: transferCode(order.id) } : {}),
     paymentMethod,
     policyVersion: consent.policy_version,
     acceptedCourseTerms: consent.policy_snapshot?.terms,

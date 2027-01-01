@@ -41,6 +41,8 @@ export type OrderSnapshot = {
   /** Set when the code opens one course, and not a coupon of the shop. */
   codeCourseId?: string | null;
   loves?: number;
+  /** Set when the buyer sends the money by UPI to this address. The team confirms it by hand, like a Wise transfer. */
+  upiTo?: string;
   paypalFee?: number;
   studentId?: string | null;
   /** Where the buyer came from, such as Instagram, from the tags of the link. */
@@ -203,12 +205,13 @@ export async function recordCheckoutConsent(input: CheckoutConsentInput, { inInd
   if (typeof input.shownTotal === "number" && Math.abs(input.shownTotal - pricing.total) > 0.01) {
     throw new Error("The price has changed since you opened this page. Please reload it and check the new total before paying.");
   }
+  const upiTo = byUpi ? (await getAcademySettings()).upiId : "";
   const utm = cleanSource(input.utm);
   const referralCode = applied?.collaboration ? COLLABORATION_REFERRAL : typeof input.referralCode === "string" ? input.referralCode.trim().slice(0, 100) || null : null;
   const { data, error } = await database().rpc("create_checkout_consent", {
     p_email: email, p_country_code: countryCode,
     p_currency: currency, p_order_total: pricing.total,
-    p_order_snapshot: { method, ...(quote ? {currency} : {}), items: charged, subtotal: pricing.subtotal, deliveryFee: pricing.deliveryFee, discount: pricing.discount, paypalFee: pricing.paypalFee, couponCode: applied?.code ?? null, codeCourseId: applied?.courseId ?? null, loves: applied?.loves ?? 0, referralCode, studentId: student?.id ?? null, ...(utm ? { utm } : {}), ...(installment ? { installment } : {}), ...(applied?.collaboration ? { collaboration: true } : {}), level1Gift: gift },
+    p_order_snapshot: { method, ...(quote ? {currency} : {}), ...(upiTo ? { upiTo } : {}), items: charged, subtotal: pricing.subtotal, deliveryFee: pricing.deliveryFee, discount: pricing.discount, paypalFee: pricing.paypalFee, couponCode: applied?.code ?? null, codeCourseId: applied?.courseId ?? null, loves: applied?.loves ?? 0, referralCode, studentId: student?.id ?? null, ...(utm ? { utm } : {}), ...(installment ? { installment } : {}), ...(applied?.collaboration ? { collaboration: true } : {}), level1Gift: gift },
     p_customer_snapshot: { name: input.name, phone: input.phone ?? "", address: input.address ?? "", city: input.city ?? "", region: input.region ?? "", country: input.country ?? "", postalCode: input.postalCode ?? "" },
     p_policy_version: version, p_policy_snapshot: digital ? {version, terms:installment ? `${digitalTerms(courseIds)} ${installmentTerms(installment.amounts, installment.startedAt, installment.currency)}` : digitalTerms(courseIds)} : { ...buildPurchasePolicySnapshot(countryCode), ...(courseIds.length ? { terms: digitalTerms(courseIds) } : {}) },
   });
@@ -220,9 +223,9 @@ export async function recordCheckoutConsent(input: CheckoutConsentInput, { inInd
     }
     throw new Error("We could not securely save your terms acceptance. Please check your Supabase configuration and try again.");
   }
-  const receipt=foundation&&method==="wise"?await database().from("checkout_policy_acceptances").select("order_id").eq("id",data).single():null;
-  if(receipt?.error)throw Error("Unable to prepare the Wise reference.");
-  return { consentId: data as string, orderId:receipt?.data?.order_id, ...pricing };
+  const receipt=(foundation&&method==="wise")||upiTo?await database().from("checkout_policy_acceptances").select("order_id").eq("id",data).single():null;
+  if(receipt?.error)throw Error("Unable to prepare the order number.");
+  return { consentId: data as string, orderId:receipt?.data?.order_id, upiTo, ...pricing };
 }
 
 export async function requireCheckoutConsent(consentId: unknown, requireCurrentPolicy = true) {
@@ -251,7 +254,7 @@ export async function requirePayableOrder(consentId: unknown, provider: "razorpa
   };
   const { id: orderId, customer_email: email, payment_status: status, order_snapshot: snapshot } = consent.checkout_orders;
   if (!snapshot?.items?.length) throw new Error("Your cart is empty.");
-  if(snapshot.method && (snapshot.method==="upi"?"razorpay":snapshot.method)!==provider)throw new Error("Please accept the terms for this payment method.");
+  if(snapshot.method && (snapshot.method==="upi"?(snapshot.upiTo?"wise":"razorpay"):snapshot.method)!==provider)throw new Error("Please accept the terms for this payment method.");
   if (status !== "pending" && status !== "awaiting_payment") throw new Error("This order has already been paid.");
   // The same course or language, paid from another tab after the terms of this order were accepted.
   const courseIds = snapshot.items.map(({ id }) => id).filter(isCourseProduct);

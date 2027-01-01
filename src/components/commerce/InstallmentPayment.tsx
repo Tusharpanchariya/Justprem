@@ -3,6 +3,7 @@
 import Script from "next/script";
 import { useState } from "react";
 import { PayPalButton } from "@/components/commerce/PayPalButton";
+import { UpiSteps } from "@/components/commerce/UpiSteps";
 import { EURO_METHODS, formatMoney } from "@/lib/academy/courseCheckout";
 import { installmentDay, installmentDue } from "@/lib/installments";
 
@@ -25,7 +26,7 @@ const METHODS: [Method, string, string][] = [
 ];
 
 const ONLY_UPI = { display: { blocks: { choice: { name: "UPI", instruments: [{ method: "upi" }] } }, sequence: ["block.choice"], preferences: { show_default_blocks: false } } };
-const UPI: typeof METHODS = [["upi", "UPI", "From any UPI app, by Razorpay"]];
+const UPI: typeof METHODS = [["upi", "UPI", "From any UPI app"]];
 
 async function post<T>(url: string, body: unknown): Promise<T> {
   const response = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -41,6 +42,8 @@ export function InstallmentPayment({ orderId, course, amounts, currency, started
   const [error, setError] = useState("");
   const [paidNow, setPaidNow] = useState(false);
   const [transfer, setTransfer] = useState("");
+  const [upi, setUpi] = useState<{ consentId: string; upiTo: string; code: string }>();
+  const [upiSent, setUpiSent] = useState(false);
 
   const donePart = paidNow && next ? next.part : 0;
   const isPaid = (part: number) => paid.includes(part) || part === donePart;
@@ -53,7 +56,11 @@ export function InstallmentPayment({ orderId, course, amounts, currency, started
     setError("");
     try {
       if (method === "razorpay" && !window.Razorpay) throw new Error("The card payment is still loading. Please try again in a moment.");
-      const { consentId } = await post<{ consentId: string }>("/api/checkout/installment", { orderId, part: next.part, paymentMethod: method });
+      const { consentId, upiTo, code } = await post<{ consentId: string; upiTo?: string; code?: string }>("/api/checkout/installment", { orderId, part: next.part, paymentMethod: method });
+      if (upiTo && code) {
+        setUpi({ consentId, upiTo, code });
+        return;
+      }
       if (method === "wise") {
         await post("/api/checkout/wise", { consentId });
         setTransfer(consentId);
@@ -83,6 +90,20 @@ export function InstallmentPayment({ orderId, course, amounts, currency, started
       });
       razorpay.on("payment.failed", () => setError("The payment did not go through. Please try again or choose another way."));
       razorpay.open();
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "This did not work. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const reportUpi = async () => {
+    if (!upi || busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      await post("/api/checkout/wise", { consentId: upi.consentId, reported: true });
+      setUpiSent(true);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "This did not work. Please try again.");
     } finally {
@@ -121,7 +142,17 @@ export function InstallmentPayment({ orderId, course, amounts, currency, started
           </div>
         )}
 
-        {next && !paidNow && !transfer && (
+        {upi && next && (
+          <div role="status" className="mt-8 space-y-3 border border-[#1b4648]/40 bg-[#f4efe5] p-6 leading-7">
+            {upiSent ? <p>Thank you. We confirm your payment as soon as we see the money, so please do not pay again.</p> : <>
+              <UpiSteps upiTo={upi.upiTo} amount={next.amount} code={upi.code} />
+              <p>Then come back and press “I have paid”.</p>
+              <button type="button" onClick={() => void reportUpi()} disabled={busy} className="min-h-14 w-full cursor-pointer bg-forest px-6 text-xs uppercase tracking-[.18em] text-ivory hover:bg-forest/90 disabled:cursor-wait disabled:opacity-50">{busy ? "One moment…" : "I have paid"}</button>
+            </>}
+          </div>
+        )}
+
+        {next && !paidNow && !transfer && !upi && (
           <section className="mt-10">
             <h2 className="font-serif text-2xl">Pay installment {next.part} of {amounts.length}: {formatMoney(next.amount, currency)}</h2>
             {onItsWay && <p className="mt-3 border-l-2 border-[#ad684d] pl-4 leading-7">You chose a bank transfer for this installment. If you have sent it already, there is nothing else to do.</p>}

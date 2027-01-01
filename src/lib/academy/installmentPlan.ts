@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { CARD_PAYMENTS_ENABLED, DIGITAL_POLICY_VERSION, formatMoney } from "@/lib/academy/courseCheckout";
+import { CARD_PAYMENTS_ENABLED, DIGITAL_POLICY_VERSION, formatMoney, transferCode } from "@/lib/academy/courseCheckout";
+import { getAcademySettings } from "@/lib/academySettings";
 import { courseTitle } from "@/lib/academy/courseHome";
 import { academyMail, firstNameOf } from "@/lib/academyMail";
 import type { OrderSnapshot } from "@/lib/checkoutConsent";
@@ -40,8 +41,8 @@ function toPlan(first: PlanOrder, later: PlanOrder[]): InstallmentPlan | null {
   const { installment, items } = first.order_snapshot;
   const courseId = items[0]?.id;
   if (!courseId || !isCourseProduct(courseId)) return null;
-  const partsWith = (status: string, method?: string) =>
-    later.filter((order) => order.payment_status === status && (!method || order.order_snapshot.method === method)).map((order) => order.order_snapshot.installment.part);
+  const partsWith = (status: string, byTransfer = false) =>
+    later.filter((order) => order.payment_status === status && (!byTransfer || order.order_snapshot.method === "wise" || order.order_snapshot.upiTo)).map((order) => order.order_snapshot.installment.part);
   const paid = [...new Set([1, ...partsWith("paid")])].sort((a, b) => a - b);
   const part = installment.amounts.findIndex((_, index) => !paid.includes(index + 1)) + 1;
   return {
@@ -53,7 +54,7 @@ function toPlan(first: PlanOrder, later: PlanOrder[]): InstallmentPlan | null {
     currency: installment.currency ?? "EUR",
     startedAt: installment.startedAt,
     paid,
-    waiting: partsWith("awaiting_payment", "wise").filter((entry) => !paid.includes(entry)),
+    waiting: partsWith("awaiting_payment", true).filter((entry) => !paid.includes(entry)),
     next: part ? { part, amount: installment.amounts[part - 1], due: installmentDue(installment.startedAt, part).toISOString() } : null,
   };
 }
@@ -99,13 +100,14 @@ export async function startInstallment(admin: SupabaseClient, orderId: string, p
   if (rupees !== (method === "upi")) throw new Error(rupees ? "These installments are in rupees and paid by UPI." : "Please choose PayPal or bank transfer.");
   if (method === "razorpay" && !CARD_PAYMENTS_ENABLED) throw new Error("Card payment is not available at the moment. Please choose Wise or PayPal.");
   const line = { ...items[0], name: installmentName(COURSES[plan.courseId].orderName, part, installment.of), quantity: 1, ...(rupees ? {} : { priceEUR: amount }) };
+  const upiTo = rupees ? (await getAcademySettings()).upiId : "";
   const mark: InstallmentMark = { part, of: installment.of, amounts: installment.amounts, ...(rupees ? { currency: "INR" as const } : {}), startedAt: installment.startedAt, firstOrderId: order.id };
   const { data, error } = await admin.rpc("create_checkout_consent", {
     p_email: order.customer_email,
     p_country_code: order.country_code,
     p_currency: plan.currency,
     p_order_total: amount,
-    p_order_snapshot: { method, ...(rupees ? { currency: "INR" } : {}), items: [line], subtotal: amount, deliveryFee: 0, discount: 0, paypalFee: 0, couponCode: null, codeCourseId: null, loves: 0, referralCode: null, studentId: studentId ?? null, installment: mark },
+    p_order_snapshot: { method, ...(rupees ? { currency: "INR" } : {}), ...(upiTo ? { upiTo } : {}), items: [line], subtotal: amount, deliveryFee: 0, discount: 0, paypalFee: 0, couponCode: null, codeCourseId: null, loves: 0, referralCode: null, studentId: studentId ?? null, installment: mark },
     p_customer_snapshot: order.customer_snapshot,
     p_policy_version: DIGITAL_POLICY_VERSION,
     p_policy_snapshot: { version: DIGITAL_POLICY_VERSION, terms: `Installment ${part} of ${installment.of}. The terms were accepted with the first order ${order.id}.` },
@@ -114,7 +116,10 @@ export async function startInstallment(admin: SupabaseClient, orderId: string, p
     console.error("Installment order:", error);
     throw new Error("The payment could not be prepared. Please try again.");
   }
-  return { consentId: data as string, total: amount };
+  if (!upiTo) return { consentId: data as string, total: amount };
+  const { data: receipt } = await admin.from("checkout_policy_acceptances").select("order_id").eq("id", data).single();
+  if (!receipt) throw new Error("The payment could not be prepared. Please try again.");
+  return { consentId: data as string, total: amount, upiTo, code: transferCode(receipt.order_id) };
 }
 
 const DAY = 86_400_000;

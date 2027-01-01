@@ -33,7 +33,7 @@ function invoiceNumber(paymentId: string) {
 /** Creates a single-page, print-ready PDF invoice without a browser or external PDF service. */
 export function createInvoicePdf(details: OrderDetails) {
   const number = invoiceNumber(details.paymentId);
-  const paymentPending = details.paymentMethod === "wise";
+  const paymentPending = ["wise", "upi"].includes(details.paymentMethod);
   const issuedOn = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium" }).format(new Date());
   const commands: string[] = ["0.055 0.106 0.063 rg 0 744 595 98 re f", "0.94 0.91 0.85 rg 42 704 511 1 re f"];
   const text = (value: string, x: number, y: number, size = 10, bold = false, color = "0.12 0.11 0.09") => commands.push(`${color} rg BT /${bold ? "F2" : "F1"} ${size} Tf 1 0 0 1 ${x} ${y} Tm (${escapePdfText(value)}) Tj ET`);
