@@ -14,7 +14,7 @@ export function LessonPdfTab({ links, languages }: { links: LessonPdfLink[]; lan
   if (!pdf) return null;
 
   return (
-    <div className="space-y-4">
+    <div className="jp-lesson-pdf space-y-4">
       {(links.length > 1 || link.key === "handbook") && (
         <div className="flex flex-wrap gap-2">
           {links.map((item, index) => (

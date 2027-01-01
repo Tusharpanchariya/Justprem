@@ -507,6 +507,11 @@ button, a, input, select, textarea {
 
 /* Lesson PDFs (public/pdfjs). Only what its pages, text and links need. */
 .jp-pdf { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+/* Under a lesson the PDF is open by itself. At its first and last page the finger goes on moving the page, and on a phone there is always a part of the page beside it to hold. */
+.jp-lesson-pdf .jp-pdf { overscroll-behavior: auto; }
+@media (max-width: 767px) {
+  .jp-lesson-pdf div:has(> .jp-pdf) { height: 56dvh; min-height: 15rem; }
+}
 .jp-pdf .pdfViewer { width: max-content; min-width: 100%; padding-block: 0.5rem; }
 .jp-pdf .page {
   --user-unit: 1;
