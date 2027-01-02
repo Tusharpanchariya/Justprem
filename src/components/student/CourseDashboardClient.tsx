@@ -98,7 +98,7 @@ export type DashboardData = {
   settings: { theme: ThemePreference };
 };
 
-/** Level 2 has no lessons on the site yet; this shows the student that the place is theirs. */
+/** Before Level 2 has lessons, this shows the student that the place is theirs. */
 function Level2Strip({ withLessons }: { withLessons: boolean }) {
   const course = COURSES[LEVEL_2_ID];
   const { now } = useLivePrices();
@@ -112,8 +112,26 @@ function Level2Strip({ withLessons }: { withLessons: boolean }) {
   );
 }
 
-/** The whole course on one screen: what is next, the five modules, and the chosen module's lessons. */
-export function CourseDashboardClient({ initialData: data }: { initialData: DashboardData }) {
+/** The way from one level to the other, for a student who has both. */
+function LevelLinks({ current }: { current: string }) {
+  return (
+    <nav aria-label="Levels" className="flex shrink-0 gap-6">
+      {[{ id: LEVEL_1_ID, href: "/student" }, { id: LEVEL_2_ID, href: "/student?course=level-2" }].map(({ id, href }) => (
+        <Link
+          key={id}
+          href={href}
+          aria-current={id === current ? "page" : undefined}
+          className={`inline-flex min-h-11 items-center border-b-[3px] font-serif text-xl transition-colors ${id === current ? "border-[var(--jp-copper)] text-[var(--jp-ink)]" : "border-transparent text-[var(--jp-muted)] hover:text-[var(--jp-ink)]"}`}
+        >
+          {COURSES[id].level} · {COURSES[id].name}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+/** The whole course on one screen: what is next, the modules, and the chosen module's lessons. */
+export function CourseDashboardClient({ initialData: data, level2Ready = false }: { initialData: DashboardData; level2Ready?: boolean }) {
   const nextId = data.summary.continueLessonId;
   const asked = Number(useSearchParams().get("module"));
   const [moduleId, setModuleId] = useState(
@@ -125,10 +143,11 @@ export function CourseDashboardClient({ initialData: data }: { initialData: Dash
   const lessonHref = (id: string) => `/student/courses/${data.course.id}/lessons/${id}`;
 
   const hasLevel2 = opensCourse(data.enrolledCourseIds, LEVEL_2_ID);
+  const inLevel2 = data.course.id === LEVEL_2_ID;
   const withLessons = hasIncludedLessons(data.enrolledCourseIds);
   const { available: pdfs } = useLevel1Pdfs();
   const [mantrasOpen, setMantrasOpen] = useState(false);
-  const hasMantras = data.enrolled && pdfs.has(ESSENTIAL_MANTRAS.key);
+  const hasMantras = data.enrolled && !inLevel2 && pdfs.has(ESSENTIAL_MANTRAS.key);
   const showMantras = hasMantras && moduleId === MANTRAS_TAB;
 
   return (
@@ -143,7 +162,7 @@ export function CourseDashboardClient({ initialData: data }: { initialData: Dash
       {/* A student who only has Level 2 sees only Level 2. */}
       {hasLevel2 && !data.enrolled ? <div className="grid gap-5"><Level2Strip withLessons={withLessons} />{LIVE_LESSONS_ENABLED && <LiveLessonsCard included={withLessons} />}</div> : (
       <div className="flex min-h-[34rem] flex-col gap-4 lg:gap-5">
-        {hasLevel2 && <Level2Strip withLessons={withLessons} />}
+        {level2Ready ? (!inLevel2 || opensCourse(data.enrolledCourseIds, LEVEL_1_ID)) && <LevelLinks current={data.course.id} /> : hasLevel2 && <Level2Strip withLessons={withLessons} />}
         <section
           aria-label="Continue"
           className="flex shrink-0 flex-col overflow-hidden bg-gradient-to-br from-[#1b4648] via-[#133437] to-[#0a2022] text-[#F7F5EF] lg:flex-row-reverse"
@@ -347,7 +366,7 @@ export function CourseDashboardClient({ initialData: data }: { initialData: Dash
                         <span className="mr-2 font-serif text-[var(--jp-copper-ink)]">{lesson.lesson_number}</span>
                         {lesson.title}
                       </Link>
-                      {data.enrolled && <SaveLessonButton compact lessonId={lesson.id} title={lesson.title} />}
+                      {data.enrolled && !inLevel2 && <SaveLessonButton compact lessonId={lesson.id} title={lesson.title} />}
                     </div>
                     {askedId === lesson.id && <p role="status" className="pb-1 text-sm leading-relaxed text-[var(--jp-muted)]">{WAITING_TEXT}</p>}
                   </li>
@@ -358,7 +377,7 @@ export function CourseDashboardClient({ initialData: data }: { initialData: Dash
           </section>
         )}
         {LIVE_LESSONS_ENABLED && data.enrolled && <LiveLessonsCard included={withLessons} />}
-        {data.enrolled && !hasLevel2 && <Level2Invitation className="mt-4 shrink-0" />}
+        {data.enrolled && !hasLevel2 && !inLevel2 && <Level2Invitation className="mt-4 shrink-0" />}
         {mantrasOpen && <PdfDialog pdf={ESSENTIAL_MANTRAS} onClose={() => setMantrasOpen(false)} />}
       </div>
       )}

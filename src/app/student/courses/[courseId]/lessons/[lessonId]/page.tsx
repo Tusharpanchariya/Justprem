@@ -5,12 +5,15 @@ import { redirect } from "next/navigation";
 import { resolveStudentAccess } from "@/lib/student/studentContext";
 import { buildLessonPlayerViewModel } from "@/lib/student/viewModels";
 import { LessonPlayerClient } from "@/components/student/LessonPlayerClient";
-import { COURSES, LEVEL_1_ID } from "@/lib/coursePricing";
+import { COURSES, LEVEL_1_ID, LEVEL_2_ID } from "@/lib/coursePricing";
 import { StudentShell } from "@/components/student/StudentShell";
 import { DeviceLimitView } from "@/components/student/DeviceLimitView";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: `${COURSES[LEVEL_1_ID].name} | JustPrem` };
+export async function generateMetadata({ params }: { params: Promise<{ courseId: string }> }): Promise<Metadata> {
+  const { courseId } = await params;
+  return { title: `${(COURSES[courseId] ?? COURSES[LEVEL_1_ID]).name} | JustPrem` };
+}
 
 export default async function LessonPlayerPage({
   params,
@@ -56,7 +59,7 @@ export default async function LessonPlayerPage({
       <StudentShell studentName={access.profile.fullName} mode={access.mode}>
         <div className="border border-[var(--jp-border)] bg-[var(--jp-surface)] p-6 sm:p-8">
           <p className="font-serif text-xl leading-snug text-[var(--jp-ink)]">{WAITING_TEXT}</p>
-          <Link href="/student" className="jp-button jp-button--primary mt-5">Back to my lesson</Link>
+          <Link href={courseId === LEVEL_2_ID ? "/student?course=level-2" : "/student"} className="jp-button jp-button--primary mt-5">Back to my lesson</Link>
         </div>
       </StudentShell>
     );
@@ -70,7 +73,7 @@ export default async function LessonPlayerPage({
             Active enrollment in the course is required to view this lesson.
           </p>
           <Link
-            href="/sound-of-devotion/recorded-foundation"
+            href={(COURSES[courseId] ?? COURSES[LEVEL_1_ID]).route}
             className="mt-3 inline-block text-xs text-[var(--jp-copper-ink)] underline"
           >
             View Course Enrollment

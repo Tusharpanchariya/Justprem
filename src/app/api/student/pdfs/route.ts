@@ -1,4 +1,5 @@
 import { BOOK_ID, LEVEL_1_ID, LEVEL_2_ID } from "@/lib/coursePricing";
+import { lessonsOpenFor } from "@/lib/student/level2Lessons";
 import { languagesOpenFor } from "@/lib/i18n/access";
 import { jsonWithDeviceCookie, requireStudentApi } from "@/lib/student/apiAuth";
 import { getAvailableLevel1Pdfs, getLevel1PdfLanguages } from "@/lib/student/level1PdfFiles";
@@ -17,7 +18,7 @@ export async function GET(request: Request) {
   const [files, languages, level2] = await Promise.all([
     enrolled || ownsBook ? getAvailableLevel1Pdfs() : [],
     enrolled && languagesOpenFor(ctx.enrolledCourseIds) ? getLevel1PdfLanguages() : {},
-    hasLevel2 ? getCachedCourseCatalog(LEVEL_2_ID) : null,
+    hasLevel2 && lessonsOpenFor(ctx, LEVEL_2_ID) ? getCachedCourseCatalog(LEVEL_2_ID) : null,
   ]);
   return jsonWithDeviceCookie(ctx, {
     enrolled,

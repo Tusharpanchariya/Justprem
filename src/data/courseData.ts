@@ -160,8 +160,8 @@ export const COURSE_MODULES: CourseModule[] = [
 ];
 
 /** The database keeps module names in capitals; the course page has them in normal writing. */
-export const moduleTitle = (mod: { module_number: string; title: string }) =>
-  COURSE_MODULES[Number(mod.module_number) - 1]?.title ?? mod.title;
+/** By id, because Level 2 has a module 1 too. */
+export const moduleTitle = (mod: { id: string; title: string }) => COURSE_MODULES.find((item) => item.id === mod.id)?.title ?? mod.title;
 
 export const KIRTAN_REPERTOIRE: KirtanSong[] = [
   {

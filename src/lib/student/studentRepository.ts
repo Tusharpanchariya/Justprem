@@ -2,7 +2,7 @@
 import { isThemeColour, type ThemeColour } from "@/lib/student/themeColours";
 import { COURSE_CATALOG_TAG, STUDIO_CATALOG_TAG } from "@/lib/cacheTags";
 import { getCourseSettings } from "@/lib/academySettings";
-import { COURSES, LEVEL_1_ID, LEVEL_2_ID } from "@/lib/coursePricing";
+import { COURSES, LEVEL_1_ID, LEVEL_2_ID, LEVEL_2_RECORDED_ID } from "@/lib/coursePricing";
 import { lessonsWithQuizToDo, openLessonIds } from "@/lib/student/lessonOrder";
 import { unstable_cache } from "next/cache";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
@@ -125,6 +125,8 @@ export const getCachedCourseCatalog = unstable_cache(
       if (courseRes.data) course = { ...(courseRes.data as CourseRecord), title: COURSES[courseId]?.name ?? courseRes.data.title };
       if (modRes.data?.length) modules = withLevel1ModuleNames(modRes.data as CourseModuleRecord[]);
       if (lessonRes.data?.length) lessons = withLevel1Names(lessonRes.data as LessonRecord[]);
+      // Level 2 also has a module that only holds its kirtans, for the kirtan guide. A module without lessons is not shown.
+      if (courseId !== LEVEL_1_ID) modules = modules.filter((mod) => lessons.some((lesson) => lesson.module_id === mod.id));
 
       const lessonModuleLookup = new Map(lessons.map((l) => [l.id, l.module_id]));
       const seenKeys = new Set<string>();
@@ -301,16 +303,17 @@ async function areAllLessonsOpen(courseId: string, userId: string) {
   if (userId === LOCAL_TEST_USER_ID) return true;
   const [settings, enrolment] = await Promise.all([
     getCourseSettings(courseId),
-    createSupabaseAdminClient()?.from("course_enrollments").select("all_lessons_open").eq("user_id", userId).eq("course_id", courseId).maybeSingle(),
+    createSupabaseAdminClient()?.from("course_enrollments").select("all_lessons_open").eq("user_id", userId).in("course_id", courseId === LEVEL_2_ID ? [LEVEL_2_ID, LEVEL_2_RECORDED_ID] : [courseId]),
   ]);
-  return !settings.lessonsInOrder || Boolean(enrolment?.data?.all_lessons_open);
+  return !settings.lessonsInOrder || Boolean(enrolment?.data?.some((row) => row.all_lessons_open));
 }
 
-export async function getCourseCurriculumData(courseId: string, userId: string) {
+/** `team`: every lesson is open, to look at all of them without watching one after the other. */
+export async function getCourseCurriculumData(courseId: string, userId: string, team = false) {
   const admin = createSupabaseAdminClient();
   const [catalog, allLessonsOpen, progressRes, attemptsRes] = await Promise.all([
     getCachedCourseCatalog(courseId),
-    areAllLessonsOpen(courseId, userId),
+    team || areAllLessonsOpen(courseId, userId),
     admin && userId !== LOCAL_TEST_USER_ID
       ? admin
           .from("lesson_progress")

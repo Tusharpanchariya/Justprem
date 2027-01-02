@@ -5,6 +5,7 @@ import { z } from "zod";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import { jsonWithDeviceCookie, requireStudentApi } from "@/lib/student/apiAuth";
 import { buildLessonPlayerViewModel } from "@/lib/student/viewModels";
+import { isLevel2Team, lessonsOpenFor } from "@/lib/student/level2Lessons";
 import { LOCAL_TEST_USER_ID } from "@/lib/student/localTestMode";
 
 const updateProgressSchema = z.object({
@@ -59,7 +60,7 @@ export async function POST(
   }
 
   const { courseId, lastPositionSeconds, durationSeconds, played } = parsed.data;
-  if (!ctx.isEnrolledInCourse(courseId)) {
+  if (!lessonsOpenFor(ctx, courseId)) {
     return NextResponse.json({ error: "Course enrollment required." }, { status: 403 });
   }
 
@@ -80,7 +81,7 @@ export async function POST(
   }
 
   const [curriculum, { data: existing }] = await Promise.all([
-    getCourseCurriculumData(courseId, ctx.userId),
+    getCourseCurriculumData(courseId, ctx.userId, isLevel2Team(ctx, courseId)),
     admin
       .from("lesson_progress")
       .select("status, watch_seconds, completed_at, played_ranges, played_at")

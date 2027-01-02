@@ -34,7 +34,7 @@ import { pdfUrl, rememberedLanguage } from "@/components/student/PdfViewer";
 import { preparePdf } from "@/lib/student/pdfjs";
 import { useLanguage } from "@/components/i18n/LanguageProvider";
 import { LESSON_PDF_LINKS } from "@/lib/student/level1Pdfs";
-import { ENROLL_URL } from "@/lib/coursePricing";
+import { ENROLL_URL, LEVEL_1_ID } from "@/lib/coursePricing";
 import {
   PortalBadge,
   PortalBanner,
@@ -386,7 +386,10 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
 
   const formatMins = (secs: number) => (secs ? `${Math.max(1, Math.round(secs / 60))}m` : "");
   const totalPdfs = current.lessonResources.length + current.moduleResources.length;
-  const { available: availablePdfs, languages: pdfLanguages, enrolled } = useLevel1Pdfs();
+  const { available: availablePdfs, languages: pdfLanguages, enrolled: hasLevel1 } = useLevel1Pdfs();
+  // The shared questions, the practice journey, the saved lessons and the bought voices belong to Level 1.
+  const level1 = initialData.course.id === LEVEL_1_ID;
+  const enrolled = level1 && hasLevel1;
   const lessonPdfs = (LESSON_PDF_LINKS[current.lesson.id] ?? []).filter((link) => availablePdfs.has(link.key));
   // The lesson PDF opens by itself under the video, until the student picks another tab.
   const activeTab: BelowTab = chosenTab ?? (lessonPdfs.length > 0 ? "lesson-pdf" : "overview");
@@ -423,7 +426,7 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
             {/* Breadcrumb & Stage Controls */}
             <div className="flex flex-wrap items-center justify-between gap-2.5">
               <nav aria-label="Breadcrumb" className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs text-[var(--jp-muted)] sm:gap-2">
-                <Link href="/student" className="inline-flex min-h-9 items-center gap-1 font-semibold text-[var(--jp-ink)] hover:text-[var(--jp-accent-ink)]">
+                <Link href={level1 ? "/student" : "/student?course=level-2"} className="inline-flex min-h-9 items-center gap-1 font-semibold text-[var(--jp-ink)] hover:text-[var(--jp-accent-ink)]">
                   <ArrowLeft className="h-3.5 w-3.5 sm:hidden" />
                   <span>My Courses</span>
                 </Link>
@@ -697,7 +700,7 @@ export function LessonPlayerClient({ initialData }: { initialData: LessonPlayerD
             )}
 
             {enrolled&&(!nextLesson||current.lesson.id==="2.7"&&finished)&&<Journey key={justFinishedId} reviewOnly/>}
-            <SaveLessonButton lessonId={current.lesson.id} title={current.lesson.title} />
+            {level1 && <SaveLessonButton lessonId={current.lesson.id} title={current.lesson.title} />}
 
             {/* Tabbed Learning Workspace (Overview / Curriculum on <xl / Resources / Quiz) */}
             <div>

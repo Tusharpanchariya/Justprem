@@ -3,6 +3,7 @@ import { z } from "zod";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import { jsonWithDeviceCookie, requireStudentApi } from "@/lib/student/apiAuth";
 import { getStudentStudioData } from "@/lib/student/studentRepository";
+import { lessonsOpenFor } from "@/lib/student/level2Lessons";
 import { LOCAL_TEST_USER_ID } from "@/lib/student/localTestMode";
 import { COURSE_MATERIALS_BUCKET, getSignedDownloadTtlSeconds } from "@/lib/storage/courseMaterials";
 
@@ -33,7 +34,7 @@ export async function POST(request: Request) {
   }
 
   const { scope = "module", resourceId, courseId, moduleId, lessonId, disposition } = parsed.data;
-  if (!ctx.isEnrolledInCourse(courseId)) {
+  if (!lessonsOpenFor(ctx, courseId)) {
     return NextResponse.json(
       { error: "Course enrollment is required to access this PDF material.", code: "ENROLLMENT_REQUIRED" },
       { status: 403 },

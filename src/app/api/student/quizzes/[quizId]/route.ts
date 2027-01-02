@@ -3,6 +3,7 @@ import { z } from "zod";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import { jsonWithDeviceCookie, requireStudentApi } from "@/lib/student/apiAuth";
 import { getQuizWithQuestionsForStudent } from "@/lib/student/studentRepository";
+import { lessonsOpenFor } from "@/lib/student/level2Lessons";
 import { LOCAL_TEST_USER_ID } from "@/lib/student/localTestMode";
 
 const submitQuizSchema = z.object({
@@ -24,7 +25,7 @@ export async function GET(
     return NextResponse.json({ error: "Quiz not found." }, { status: 404 });
   }
 
-  if (quiz.scope !== "studio" && !ctx.isEnrolledInCourse(quiz.course_id)) {
+  if (quiz.scope !== "studio" && !lessonsOpenFor(ctx, quiz.course_id)) {
     return NextResponse.json({ error: "Course enrollment required for this quiz." }, { status: 403 });
   }
 
@@ -81,7 +82,7 @@ export async function POST(
     return NextResponse.json({ error: "Quiz not found." }, { status: 404 });
   }
 
-  if (quiz.scope !== "studio" && !ctx.isEnrolledInCourse(quiz.course_id)) {
+  if (quiz.scope !== "studio" && !lessonsOpenFor(ctx, quiz.course_id)) {
     return NextResponse.json({ error: "Course enrollment required." }, { status: 403 });
   }
 

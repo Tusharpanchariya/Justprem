@@ -1,10 +1,13 @@
+import { LEVEL_2_ID, level2IsLive } from "@/lib/coursePricing";
 import { isVoice } from "@/lib/i18n/voices";
 import { lessonPlayback } from "@/lib/student/bunnyStream";
 import {
+  getCachedCourseCatalog,
   getCourseCurriculumData,
   getStudentSettingsAndNotifications,
   type LessonProgressRecord,
 } from "@/lib/student/studentRepository";
+import { isLevel2Team, lessonsOpenFor } from "@/lib/student/level2Lessons";
 import type { StudentAccessContext } from "@/lib/student/studentContext";
 
 type Curriculum = Awaited<ReturnType<typeof getCourseCurriculumData>>;
@@ -20,9 +23,20 @@ function lessonStatus(lesson: { id: string; is_preview: boolean }, enrolled: boo
 
 type AuthorizedContext = Extract<StudentAccessContext, { authorized: true }>;
 
+/** Until Level 2 opens, not even the names of its lessons leave the server, except for the team. */
+async function curriculumFor(ctx: AuthorizedContext, courseId: string): Promise<Curriculum> {
+  const curriculum = await getCourseCurriculumData(courseId, ctx.userId, isLevel2Team(ctx, courseId));
+  if (courseId !== LEVEL_2_ID || level2IsLive(Date.now()) || lessonsOpenFor(ctx, courseId)) return curriculum;
+  return { ...curriculum, modules: [], lessons: [], moduleResources: [], lessonResources: [], quizzes: [] };
+}
+
+/** Level 2 has its own page in the student area once it has lessons and this person may see them. */
+export const hasLevel2Lessons = async (ctx: AuthorizedContext) =>
+  lessonsOpenFor(ctx, LEVEL_2_ID) && (await getCachedCourseCatalog(LEVEL_2_ID)).lessons.length > 0;
+
 export async function buildDashboardViewModel(ctx: AuthorizedContext, courseId = "recorded-bhakti-foundation") {
   const [curriculum, userMeta] = await Promise.all([
-    getCourseCurriculumData(courseId, ctx.userId),
+    curriculumFor(ctx, courseId),
     getStudentSettingsAndNotifications(ctx.userId),
   ]);
 
@@ -46,7 +60,7 @@ export async function buildDashboardViewModel(ctx: AuthorizedContext, courseId =
       : undefined) ||
     curriculum.lessons.find((l) => progressMap.get(l.id)?.status !== "completed") ||
     null;
-  const enrolled = ctx.isEnrolledInCourse(courseId);
+  const enrolled = lessonsOpenFor(ctx, courseId);
 
   const recentLessons = [...curriculum.progressList]
     .sort(
@@ -213,7 +227,7 @@ export async function buildLessonSwitchPayload(
   courseId: string,
   lessonId: string,
 ) {
-  const catalog = await getCourseCurriculumData(courseId, ctx.userId);
+  const catalog = await curriculumFor(ctx, courseId);
   const progress = catalog.progressList.find((item) => item.lesson_id === lessonId) ?? null;
 
   const lessonIndex = catalog.lessons.findIndex((l) => l.id === lessonId);
@@ -222,7 +236,7 @@ export async function buildLessonSwitchPayload(
   }
 
   const lesson = catalog.lessons[lessonIndex];
-  const enrolled = ctx.isEnrolledInCourse(courseId);
+  const enrolled = lessonsOpenFor(ctx, courseId);
   if (!enrolled && !lesson.is_preview) {
     return { status: "forbidden" as const };
   }
@@ -240,7 +254,7 @@ export async function buildLessonPlayerViewModel(
   lessonId: string,
 ) {
   const [curriculum, userMeta] = await Promise.all([
-    getCourseCurriculumData(courseId, ctx.userId),
+    curriculumFor(ctx, courseId),
     getStudentSettingsAndNotifications(ctx.userId),
   ]);
 
@@ -250,7 +264,7 @@ export async function buildLessonPlayerViewModel(
   }
 
   const lesson = curriculum.lessons[lessonIndex];
-  const enrolled = ctx.isEnrolledInCourse(courseId);
+  const enrolled = lessonsOpenFor(ctx, courseId);
   if (!enrolled && !lesson.is_preview) {
     return { status: "forbidden" as const };
   }

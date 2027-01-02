@@ -1,5 +1,7 @@
 import { requireStudentApi } from "@/lib/student/apiAuth";
+import { LEVEL_2_ID } from "@/lib/coursePricing";
 import { lessonVideoFile } from "@/lib/student/level1Pdfs";
+import { isLevel2Lesson, isLevel2Team, lessonsOpenFor, level2VideoFile } from "@/lib/student/level2Lessons";
 import { getCourseCurriculumData } from "@/lib/student/studentRepository";
 import { voicesOpenFor, voicesOpenForVisitor } from "@/lib/i18n/access";
 import { isReadyIn } from "@/lib/i18n/lessonMedia";
@@ -8,7 +10,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 /** Everyone may hear the first lesson in every language. */
 const FREE_LESSON = "1.1";
-const COURSE_ID = "recorded-bhakti-foundation";
+const LEVEL_1 = "recorded-bhakti-foundation";
 const NO_STORE = { "Cache-Control": "no-store" };
 const failed = (status: number) => new Response("The video could not be opened", { status, headers: NO_STORE });
 
@@ -50,10 +52,11 @@ export async function getStudentLessonLink(request: Request, lessonId: string, l
   const auth = await requireStudentApi(request);
   if (!auth.ok) return auth.response;
 
-  const { lessons, openLessons } = await getCourseCurriculumData(COURSE_ID, auth.ctx.userId);
+  const courseId = isLevel2Lesson(lessonId) ? LEVEL_2_ID : LEVEL_1;
+  const { lessons, openLessons } = await getCourseCurriculumData(courseId, auth.ctx.userId, isLevel2Team(auth.ctx, courseId));
   const lesson = lessons.find((item) => item.id === lessonId);
   if (!lesson) return new Response("Lesson not found", { status: 404 });
-  if (!lesson.is_preview && !auth.ctx.isEnrolledInCourse(COURSE_ID)) {
+  if (!lesson.is_preview && !lessonsOpenFor(auth.ctx, courseId)) {
     return new Response("This lesson opens with the course", { status: 403 });
   }
   if (!lesson.is_preview && !openLessons.has(lesson.id)) return new Response("This lesson is not open yet", { status: 403 });
@@ -61,7 +64,7 @@ export async function getStudentLessonLink(request: Request, lessonId: string, l
   const supabase = await createSupabaseServerClient();
   const { data } = await supabase.auth.getSession();
   const token = data.session?.access_token;
-  const file = lessonVideoFile(lesson.id);
+  const file = level2VideoFile(lesson.id) ?? lessonVideoFile(lesson.id);
   // Other languages are stored beside the English file, as 01.02.es.mp4, and are bought apart from the course.
   // Without them the lesson plays in English, with subtitles. The storage function checks the purchase again.
   const voice = isReadyIn(lesson.id, language) && voicesOpenFor(auth.ctx.enrolledCourseIds) ? voiceFor(language) : null;

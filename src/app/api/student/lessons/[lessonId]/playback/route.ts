@@ -3,6 +3,7 @@ import { z } from "zod";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import { jsonWithDeviceCookie, requireStudentApi } from "@/lib/student/apiAuth";
 import { lessonPlayback } from "@/lib/student/bunnyStream";
+import { lessonsOpenFor } from "@/lib/student/level2Lessons";
 import { LOCAL_TEST_USER_ID } from "@/lib/student/localTestMode";
 import { authorizeAndTrackPlayback } from "@/lib/video/playbackSecurity";
 
@@ -58,7 +59,7 @@ export async function POST(
     return NextResponse.json({ error: "Lesson not found." }, { status: 404 });
   }
 
-  const enrolled = ctx.isEnrolledInCourse(courseId);
+  const enrolled = lessonsOpenFor(ctx, courseId);
   if (!enrolled && !lesson.is_preview) {
     return NextResponse.json(
       { error: "Course enrollment required to play this lesson.", code: "ENROLLMENT_REQUIRED" },
