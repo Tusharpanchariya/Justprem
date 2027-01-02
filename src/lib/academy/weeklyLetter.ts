@@ -8,6 +8,7 @@ import { studentPeople } from "@/lib/student/studentPeople";
 /** One approved letter, for one day and a fixed list of students. A next letter needs a new yes, and a new entry here. */
 const LETTER = {
   day: "2027-01-04",
+  from: "04:15", // UTC, 10:00 in Nepal
   pdf: "week-shri-ram-jai-ram",
   students: [
     "10c6d8fc-c963-47a4-8859-f51db6a8794a",
@@ -29,7 +30,8 @@ const LETTER = {
 
 /** Sends the letter on its day, once to each student who still has the course and did not switch course emails off. */
 export async function sendWeeklyLetter(db: SupabaseClient, now = new Date()) {
-  if (now.toISOString().slice(0, 10) !== LETTER.day) return { due: false, sent: 0, failed: 0, left: 0 };
+  const stamp = now.toISOString();
+  if (stamp.slice(0, 10) !== LETTER.day || stamp.slice(11, 16) < LETTER.from) return { due: false, sent: 0, failed: 0, left: 0 };
   const [courses, settings, people] = await Promise.all([
     db.from("course_enrollments").select("user_id").eq("course_id", LEVEL_1_ID).eq("status", "active").in("user_id", LETTER.students),
     db.from("student_settings").select("user_id,course_updates,email_notifications").in("user_id", LETTER.students),
@@ -63,8 +65,10 @@ export async function sendWeeklyLetter(db: SupabaseClient, now = new Date()) {
     ]).catch(() => ({ ok: false }));
     if (mail.ok) sent += 1;
     else {
+      // The mark stays: this runs with every visit, and a mail server can accept a letter and still report an error.
+      // The second row shows the team who may have missed it.
       failed += 1;
-      await db.from("student_prompts").delete().eq("user_id", id).eq("key", key);
+      await db.from("student_prompts").insert({ user_id: id, key: `${key}-failed` });
     }
   }
   return { due: true, sent, failed, left };

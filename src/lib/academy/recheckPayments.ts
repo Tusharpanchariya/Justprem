@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { sendWelcome } from "@/lib/academy/access";
 import { fulfilPayment, openRecentPaid } from "@/lib/academy/orders";
+import { sendWeeklyLetter } from "@/lib/academy/weeklyLetter";
 import { paypalRequest } from "@/lib/payments/paypal";
 import { razorpay } from "@/lib/payments/razorpay";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
@@ -76,6 +77,8 @@ export async function recheckPaymentsNowAndThen() {
   last = Date.now();
   const admin = createSupabaseAdminClient();
   if (!admin) return;
+  // The timer needs CRON_SECRET in the hosting account. Until that is there, a normal visit sends the approved letter on its day.
+  await sendWeeklyLetter(admin).catch((error) => console.error("Weekly letter:", error));
   await recheckPayments(admin).catch((error) => console.error("Payment check:", error));
   await sendMissingWelcomes(admin).catch((error) => console.error("Missing welcome emails:", error));
 }
